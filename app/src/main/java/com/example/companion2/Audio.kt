@@ -144,11 +144,22 @@ class Speaker(private val audio: AudioManager) {
         }
     }
 
-    fun play(sound: ByteArray) {
+    // The speed is local playback, not just a prompt to Gemini. Keep pitch unchanged.
+    private var appliedSpeed = 1f
+
+    fun play(sound: ByteArray, speed: Float = 1f) {
         val myGeneration = generation
         audioThread.execute {
             if (myGeneration != generation) return@execute  // stopped since this arrived
             val t = track ?: newTrack()
+            if (speed != appliedSpeed) {
+                try {
+                    t.playbackParams = t.playbackParams.setSpeed(speed).setPitch(1f)
+                } catch (e: Exception) {
+                    Log.w("Orbit", "Couldn't change playback speed", e)
+                }
+                appliedSpeed = speed
+            }
 
             // Note how loud each 50 ms of this sound is, so the eyes can move with the voice
             val samples = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
@@ -190,6 +201,7 @@ class Speaker(private val audio: AudioManager) {
             .build()
         t.play()
         track = t
+        appliedSpeed = 1f
         framesWritten = 0
         synchronized(levels) { levels.clear() }
         return t

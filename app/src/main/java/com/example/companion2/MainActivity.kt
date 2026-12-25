@@ -143,8 +143,6 @@ class MainActivity : ComponentActivity() {
         // First of all, so even a crash while starting up is kept (Settings → Device shows it)
         comeBackAfterCrashes()
 
-        // Keep the screen on while the app is open
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         // Use the whole screen, including beside the camera hole, with no dark strip
         // behind the navigation bar area
@@ -158,6 +156,7 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
 
         settings = Settings(this)
+        applyScreenAwake()
         // GLaDOS mode: hanging upside down, so the screen turns over (before anything is drawn;
         // needs the settings, so it comes right after them)
         applyHanging()
@@ -402,6 +401,7 @@ class MainActivity : ComponentActivity() {
                 if (gemini.active) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
                 // GLaDOS mode switched on or off: turn the screen over, then the cameras
                 applyHanging()
+                applyScreenAwake()
                 delay(1000)
             }
         }
@@ -616,9 +616,9 @@ class MainActivity : ComponentActivity() {
         tracker.touched()
         hideSystemBars()
         if (gemini.hasKey()) {
-            gemini.start(greet = FIRST_MEETING)
+            gemini.status = TAP_HINT
         } else {
-            gemini.status = "Add a key any time: press and hold → Conversation"
+            gemini.status = "Tieni premuto per inserire la chiave API."
         }
     }
 
@@ -796,9 +796,17 @@ class MainActivity : ComponentActivity() {
     // eyes are the right way up. The cameras learn which way up the screen is when they start, so
     // once the screen has turned, they start again (unless the back camera is busy; it restarts the
     // front camera itself when it's done). The neck turns over in Neck.send.
+    private fun applyScreenAwake() {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val awake = window.attributes.flags and flag != 0
+        val wanted = settings.keepScreenOn || (::gemini.isInitialized && gemini.active)
+        if (wanted && !awake) window.addFlags(flag)
+        if (!wanted && awake) window.clearFlags(flag)
+    }
+
     private fun applyHanging() {
         val wanted = if (settings.glados) ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-        else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         if (requestedOrientation != wanted) requestedOrientation = wanted
         @Suppress("DEPRECATION")
         val rotation = windowManager.defaultDisplay.rotation

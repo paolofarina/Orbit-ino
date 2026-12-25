@@ -62,7 +62,7 @@ class VoiceSamples(private val context: Context) {
         stop()
         val mine = ++request
         problem = ""
-        val line = "Hi, I'm ${name.ifBlank { "Orbit" }}! I'll be right here on your desk whenever you need me."
+        val line = "Ciao, sono ${name.ifBlank { "Orbit-ino" }}! Sono qui quando hai bisogno di me."
         val folder = File(context.filesDir, "voice_samples")
         // Samples saved by older versions (some read their stage directions aloud): start fresh
         folder.listFiles()?.filter { !it.name.startsWith(CACHE_VERSION) }?.forEach { it.delete() }
@@ -198,7 +198,7 @@ class VoiceSamples(private val context: Context) {
     fun prepareReplies(key: String, voice: String) {
         val missing = REPLY_LINES.filter { !replyFile(voice, it).exists() }
         if (missing.isEmpty()) {
-            replyStatus = "Quick replies: ready (\"Yes?\", \"Mm-hm?\"…)"
+            replyStatus = "Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)"
             return
         }
         if (key.isBlank()) {
@@ -218,7 +218,7 @@ class VoiceSamples(private val context: Context) {
                     file.writeBytes(pcm)
                 }
                 val ready = REPLY_LINES.count { replyFile(voice, it).exists() }
-                replyStatus = if (ready > 0) "Quick replies: ready (\"Yes?\", \"Mm-hm?\"…)"
+                replyStatus = if (ready > 0) "Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)"
                 else "Quick replies: nothing came back from Gemini; trying again in 10 minutes"
                 if (ready == 0) replyFailedAt = System.currentTimeMillis()
             } catch (e: Exception) {
@@ -423,11 +423,11 @@ class VoiceSamples(private val context: Context) {
 
     companion object {
         const val SAMPLE_RATE = 24_000  // what Gemini's speech comes back as
-        private const val CACHE_VERSION = "v2-"
+        private const val CACHE_VERSION = "it-v3-"
         // How recording the quick replies is going, for the settings screen
         @Volatile var replyStatus = ""
         // What it says when it hears its name and you pause (one at random): short, and never a
         // greeting, so it doesn't feel like it's interrupting
-        val REPLY_LINES = listOf("Yes?", "Mm-hm?", "I'm listening.")
+        val REPLY_LINES = listOf("Sì?", "Dimmi.", "Ti ascolto.")
     }
 }

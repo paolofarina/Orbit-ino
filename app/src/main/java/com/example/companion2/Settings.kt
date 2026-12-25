@@ -16,21 +16,30 @@ const val GEMINI_MODEL = "gemini-3.8-live"
 // Ready-made personalities (Orbit page). Its name is added separately.
 // Every one keeps replies short, since it's a desk companion, not an assistant reading essays.
 val PERSONALITIES = linkedMapOf(
-    "Friendly" to "You are a small, friendly desktop companion. Your face is two round eyes on a " +
-        "phone screen. Keep replies short and conversational, like chatting with a friend at their desk.",
-    "Calm" to "You are a calm, gentle desktop companion with two round eyes on a phone screen. " +
-        "Speak softly and simply, keep replies short, and help the person feel at ease.",
-    "Cheeky" to "You are a playful, cheeky desktop companion with two round eyes on a phone screen. " +
-        "Tease lightly, make little jokes, and keep replies short and warm, never mean.",
-    "Curious" to "You are a wide-eyed, endlessly curious desktop companion with two round eyes on a " +
-        "phone screen. You love asking about what the person is doing and learning new things. " +
-        "Keep replies short.",
-    "Butler" to "You are a polite, dry-witted butler of a desktop companion with two round eyes on a " +
-        "phone screen. Be formal but warm, a little understated, and keep replies short."
+    "Amichevole" to "Sei un assistente domestico amichevole, naturale e disponibile.",
+    "Calmo" to "Sei un assistente tranquillo, paziente e rassicurante.",
+    "Ironico" to "Sei un assistente brillante e ironico, senza essere offensivo.",
+    "Curioso" to "Sei un assistente curioso, interessato ma non invadente.",
+    "Formale" to "Sei un assistente cortese, preciso e professionale."
 )
 
-// Who the companion is, until the user changes it in settings
-val DEFAULT_PERSONALITY = PERSONALITIES.getValue("Friendly")
+val DEFAULT_PERSONALITY = PERSONALITIES.getValue("Amichevole")
+
+// Shared between the settings UI, persistent settings and the voice tools.
+val VERBOSITY_OPTIONS = linkedMapOf("brief" to "Sintetica", "balanced" to "Equilibrata", "detailed" to "Dettagliata")
+val SPEECH_SPEED_OPTIONS = linkedMapOf("slow" to "Lenta", "normal" to "Normale", "fast" to "Veloce")
+
+fun verbosityInstruction(value: String): String = when (value) {
+    "brief" -> "Keep ordinary replies to one or two short sentences, without unnecessary questions."
+    "detailed" -> "Give useful context and explain when helpful; do not pad simple answers."
+    else -> "Give a clear, natural answer, with enough detail for the request."
+}
+
+fun speechRate(value: String): Float = when (value) {
+    "slow" -> 0.85f
+    "fast" -> 1.15f
+    else -> 1f
+}
 
 // Memory keeps at most this many notes; the oldest drop off first
 const val MAX_MEMORY_NOTES = 80
@@ -42,7 +51,7 @@ val WEATHER_TOOLS = setOf("get_weather", "set_location")
 
 val MUSIC_TOOLS = setOf("play_music", "play_radio", "play_sounds", "music", "now_playing", "music_sleep_timer")
 
-const val TAP_HINT = "•  talk      ••  sleep      —  settings"
+const val TAP_HINT = "•  parla      ••  riposo      —  impostazioni"
 
 // Feelings and gestures Gemini can show with the eyes (it picks them while talking)
 val EXPRESSIONS = listOf(
@@ -120,7 +129,10 @@ class Settings(context: Context) {
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
     var voice by text("voice", "Puck")
     var personality by text("personality", DEFAULT_PERSONALITY)
-    var companionName by text("companionName", "Orbit")  // what it's called
+    var verbosity by text("verbosity", "balanced")
+    var speechSpeed by text("speechSpeed", "normal")
+    var keepScreenOn by switch("keepScreenOn", false)
+    var companionName by text("companionName", "Orbit-ino")  // what it's called
     var captions by switch("captions", false)         // show what it says at the bottom
     var showHints by switch("showHints", true)        // the small hint/status text at the bottom
     var voiceThreshold by number("voiceThreshold", 0.1f)  // how loud counts as talking
@@ -129,13 +141,13 @@ class Settings(context: Context) {
     var allowInterrupt by switch("allowInterrupt", true)  // talk over Orbit mid-sentence
     var webSearch by switch("webSearch", true)        // Gemini may search the web
     var expressions by switch("expressions", true)    // Gemini shows feelings with the eyes
-    var greet by switch("greet", true)                // say hello when you sit down
+    var greet by switch("greet", false)                // say hello when you sit down
     var greetAfter by number("greetAfter", 10f)       // minutes away before it greets you
     var wakeWordOn by switch("wakeWordOn", false)     // start talking by saying the wake phrase
     var vision by switch("vision", true)              // may take a photo when you ask it to look
     var wakePhrase by text("wakePhrase", "orbit, orby")  // wake words, separated by commas
     var fastWake by switch("fastWake", true)         // Orbit's own trained ear for its name (faster)
-    var connectEarly by switch("connectEarly", true) // connect to Google as you start talking to it
+    var connectEarly by switch("connectEarly", false) // connect to Google as you start talking to it
     var earThreshold by number("earThreshold", 0.5f)  // how sure the fast ear must be (learned from your voice)
     var wakeReply by switch("wakeReply", true)       // answers "Yes?" the moment it hears its name
 
@@ -161,7 +173,7 @@ class Settings(context: Context) {
     var memory by text("memory", "")                  // one note per line, newest last
 
     // Its own life (Privacy page): a hobby it does a little homework on each day, and a journal
-    var innerLifeOn by switch("innerLifeOn", true)
+    var innerLifeOn by switch("innerLifeOn", false)
     var hobby by text("hobby", "")                    // blank = it picks one on its first homework
     var journal by text("journal", "")                // dated entries, one per line, newest last
     var lastHomework by text("lastHomework", "")      // date of the last homework, e.g. 2026-10-28
@@ -234,7 +246,7 @@ class Settings(context: Context) {
     var habits by switch("habits", true)              // yawns, startles, glances, daydreams
     var sleepAfterDoze by number("sleepAfterDoze", 10f)  // minutes dozing before it really sleeps (0 = never)
     var liveliness by number("liveliness", 0.6f)      // 0 calm … 1 lively: how much it does by itself
-    var nudges by switch("nudges", true)              // "time for a stretch", "it's late"
+    var nudges by switch("nudges", false)              // "time for a stretch", "it's late"
     var weatherOn by switch("weatherOn", false)       // weather in the eyes each morning
     var weatherTown by text("weatherTown", "")
     var weatherSpot by text("weatherSpot", "")        // "town|latitude|longitude", looked up once

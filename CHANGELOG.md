@@ -1,5 +1,14 @@
 # Changelog
 
+## Orbit-ino 0.2.0 (2026-12-25)
+
+- Italiano predefinito in ogni conversazione; risposte rapide e campioni vocali italiani.
+- Carattere personalizzabile, loquacità e velocità della riproduzione vocale persistenti, impostabili anche tramite comandi vocali.
+- Orientamento orizzontale automatico a 180°; GLaDOS resta disponibile come orientamento inverso fisso.
+- Avvio delle conversazioni manuale come impostazione iniziale, senza salutare automaticamente; schermo sempre acceso opzionale.
+- Identità Android separata e aggiornamenti dal fork Orbit-ino.
+- Compilazione automatica con una chiave di firma dedicata; l'origine dei componenti resta Orbit (MIT).
+
 ## 0.1.4 (2026-12-17)
 
 - Nearby Orbies (`OrbitPeers`): Orbies on the same Wi-Fi now discover each other automatically and
@@ -166,3 +175,4 @@ zoomed-in view in the eyes (any day of the week); a conversation diary; messages
 home; "can you see me?" answered from face tracking; calmer eyes with a natural wind-down into
 dozing and sleep; rare silly idle moves; and for the neck: dog-like watching and room scans, voice
 head moves ("look left", "face me"), a soft start, and firmware updates over Bluetooth.
+

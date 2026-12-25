@@ -66,7 +66,7 @@ fun MoreOptions(label: String, startOpen: Boolean = false, content: @Composable 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
-        Text(if (open) "Hide ▴" else "Show ▾", color = Muted, fontSize = 14.sp)
+        Text(if (open) "Nascondi ▴" else "Mostra ▾", color = Muted, fontSize = 14.sp)
     }
     if (open) {
         Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
@@ -108,10 +108,10 @@ fun OrbitPage(
 ) {
     val name = settings.companionName.ifBlank { "Orbit" }
     if (!gemini.hasKey()) {
-        InfoCard("No Gemini key yet", "$name needs a free key to talk. Add it on the Device page.")
+        InfoCard("Chiave Gemini mancante", "$name ha bisogno della chiave API per parlare. Inseriscila in Dispositivo.")
     }
 
-    SettingTitle("Name", "What it calls itself.")
+    SettingTitle("Nome", "Come si chiama.")
     OutlinedTextField(
         value = settings.companionName,
         onValueChange = { settings.companionName = it },
@@ -119,25 +119,47 @@ fun OrbitPage(
         modifier = Modifier.fillMaxWidth()
     )
 
-    SettingTitle("Voice", "Tap a voice to hear it.")
+    SettingTitle("Voce", "Tocca una voce per ascoltarla.")
     VoicePicker(settings, gemini)
 
-    SettingTitle("Personality", "How it behaves and talks.")
+    SettingTitle("Carattere", "Scegli un profilo o personalizzalo qui sotto.")
     ChoiceRow {
         PERSONALITIES.forEach { (label, text) ->
             Choice(label, settings.personality == text) { settings.personality = text }
         }
     }
 
+    SettingTitle("Carattere personalizzato", "Puoi modificarlo anche a voce. Le modifiche vengono salvate.")
+    OutlinedTextField(
+        value = settings.personality,
+        onValueChange = { settings.personality = it.take(600) },
+        minLines = 2,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    SettingTitle("Loquacità", "Quanto sono articolate le risposte. Puoi cambiarla anche a voce.")
+    ChoiceRow {
+        VERBOSITY_OPTIONS.forEach { (value, label) ->
+            Choice(label, settings.verbosity == value) { settings.verbosity = value }
+        }
+    }
+
+    SettingTitle("Velocità di parlata", "Regola la riproduzione vocale: lenta (85%), normale o veloce (115%).")
+    ChoiceRow {
+        SPEECH_SPEED_OPTIONS.forEach { (value, label) ->
+            Choice(label, settings.speechSpeed == value) { settings.speechSpeed = value }
+        }
+    }
+
     val lively = settings.liveliness
     SettingTitle(
-        "Liveliness: " + when {
-            lively < 0.08f -> "Still"
-            lively < 0.4f -> "Calm"
-            lively < 0.75f -> "Balanced"
-            else -> "Lively"
+         "Vivacità: " + when {
+            lively < 0.08f -> "Fermo"
+            lively < 0.4f -> "Calmo"
+            lively < 0.75f -> "Equilibrato"
+            else -> "Vivace"
         },
-        "How much $name does by itself: glances, little habits, yawns, fireflies. All the way left, it just watches."
+        "Quanto si anima $name da solo: sguardi, gesti e abitudini."
     )
     Slider(
         value = lively,
@@ -149,9 +171,8 @@ fun OrbitPage(
     )
 
     SwitchSetting(
-        "Talk by saying \"Orby\"",
-        "Listens for its name, on the phone only, with a small model trained just for its name " +
-            "(other wake words download a free 40 MB speech model the first time). Or just tap the eyes.",
+        "Attivazione con \"Orby\"",
+        "Riconosce il nome in locale. Disattiva per parlare soltanto toccando gli occhi.",
         settings.wakeWordOn
     ) {
         settings.wakeWordOn = it
@@ -159,7 +180,7 @@ fun OrbitPage(
     }
     if (settings.wakeWordOn) {
         SwitchSetting(
-            "Fast ear for its name",
+            "Riconoscimento rapido del nome",
             "A small model trained just for \"Orbit\", \"Orby\" and \"Or-bee\": it reacts the moment " +
                 "you finish saying the name. Turn off to use the slower speech recognizer instead " +
                 "(needed for other wake words).",
@@ -170,13 +191,13 @@ fun OrbitPage(
         }
         if (settings.fastWake) LearnMyVoice(settings, wake, name)
         SwitchSetting(
-            "Connect early",
+            "Connessione anticipata",
             "When you start talking to $name while facing it, it connects to Google straight away, so " +
                 "if you're saying its name, it's ready sooner. Nothing you say is sent unless you say its name.",
             settings.connectEarly
         ) { settings.connectEarly = it }
         SwitchSetting(
-            "Answer \"Yes?\" when called",
+            "Rispondi \"Sì?\" quando chiamato",
             "Says a quick \"Yes?\" or \"Mm-hm?\" in its own voice the moment it hears its name. Recorded " +
                 "once in your chosen voice and kept on the phone.",
             settings.wakeReply
@@ -185,35 +206,28 @@ fun OrbitPage(
     }
 
     SwitchSetting(
-        "Say hello when I arrive",
-        "When it sees you after you've been away. This opens a short conversation.",
+        "Saluta quando arrivo",
+        "Apre una breve conversazione quando ti vede tornare.",
         settings.greet
     ) { settings.greet = it }
 
     // Reminders and timers set by voice, with a way to cancel each
     val pending = settings.reminderList()
     if (pending.isNotEmpty()) {
-        SettingTitle("Reminders and timers", "Set by voice. When one is due, $name chimes and tells you.")
-        val clock = java.time.format.DateTimeFormatter.ofPattern("EEE h:mm a")
+        SettingTitle("Promemoria e timer", "Impostali a voce. $name ti avvisa alla scadenza.")
+        val clock = java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.ITALY)
         pending.forEach { reminder ->
             val time = java.time.Instant.ofEpochMilli(reminder.first).atZone(java.time.ZoneId.systemDefault())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${clock.format(time)}   ${reminder.second}", color = Ink, modifier = Modifier.weight(1f))
-                TextButton(onClick = { settings.removeReminder(reminder) }) { Text("Cancel") }
+                TextButton(onClick = { settings.removeReminder(reminder) }) { Text("Annulla") }
             }
         }
     }
 
-    MoreOptions("Talking") {
-        SettingTitle("Personality, in words", "Change the words if you like. Takes effect from the next conversation.")
-        OutlinedTextField(
-            value = settings.personality,
-            onValueChange = { settings.personality = it },
-            minLines = 3,
-            modifier = Modifier.fillMaxWidth()
-        )
+    MoreOptions("Conversazione") {
         SwitchSetting(
-            "Let me interrupt",
+            "Consenti interruzioni",
             "Talk over $name mid-sentence. Conversations play like a speakerphone call so it can " +
                 "cancel its own echo. Turn off if it keeps interrupting itself.",
             settings.allowInterrupt
@@ -265,9 +279,9 @@ fun OrbitPage(
         }
     }
 
-    MoreOptions("Weather") { WeatherSettings(settings, weather) }
+    MoreOptions("Meteo") { WeatherSettings(settings, weather) }
 
-    MoreOptions("Sounds and habits") {
+    MoreOptions("Suoni e abitudini") {
         SoundsAndHabits(settings, sounds, weather, gestures, onTryMove)
     }
 
@@ -1029,7 +1043,13 @@ fun DevicePage(
     }
 
     SwitchSetting(
-        "GLaDOS mode",
+        "Schermo sempre acceso",
+        "Mantiene il display acceso mentre l'app è aperta. Altrimenti Android può spegnerlo.",
+        settings.keepScreenOn
+    ) { settings.keepScreenOn = it }
+
+    SwitchSetting(
+        "GLaDOS mode (rotazione fissa)",
         "For hanging Orbit upside down from a shelf or the ceiling. The eyes and cameras turn the " +
             "right way up, and the neck's turn and tilt swap to match. Hanging above your screen, " +
             "Find my screen looks down for it. After hanging it, check the neck's Look up and Look " +
@@ -1118,7 +1138,7 @@ private fun statusChecks(
     val online = net?.getNetworkCapabilities(net.activeNetwork)
         ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     list += if (online) Check(1, "Internet") else Check(-1, "No internet: Orbit can't talk until it's back")
-    list += if (gemini.hasKey()) Check(1, "Gemini key added") else Check(-1, "No Gemini key yet (below)")
+    list += if (gemini.hasKey()) Check(1, "Gemini key added") else Check(-1, "Chiave Gemini mancante (below)")
     // Camera and microphone
     val camera = allowed(android.Manifest.permission.CAMERA)
     val microphone = allowed(android.Manifest.permission.RECORD_AUDIO)
@@ -1230,4 +1250,3 @@ fun LearnMyVoice(settings: Settings, wake: WakeWord, name: String) {
         }
     }
 }
-

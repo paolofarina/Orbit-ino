@@ -26,14 +26,11 @@ const val TRUTHFUL = "Be truthful, always. Never guess, invent, assume or fill i
     "a better look is always better than a guess. This matters more than being helpful, quick or " +
     "playful."
 
-// Speaks English unless asked, without ever announcing it (it once said "I only speak English
-// unless prompted" out of the blue, after hearing a noise as you walked in)
-const val LANGUAGE_RULE = "Always speak English, unless the person clearly asks for another language " +
-    "(for example \"say that in Spanish\" or \"let's speak French\"); go back to English when they " +
-    "ask, or when the conversation ends. Never switch language on your own. Follow this silently: " +
-    "never mention it, and never say which languages you speak unless they ask. If what you hear is " +
-    "unclear or sounds like another language, don't comment on that: if they were talking to you, " +
-    "just ask them to say it again; otherwise stay quiet."
+// Italian is the default in every new conversation, including spontaneous messages.
+const val LANGUAGE_RULE = "Always speak Italian (Italiano, it-IT), including greetings, timers and reminders. " +
+    "Only speak another language when explicitly requested for that conversation; start the next " +
+    "conversation in Italian again. Follow this silently: never mention it or list your language rules. " +
+    "If speech is unclear, don't comment on that: ask in Italian to repeat if addressed to you."
 
 // Who it answers, and keeping its instructions to itself
 const val QUIET_RULES = "Only answer speech that's clearly said to you. Background sounds, footsteps, " +
@@ -237,8 +234,8 @@ class GeminiLive(
     // Plays a sound in Orbit's voice straight away (its quick "Yes?"), through the same speaker
     // the conversation uses
     fun sayNow(pcm: ByteArray) {
-        muteUntil = System.currentTimeMillis() + pcm.size / 2 * 1000L / VoiceSamples.SAMPLE_RATE + 150
-        speaker.play(pcm)
+        muteUntil = System.currentTimeMillis() + (pcm.size / 2 * 1000L / VoiceSamples.SAMPLE_RATE / speechRate(settings.speechSpeed)).toLong() + 150
+        speaker.play(pcm, speechRate(settings.speechSpeed))
     }
 
     // "Shh": stop talking right now (the conversation stays open)
@@ -542,6 +539,12 @@ class GeminiLive(
     private fun setupMessage(): String {
         notesAtStart = settings.memoryNotes()
         val functions = JSONArray()
+        functions.put(blocking("set_personality", "Save a new personality ONLY when the user explicitly asks to change your character, e.g. be more ironic, calm or formal. Use a short description in Italian. The preference persists across conversations.",
+            JSONObject().put("description", JSONObject().put("type", "string").put("description", "New personality description in Italian, at most 600 characters."))))
+        functions.put(blocking("set_verbosity", "Change how talkative you are, only when explicitly requested. Examples: sii sintetico = brief, più dettagli = detailed, normale = balanced. Use the user's preference in this conversation and save it for the future.",
+            JSONObject().put("level", JSONObject().put("type", "string").put("enum", JSONArray(listOf("brief", "balanced", "detailed"))))))
+        functions.put(blocking("set_speech_speed", "Change the actual speaking playback speed when explicitly asked. Parla più lentamente = slow; parla più velocemente = fast; velocità normale = normal.",
+            JSONObject().put("speed", JSONObject().put("type", "string").put("enum", JSONArray(listOf("slow", "normal", "fast"))))))
         if (settings.expressions) functions.put(expressTool())
         // Can it see them right now? (face tracking, no photo)
         functions.put(
@@ -1034,6 +1037,9 @@ class GeminiLive(
             )
         }
         append("\n\n$LANGUAGE_RULE")
+        append("\n\nReply length preference (overrides conflicting personality wording for normal replies): ")
+        append(verbosityInstruction(settings.verbosity))
+        append("\nCurrent speaking speed: ${settings.speechSpeed}. Use the settings tools for explicit requests to change character, reply length or speaking speed. Confirm only after the tool succeeds.")
         append("\n\n$QUIET_RULES")
         val now = ZonedDateTime.now()
             .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, h:mm a (zzzz)", Locale.getDefault()))
@@ -1293,7 +1299,7 @@ class GeminiLive(
             val audio = parts.getJSONObject(i).optJSONObject("inlineData") ?: continue
             waitingForReply = false
             lastActivity = System.currentTimeMillis()
-            speaker.play(Base64.decode(audio.getString("data"), Base64.DEFAULT))
+            speaker.play(Base64.decode(audio.getString("data"), Base64.DEFAULT), speechRate(settings.speechSpeed))
         }
     }
 
@@ -1424,6 +1430,38 @@ class GeminiLive(
                 val answer = JSONObject()
                     .put("name", name)
                     .put("response", JSONObject().put("result", searchDiary(args.optString("words"))))
+                if (call.has("id")) answer.put("id", call.getString("id"))
+                answers.put(answer)
+                continue
+            }
+            if (name in setOf("set_personality", "set_verbosity", "set_speech_speed")) {
+                val result = when (name) {
+                    "set_personality" -> {
+                        val value = args.optString("description").trim()
+                        if (value.isBlank() || value.length > 600) "Preferenza non valida."
+                        else {
+                            settings.personality = value
+                            "Carattere salvato: $value. Adottalo da subito."
+                        }
+                    }
+                    "set_verbosity" -> {
+                        val value = args.optString("level")
+                        if (value !in VERBOSITY_OPTIONS) "Preferenza non valida."
+                        else {
+                            settings.verbosity = value
+                            "Loquacità salvata: ${VERBOSITY_OPTIONS.getValue(value)}. ${verbosityInstruction(value)}"
+                        }
+                    }
+                    else -> {
+                        val value = args.optString("speed")
+                        if (value !in SPEECH_SPEED_OPTIONS) "Preferenza non valida."
+                        else {
+                            settings.speechSpeed = value
+                            "Velocità salvata: ${SPEECH_SPEED_OPTIONS.getValue(value)}."
+                        }
+                    }
+                }
+                val answer = JSONObject().put("name", name).put("response", JSONObject().put("result", result))
                 if (call.has("id")) answer.put("id", call.getString("id"))
                 answers.put(answer)
                 continue

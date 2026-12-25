@@ -128,11 +128,11 @@ val SettingsColors = darkColorScheme(
 private class Section(val name: String, val about: String)
 
 private val SECTIONS = listOf(
-    Section("Orbit", "Its name, voice and personality, and how lively it is."),
-    Section("Eyes", "How Orbit looks. Your changes show live."),
-    Section("Music", "Just ask. Tap Orbit, hold up a hand or cover its eyes to stop."),
-    Section("Privacy", "What it sees and what it remembers."),
-    Section("Device", "Your key, starting by itself, the neck, and phone care.")
+    Section("Orbit-ino", "Nome, voce, carattere e loquacità."),
+    Section("Occhi", "Aspetto e animazioni in tempo reale."),
+    Section("Musica", "Riproduzione musicale e suoni."),
+    Section("Privacy", "Cosa vede e cosa ricorda."),
+    Section("Dispositivo", "Chiave API, avvio, orientamento e telefono.")
 )
 
 @Composable
@@ -183,7 +183,7 @@ fun SettingsScreen(
                     }
                     Crossfade(targetState = tab, animationSpec = tween(180), label = "section") { shown ->
                         val name = SECTIONS[shown].name
-                        if (name == "Eyes") {
+                        if (name == "Occhi") {
                             // Eyes: live preview on the left, options scrolling on the right
                             Row(Modifier.fillMaxSize().padding(top = 12.dp)) {
                                 EyePreview(
@@ -197,8 +197,8 @@ fun SettingsScreen(
                         } else {
                             SettingsPage(Modifier.fillMaxSize()) {
                                 when (name) {
-                                    "Orbit" -> OrbitPage(settings, mic, gemini, wake, life, sounds, weather, gestures, onHatch, onTryMove)
-                                    "Music" -> MusicPage(settings, player)
+                                    "Orbit-ino" -> OrbitPage(settings, mic, gemini, wake, life, sounds, weather, gestures, onHatch, onTryMove)
+                                    "Musica" -> MusicPage(settings, player)
                                     "Privacy" -> PrivacyPage(settings, people, calendar)
                                     else -> DevicePage(settings, gemini, heat, neck, desk, peers, player, onFindScreen)
                                 }
@@ -276,13 +276,13 @@ private fun SectionIcon(name: String, color: Color) {
         val h = size.height
         val line = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (name) {
-            "Orbit" -> {  // a speech bubble
+            "Orbit-ino" -> {  // a speech bubble
                 drawRoundRect(color, Offset(w * 0.08f, h * 0.14f), Size(w * 0.84f, h * 0.58f), CornerRadius(w * 0.2f), style = line)
                 drawPath(Path().apply {
                     moveTo(w * 0.3f, h * 0.72f); lineTo(w * 0.24f, h * 0.92f); lineTo(w * 0.5f, h * 0.72f)
                 }, color, style = line)
             }
-            "Eyes" -> {  // Orbit's two eyes
+            "Occhi" -> {  // Orbit's two eyes
                 drawCircle(color, w * 0.19f, Offset(w * 0.28f, h * 0.5f), style = line)
                 drawCircle(color, w * 0.19f, Offset(w * 0.72f, h * 0.5f), style = line)
             }
@@ -292,7 +292,7 @@ private fun SectionIcon(name: String, color: Color) {
                     drawLine(color, Offset(x, h * (0.5f - 0.38f * tall)), Offset(x, h * (0.5f + 0.38f * tall)), line.width, StrokeCap.Round)
                 }
             }
-            "Music" -> {  // a music note
+            "Musica" -> {  // a music note
                 drawCircle(color, w * 0.15f, Offset(w * 0.32f, h * 0.74f), style = line)
                 drawLine(color, Offset(w * 0.47f, h * 0.74f), Offset(w * 0.47f, h * 0.14f), line.width, StrokeCap.Round)
                 drawPath(Path().apply {
@@ -312,7 +312,7 @@ private fun SectionIcon(name: String, color: Color) {
                     close()
                 }, color, style = line)
             }
-            "Device" -> {  // a phone on its side, like Orbit's
+            "Dispositivo" -> {  // a phone on its side, like Orbit's
                 drawRoundRect(color, Offset(w * 0.06f, h * 0.24f), Size(w * 0.88f, h * 0.52f), CornerRadius(w * 0.1f), style = line)
                 drawCircle(color, w * 0.08f, Offset(w * 0.38f, h * 0.5f), style = line)
                 drawCircle(color, w * 0.08f, Offset(w * 0.62f, h * 0.5f), style = line)
@@ -496,23 +496,23 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
     var showKey by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf("") }
     if (!gemini.hasKey()) {
-        Text("Add a key to start talking.", color = Accent, fontSize = 16.sp)
+        Text("Aggiungi una chiave per iniziare a parlare.", color = Accent, fontSize = 16.sp)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = settings.apiKey,
             onValueChange = { settings.apiKey = it.trim() },
             singleLine = true,
-            placeholder = { Text("Paste your key here (it starts with AIza)") },
+            placeholder = { Text("Incolla la chiave API qui (inizia con AIza)") },
             visualTransformation =
                 if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Hide" else "Show") }
+        TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Nascondi" else "Mostra") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { links.openUri("https://aistudio.google.com/apikey") }) {
-            Text("Get a free key")
+            Text("Ottieni una chiave")
         }
         OutlinedButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -521,14 +521,14 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
                 settings.apiKey = pasted
                 testResult = ""
             }
-        }) { Text("Paste") }
+        }) { Text("Incolla") }
         Button(
             onClick = {
-                testResult = "Testing…"
+                testResult = "Verifica in corso…"
                 testKey(settings.apiKey.ifBlank { BuildConfig.GEMINI_API_KEY }) { testResult = it }
             },
             enabled = gemini.hasKey()
-        ) { Text("Test") }
+        ) { Text("Verifica") }
         Text(testResult, color = if (testResult.startsWith("✓")) Accent else Color.Gray)
     }
     if (settings.apiKey.isBlank() && gemini.hasKey()) {
@@ -785,7 +785,7 @@ fun ApplianceSettings(settings: Settings) {
     }
 
     SwitchSetting(
-        "Start when the phone turns on",
+        "Avvio con il telefono",
         "Orbit opens by itself after the phone restarts. Android only allows this with " +
             "\"Display over other apps\", so it asks for that; it's used for nothing else.",
         settings.autoStart
@@ -804,7 +804,7 @@ fun ApplianceSettings(settings: Settings) {
     }
 
     SwitchSetting(
-        "Lock to Orbit",
+        "Blocca su Orbit-ino",
         "Keeps Orbit on screen, so Home and Back can't leave it by accident (Android's " +
             "\"pin app\"). To leave, hold Back and Recents together, or follow Android's tip. " +
             "Samsung: first turn on Settings → Security and privacy → More security settings → Pin app.",
@@ -819,7 +819,7 @@ fun ApplianceSettings(settings: Settings) {
     }
 
     SwitchSetting(
-        "Come back after a problem",
+        "Riavvio dopo un errore",
         "If Orbit ever crashes, it reopens by itself (unless it crashes again within a minute).",
         settings.comeBack
     ) { settings.comeBack = it }
@@ -1164,9 +1164,9 @@ fun ComputerSettings(settings: Settings, desk: DeskLink) {
             if (settings.deskSecret.isNotBlank()) {
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = {
-                    testResult = "Testing…"
+                    testResult = "Verifica in corso…"
                     desk.test { testResult = it }
-                }, enabled = settings.deskAddress.isNotBlank()) { Text("Test") }
+                }, enabled = settings.deskAddress.isNotBlank()) { Text("Verifica") }
             }
         }
         if (testResult.isNotEmpty()) Text(testResult, color = Accent)

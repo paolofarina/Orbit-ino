@@ -20,11 +20,11 @@ android {
 
     defaultConfig {
         // The app's permanent identity on Android (never change it after release: updates must match)
-        applicationId = "io.github.dinosaurmike.orbit"
+        applicationId = "io.github.paolofarina.orbitino"
         minSdk = 28
         targetSdk = 37
-        versionCode = 5          // raise by 1 for every release
-        versionName = "0.1.4"    // what people see
+        versionCode = 6          // raise by 1 for every release
+        versionName = "0.2.0"    // what people see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,6 +48,8 @@ android {
     buildTypes {
         // The app reads BuildConfig.GEMINI_API_KEY as a fallback when no key is entered in settings
         debug {
+            // Preview builds use a separate Android identity and cannot overwrite the signed app.
+            applicationIdSuffix = ".preview"
             // Test builds run from Android Studio use your own key from local.properties
             buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
         }
