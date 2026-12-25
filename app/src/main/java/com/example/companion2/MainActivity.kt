@@ -3,7 +3,10 @@ package com.example.companion2
 import androidx.core.content.edit
 import android.annotation.SuppressLint
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -13,6 +16,8 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -99,6 +104,28 @@ class MainActivity : ComponentActivity() {
     private var showSettings by mutableStateOf(false)
     private var showWelcome by mutableStateOf(false)  // the first-time setup
     private var cameraProvider: ProcessCameraProvider? = null
+    private val wakeConversation = WakeConversationGate()
+    private var activityStarted = false
+    private var activityResumed = false
+    private var screenReceiverRegistered = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    if (activityStarted) {
+                        wakeConversation.screenOff(canArmWakeConversation())
+                        mic.stop()
+                        gemini.stop()
+                    }
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    wakeConversation.screenOn(SystemClock.elapsedRealtime())
+                    if (activityResumed && !asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
+                    maybeStartWakeConversation()
+                }
+            }
+        }
+    }
 
     // Privacy sleep: camera and microphone fully off until you double-tap again
     @Volatile private var asleep = false
@@ -692,7 +719,10 @@ class MainActivity : ComponentActivity() {
     // Android sometimes brings the bars back (after a pop-up or the keyboard); hide them again
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) {
+            hideSystemBars()
+            maybeStartWakeConversation()
+        }
     }
 
     // Night schedule set to sleep: go to sleep when night starts, wake when it ends
@@ -774,19 +804,62 @@ class MainActivity : ComponentActivity() {
         if (allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
     }
 
-    // Listen only while the app is on screen
+    private fun screenInteractive() = getSystemService(PowerManager::class.java).isInteractive
+
+    // Only arm from the eyes, never from setup/settings or explicit privacy sleep.
+    private fun canArmWakeConversation() =
+        settings.wakeOnDisplay && !showSettings && !showWelcome && !privacy
+
+    private fun maybeStartWakeConversation() {
+        if (!activityResumed || !hasWindowFocus() || !screenInteractive()) return
+        if (!wakeConversation.consume(SystemClock.elapsedRealtime())) return
+        if (!canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
+            !allowed(Manifest.permission.RECORD_AUDIO) || heat.level >= 2 ||
+            (settings.isNight() && settings.nightSleep)) return
+        if (asleep) wakeUp()
+        tracker.touched()
+        sounds.hushedUntil = 0L
+        mic.start()
+        player.duck()
+        gemini.start()
+        applyScreenAwake()
+    }
+
+    // Listen only while the app is on screen. Android exposes display wake, not the physical
+    // double-tap gesture: this also reacts to a power-button wake while Orbit-ino is foreground.
     override fun onStart() {
         super.onStart()
-        if (!asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
+        activityStarted = true
+        if (!screenReceiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenReceiverRegistered = true
+        }
+        if (screenInteractive() && !asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
     }
 
     override fun onResume() {
         super.onResume()
+        activityResumed = true
         pinIfWanted()
         player.start()  // in case music access was just allowed
+        if (screenInteractive() && !asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
+        maybeStartWakeConversation()
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        super.onPause()
     }
 
     override fun onStop() {
+        // The screen-off broadcast and the lifecycle can arrive in either order.
+        if (!screenInteractive()) wakeConversation.screenOff(canArmWakeConversation())
+        else wakeConversation.clear()
+        activityStarted = false
         super.onStop()
         mic.stop()
         gemini.stop()
@@ -1493,6 +1566,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (screenReceiverRegistered) {
+            unregisterReceiver(screenReceiver)
+            screenReceiverRegistered = false
+        }
         super.onDestroy()
         agents.stop()
         peers.stop()

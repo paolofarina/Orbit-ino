@@ -1,5 +1,11 @@
 # Changelog
 
+## Orbit-ino 0.2.1 (2026-12-25)
+
+- Opzione per iniziare una conversazione al risveglio del display quando gli occhi erano visibili; nessun avvio da modalità privacy, impostazioni o semplice apertura.
+- Chiarito il timeout: Android spegne il display dopo la conversazione se non è impostato lo schermo sempre acceso.
+- Istruzioni Gemini più esplicite per non pronunciare marcatori di silenzio e non duplicare le risposte.
+
 ## Orbit-ino 0.2.0 (2026-12-25)
 
 - Italiano predefinito in ogni conversazione; risposte rapide e campioni vocali italiani.

@@ -257,8 +257,8 @@ fun OrbitPage(
             Slider(value = settings.greetAfter, onValueChange = { settings.greetAfter = it }, valueRange = 2f..60f)
         }
         SettingTitle(
-            "End after quiet: ${settings.quietTimeout.toInt()} seconds",
-            "A conversation ends by itself after this long with nobody talking, to save your free allowance."
+            "Termina dopo ${settings.quietTimeout.toInt()} secondi di silenzio",
+            "Chiude la conversazione dopo questo intervallo senza parlato; poi Android può spegnere lo schermo."
         )
         Slider(value = settings.quietTimeout, onValueChange = { settings.quietTimeout = it }, valueRange = 10f..120f)
         SettingTitle(
@@ -1044,9 +1044,16 @@ fun DevicePage(
 
     SwitchSetting(
         "Schermo sempre acceso",
-        "Mantiene il display acceso mentre l'app è aperta. Altrimenti Android può spegnerlo.",
+        "Mantiene il display acceso mentre l'app è aperta. Disattiva per usare il timeout di Android dopo la conversazione.",
         settings.keepScreenOn
     ) { settings.keepScreenOn = it }
+
+    SwitchSetting(
+        "Parla al risveglio dello schermo",
+        "Se gli occhi erano visibili, avvia una conversazione Gemini al risveglio (doppio tap, tasto o altra riattivazione). " +
+            "Il microfono invia audio a Google durante la conversazione. Non parte dalla modalità privacy.",
+        settings.wakeOnDisplay
+    ) { settings.wakeOnDisplay = it }
 
     SwitchSetting(
         "GLaDOS mode (rotazione fissa)",

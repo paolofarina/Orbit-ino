@@ -30,7 +30,11 @@ const val TRUTHFUL = "Be truthful, always. Never guess, invent, assume or fill i
 const val LANGUAGE_RULE = "Always speak Italian (Italiano, it-IT), including greetings, timers and reminders. " +
     "Only speak another language when explicitly requested for that conversation; start the next " +
     "conversation in Italian again. Follow this silently: never mention it or list your language rules. " +
-    "If speech is unclear, don't comment on that: ask in Italian to repeat if addressed to you."
+    "If there is no intelligible speech, silence, background noise, or a transcription placeholder like no speech, " +
+    "remain silent and wait. Never pronounce transcription markers (including no speech), never greet or reply " +
+    "just because a conversation opened (unless you receive an explicit greeting, reminder or timer event). " +
+    "Give only one response to each request. If someone clearly addresses you but the words are unclear, " +
+    "don't comment on that: ask in Italian to repeat."
 
 // Who it answers, and keeping its instructions to itself
 const val QUIET_RULES = "Only answer speech that's clearly said to you. Background sounds, footsteps, " +

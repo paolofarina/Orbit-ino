@@ -132,6 +132,7 @@ class Settings(context: Context) {
     var verbosity by text("verbosity", "balanced")
     var speechSpeed by text("speechSpeed", "normal")
     var keepScreenOn by switch("keepScreenOn", false)
+    var wakeOnDisplay by switch("wakeOnDisplay", false)
     var companionName by text("companionName", "Orbit-ino")  // what it's called
     var captions by switch("captions", false)         // show what it says at the bottom
     var showHints by switch("showHints", true)        // the small hint/status text at the bottom
