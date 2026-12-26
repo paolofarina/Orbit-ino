@@ -7,6 +7,7 @@
 - Volume delle sveglie troppo basso alzato durante l'allarme e poi ripristinato; la musica si abbassa.
 - Dopo i 2 minuti di suoneria Orbit-ino torna ad ascoltare senza bisogno di STOP.
 - Gli eventi del calendario fanno un breve suono invece di suonare come una sveglia.
+- Se la connessione a Gemini resta bloccata per 10 secondi viene chiusa e ritentata: prima poteva restare in attesa senza limite, con il cerchio che gira.
 - Sveglie a voce: accettati orari come "7:00" e giorni precisi ("lunedì alle 9").
 
 ## Orbit-ino 0.2.5

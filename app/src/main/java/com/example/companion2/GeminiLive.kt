@@ -57,6 +57,9 @@ const val PHOTO_RULES = "Describe only what you can clearly see in that photo. N
 
 // Holds a voice conversation with Gemini Live: sends your voice, plays its replies.
 // Tap the screen to start talking; tap again to end.
+// How long a connection may take to be ready before it's dropped and tried again
+private const val SETUP_LIMIT_MS = 10_000L
+
 // The key comes from settings; if that's blank, from local.properties (test builds only).
 class GeminiLive(
     private val settings: Settings,
@@ -324,6 +327,19 @@ class GeminiLive(
                 )
             }
         })
+        socket?.let { giveUpIfStuck(it) }
+    }
+
+    // Google can accept the connection and then never finish setting it up. Without this it would
+    // stay "connecting" for good: the spinner turning, and nothing you say (a timer, say) heard.
+    private fun giveUpIfStuck(ws: WebSocket) {
+        thread(name = "gemini-stuck") {
+            Thread.sleep(SETUP_LIMIT_MS)
+            if (ws != socket || ready || warm) return@thread
+            Log.w("Orbit", "Gemini didn't finish connecting")
+            ended(ws, "Gemini non risponde: riprova", transient = true, timedOut = true)
+            ws.cancel()
+        }
     }
 
     // Opens the connection a moment early (see `warm`). At most once every 20 seconds, and only
@@ -381,6 +397,7 @@ class GeminiLive(
         val now = System.currentTimeMillis()
         lastActivity = now
         if (ready) readyAt = now  // the eyes' glide into listening starts now, not when it connected
+        else socket?.let { giveUpIfStuck(it) }
     }
 
     // Not needed after all: close it without a trace (no status, no log, no diary)
@@ -1740,19 +1757,19 @@ class GeminiLive(
         )
     }
 
-    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false) {
+    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false, timedOut: Boolean = false) {
         if (webSocket != socket) return
         socket = null
         // Refused before it got going: first try without the newer features, then without
         // web search (Google's examples say search may not combine with other tools)
-        if (!ready && usingNatural && offlineAt < System.currentTimeMillis() - 2000) {
+        if (!ready && !timedOut && usingNatural && offlineAt < System.currentTimeMillis() - 2000) {
             naturalAccepted = false
             continuing = true
             start()
             status = "Connecting…"
             return
         }
-        if (!ready && usingSearch && offlineAt < System.currentTimeMillis() - 2000) {  // there are always other tools now (voice commands)
+        if (!ready && !timedOut && usingSearch && offlineAt < System.currentTimeMillis() - 2000) {  // there are always other tools now (voice commands)
             searchAccepted = false
             continuing = true
             start()
