@@ -7,6 +7,12 @@ on:
     paths-ignore: ['**.md', 'docs/**', 'desk/**', 'neck/**.md']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Pubblica la release firmata (solo dopo il collaudo)'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -51,7 +57,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
-  publish:
+  signed_candidate:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
@@ -73,7 +79,7 @@ jobs:
             echo "Release v$version already exists. Increment versionName and versionCode for the next update."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$SIGNING" ]; then
-            echo "::notice::Signed release skipped. Configure ORBIT_INO_SIGNING in repository Actions secrets, then run this workflow again. The preview artifact is available."
+            echo "::notice::Signed candidate skipped. Configure ORBIT_INO_SIGNING in repository Actions secrets, then run this workflow again. The preview artifact is available."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -144,8 +150,15 @@ jobs:
               exit 1
             fi
           fi
-      - name: Publish signed update
+      - name: Upload signed candidate for phone testing
         if: steps.check.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbitino-signed-candidate
+          path: ${{ env.APK }}
+          retention-days: 30
+      - name: Publish signed update
+        if: steps.check.outputs.publish == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.check.outputs.version }}
