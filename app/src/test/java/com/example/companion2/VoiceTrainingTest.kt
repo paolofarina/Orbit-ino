@@ -47,7 +47,7 @@ class VoiceTrainingTest {
         assertEquals(peaks, t.scores)
         // The 20th percentile of 10 takes is the third lowest, 0.40 → 0.40 × 0.8 = 0.32
         assertEquals(0.32f, t.threshold, 0.001f)
-        assertTrue(t.result, t.result.contains("Before: it would have caught 6 of 10. Now: 10 of 10."))
+        assertTrue(t.result, t.result.contains("Prima ti avrebbe riconosciuto 6 volte su 10, ora 10."))
         assertEquals(10, dir.list()!!.size)  // the recordings, kept on the phone
         dir.deleteRecursively()
     }

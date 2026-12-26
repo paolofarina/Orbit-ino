@@ -473,32 +473,21 @@ class MainActivity : ComponentActivity() {
                 if (showWelcome) {
                     Welcome(settings, gemini) { finishWelcome() }
                 } else if (showSettings) {
-                    SettingsScreen(
-                        settings, mic, gemini, wake, life, neck, heat, sounds, weather, desk, peers,
-                        gestures, people, calendar, player,
-                        onHatch = {
-                            closeSettings()
-                            hatch(replay = true)
-                        },
-                        onFindScreen = {
-                            closeSettings()
-                            findScreen()
-                        },
-                        onTryMove = { move ->
-                            closeSettings()
-                            lifecycleScope.launch {
-                                delay(700)  // let the eyes appear first
-                                gemini.showExpression(move.name, move.ms)
-                                for ((at, sound) in move.sounds) {
-                                    launch {
-                                        delay((at * move.ms).toLong())
-                                        sounds.play(sound, 0.45f)
-                                    }
-                                }
+                    val parts = remember {
+                        SettingsParts(
+                            settings, mic, gemini, wake, life, neck, heat, weather, desk, peers,
+                            gestures, people, calendar, player,
+                            onHatch = {
+                                closeSettings()
+                                hatch(replay = true)
+                            },
+                            onFindScreen = {
+                                closeSettings()
+                                findScreen()
                             }
-                        },
-                        onClose = { closeSettings() }
-                    )
+                        )
+                    }
+                    SettingsScreen(parts, onClose = { closeSettings() })
                 } else {
                     Face(
                         tracker, mic, gemini, settings, neck, sounds, weather,

@@ -26,7 +26,7 @@ val PERSONALITIES = linkedMapOf(
 val DEFAULT_PERSONALITY = PERSONALITIES.getValue("Amichevole")
 
 // Shared between the settings UI, persistent settings and the voice tools.
-val VERBOSITY_OPTIONS = linkedMapOf("brief" to "Sintetica", "balanced" to "Equilibrata", "detailed" to "Dettagliata")
+val VERBOSITY_OPTIONS = linkedMapOf("brief" to "Brevi", "balanced" to "Medie", "detailed" to "Lunghe")
 val SPEECH_SPEED_OPTIONS = linkedMapOf("slow" to "Lenta", "normal" to "Normale", "fast" to "Veloce")
 
 fun verbosityInstruction(value: String): String = when (value) {
@@ -120,6 +120,37 @@ const val BIRTHDAY = " It's their birthday today! Start with a warm, happy \"hap
 // Sent to it when a reminder or timer is due (with what it was for)
 fun reminderDue(what: String) = "(A reminder the person asked you for is due right now: \"$what\". " +
     "Tell them in one short, friendly sentence. If it's a timer, say the time is up.)"
+
+// "Consumo" on the settings screen: one choice instead of three separate timings. The phone lives on
+// the fridge, always powered, so what matters is heat, battery wear and whether it can hear its name:
+// with the screen off (or asleep) the microphone is off, so the wake word can't work.
+enum class PowerMode(
+    val label: String, val help: String,
+    val keepScreenOn: Boolean, val dozeAfter: Float, val sleepAfterDoze: Float
+) {
+    SAVING(
+        "Risparmio", "Lo schermo si spegne da solo. Tocca il telefono per parlare: a schermo spento non sente «Orby».",
+        keepScreenOn = false, dozeAfter = 3f, sleepAfterDoze = 10f
+    ),
+    BALANCED(
+        "Equilibrato", "Schermo acceso ma attenuato se non c'è nessuno, poi dorme. Si sveglia quando ti vede.",
+        keepScreenOn = true, dozeAfter = 3f, sleepAfterDoze = 10f
+    ),
+    READY(
+        "Sempre pronto", "Schermo acceso e non si addormenta da solo: sente sempre «Orby». Consuma e scalda di più.",
+        keepScreenOn = true, dozeAfter = 3f, sleepAfterDoze = 0f
+    )
+}
+
+// Which choice the saved timings match (someone may have fine-tuned them in an older version)
+fun powerModeFor(keepScreenOn: Boolean, sleepAfterDoze: Float) = when {
+    !keepScreenOn -> PowerMode.SAVING
+    sleepAfterDoze < 1f -> PowerMode.READY
+    else -> PowerMode.BALANCED
+}
+
+// How long a timer may be for the screen to stay on while it runs, when that's switched on
+const val TIMER_SCREEN_MINUTES = 15f
 
 // Everything the user can change on the settings screen. Saved on the phone so it
 // survives restarts. Values are Compose state, so the screen and eyes update instantly.
@@ -534,29 +565,79 @@ class Settings(context: Context) {
         }
     }
 
-    // Privacy at a glance (Privacy page): sets several switches together
-    fun applyPrivacyPreset(name: String) {
-        when (name) {
-            "Private" -> {
-                vision = false; noticeThings = false; greet = false; peopleOn = false; calendarOn = false
-                musicMemory = false
-            }
-            "Balanced" -> {
-                vision = true; noticeThings = false; greet = true; peopleOn = false; musicMemory = true
-            }
-            "Social" -> {
-                vision = true; noticeThings = true; greet = true; peopleOn = true; musicMemory = true
-            }
-        }
-    }
-
-    // Which privacy choice the switches match now, or "" if they've been fine-tuned
-    fun privacyPreset(): String = when {
-        !vision && !noticeThings && !greet && !peopleOn && !calendarOn && !musicMemory -> "Private"
-        vision && !noticeThings && greet && !peopleOn && musicMemory -> "Balanced"
-        vision && noticeThings && greet && peopleOn && musicMemory -> "Social"
+    // Which ready-made look the eyes have now, or "" if it's a mix of its own (a pasted look)
+    fun eyeLook(): String = when {
+        !holographic && ringThickness == 0.6f -> "Minimal"
+        !holographic -> "Classic"
+        fringeSize == 1.8f -> "Neon"
+        scanCount == 120f -> "Retro"
+        fringeSize == 1f && ringThickness == 1f -> "Holographic"
         else -> ""
     }
+
+    // ---- One switch on the settings screen, several saved values ----
+    // The saved values stay separate, so older choices keep working until the switch is touched.
+
+    var powerMode: PowerMode
+        get() = powerModeFor(keepScreenOn, sleepAfterDoze)
+        set(mode) {
+            keepScreenOn = mode.keepScreenOn
+            dozeAfter = mode.dozeAfter
+            sleepAfterDoze = mode.sleepAfterDoze
+        }
+
+    // Orbit's own little sounds: 0 = off (alarms have their own volume)
+    var soundLevel: Float
+        get() = if (soundsOn) soundVolume else 0f
+        set(level) {
+            soundsOn = level >= 0.01f
+            if (soundsOn) soundVolume = level
+        }
+
+    var timerKeepsScreen: Boolean
+        get() = timerDisplayMinutes >= 1f
+        set(on) { timerDisplayMinutes = if (on) TIMER_SCREEN_MINUTES else 0f }
+
+    var morningWeather: Boolean
+        get() = weatherOn || weatherHello
+        set(on) {
+            weatherOn = on
+            weatherHello = on
+        }
+
+    var followsMusic: Boolean
+        get() = musicOn || musicColors || musicReact || musicTitle
+        set(on) {
+            musicOn = on
+            musicDance = on
+            musicColors = on
+            musicReact = on
+            musicTitle = on
+        }
+
+    var remembers: Boolean
+        get() = memoryOn
+        set(on) {
+            memoryOn = on
+            diaryOn = on
+        }
+
+    var reactsToYou: Boolean
+        get() = smileBack || petting || gesturesOn || musicGestures
+        set(on) {
+            smileBack = on
+            petting = on
+            gesturesOn = on
+            musicGestures = on
+        }
+
+    // How far the eyes follow you (1 = normal), sideways and up and down together
+    var gaze: Float
+        get() = gainX / 1.5f
+        set(amount) {
+            gainX = 1.5f * amount
+            gainY = 3f * amount
+        }
 
     fun resetEyeLook() {
         holographic = true

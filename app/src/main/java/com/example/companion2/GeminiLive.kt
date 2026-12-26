@@ -1837,13 +1837,13 @@ fun testKey(key: String, done: (String) -> Unit) {
                 .build()
             OkHttpClient().newCall(request).execute().use { response ->
                 when (response.code) {
-                    200 -> "✓ Key works"
-                    400, 401, 403 -> "✗ Google says this key isn't valid"
-                    else -> "✗ Google answered with error ${response.code}"
+                    200 -> "✓ La chiave funziona"
+                    400, 401, 403 -> "✗ Per Google questa chiave non è valida"
+                    else -> "✗ Google ha risposto con l'errore ${response.code}"
                 }
             }
         } catch (e: Exception) {
-            "✗ Couldn't reach Google: ${e.message ?: e.javaClass.simpleName}"
+            "✗ Google non raggiungibile: ${e.message ?: e.javaClass.simpleName}"
         }
         done(answer)
     }

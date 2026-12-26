@@ -53,7 +53,7 @@ class DeskProblem(message: String) : Exception(message)
 // us instead, and it never leaves the house).
 class DeskLink(private val settings: Settings) {
     // How the connection for agent news is doing (shown in settings; set by AgentBridge)
-    @Volatile var agentState = "Off"
+    @Volatile var agentState = "Spento"
 
     private class Answer(val status: Int, val headers: Map<String, String>, val body: ByteArray)
 
@@ -101,11 +101,11 @@ class DeskLink(private val settings: Settings) {
     fun pair(code: String, done: (String) -> Unit) {
         thread(name = "desk-pair") {
             val message = try {
-                "✓ Paired with ${pairNow(code.trim())}"
+                "✓ Collegato a ${pairNow(code.trim())}"
             } catch (e: DeskProblem) {
                 "✗ ${e.message}"
             } catch (e: Exception) {
-                "✗ Couldn't reach it: ${e.message ?: e.javaClass.simpleName}. Is Orbit Desk running?"
+                "✗ Non raggiungibile: ${e.message ?: e.javaClass.simpleName}. Orbit Desk è aperto?"
             }
             done(message)
         }
@@ -181,7 +181,7 @@ class DeskLink(private val settings: Settings) {
                     200 -> {
                         val info = JSONObject(String(answer.body))
                         settings.deskName = info.optString("name")
-                        "✓ Connected to ${settings.deskName}" +
+                        "✓ Collegato a ${settings.deskName}" +
                             if (info.optBoolean("paused")) " (sharing is paused there)" else ""
                     }
                     else -> "✗ " + problem(answer)
@@ -189,7 +189,7 @@ class DeskLink(private val settings: Settings) {
             } catch (e: DeskProblem) {
                 "✗ ${e.message}"
             } catch (e: Exception) {
-                "✗ Couldn't reach it: ${e.message ?: e.javaClass.simpleName}. Is Orbit Desk running?"
+                "✗ Non raggiungibile: ${e.message ?: e.javaClass.simpleName}. Orbit Desk è aperto?"
             }
             done(message)
         }

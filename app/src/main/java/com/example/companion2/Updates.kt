@@ -55,10 +55,10 @@ class Updates(private val settings: Settings, private val installed: String) {
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return CheckResult.Failed("GitHub returned HTTP ${response.code}")
+                    return CheckResult.Failed("GitHub ha risposto HTTP ${response.code}")
                 }
                 val info = parseRelease(response.body?.string().orEmpty())
-                    ?: return CheckResult.Failed("No valid release version found")
+                    ?: return CheckResult.Failed("nessuna versione trovata")
                 settings.latestVersion = info.version
                 settings.latestApkUrl = info.apkUrl
                 if (isNewer(info.version, installed)) {
@@ -96,8 +96,8 @@ class Updates(private val settings: Settings, private val installed: String) {
             .header("User-Agent", "Orbit-app")
             .build()
         downloadClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException("Download failed (HTTP ${response.code})")
-            val body = response.body ?: throw IllegalStateException("Empty APK response")
+            if (!response.isSuccessful) throw IllegalStateException("Download non riuscito (HTTP ${response.code})")
+            val body = response.body ?: throw IllegalStateException("Il file scaricato è vuoto")
             val total = body.contentLength()
             var readTotal = 0L
             var lastPct = -1
