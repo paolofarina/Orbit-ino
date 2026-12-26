@@ -43,6 +43,8 @@ Settings are in Italian. Paths elsewhere in this list may use the older English 
 ## Alarms (0.2.6, not yet tested on a phone)
 - [ ] Fresh install on Android 14 or later: a 1-minute timer rings without granting any alarm permission
 - [ ] The same with the screen off, and with the app closed (not force-stopped)
+- [ ] App on screen: only Orbit-ino's own STOP window appears, no Android banner over the eyes; screen off or
+      another app open: Android's banner with STOP appears
 - [ ] Alarm volume at the minimum: it is raised while ringing and goes back afterwards
 - [ ] Notifications off for Orbit-ino: a timer still rings, and STOP works in the app
 - [ ] Let one ring for the full 2 minutes: afterwards Orbit-ino listens again, and the notice goes by itself

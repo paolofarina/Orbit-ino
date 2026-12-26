@@ -33,6 +33,10 @@ internal object ReminderAlarms {
     private var loaded = false
     @Volatile private var lastAlert = -100_000L
 
+    // Whether the eyes are on screen (set by MainActivity). The app then shows its own STOP window,
+    // so Android's banner, which looks like the phone's own clock, would only cover it.
+    @Volatile var appOnScreen = false
+
     private fun prefs(context: Context) =
         context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
 
@@ -250,16 +254,19 @@ internal object ReminderAlarms {
         try {
             lastAlert = SystemClock.elapsedRealtime()
             // Post a fallback notification first; the playback service cancels it when it starts.
-            try {
+            fun postFallback() = try {
                 if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
             } catch (e: Exception) {
                 Log.w("OrbitAlarm", "Fallback notification unavailable", e)
             }
+            val onScreen = appOnScreen
+            if (!onScreen) postFallback()
             try {
                 AlarmRingingService.begin(context, labels)
             } catch (e: Exception) {
                 Log.e("OrbitAlarm", "Could not start alarm playback service", e)
                 trace(context, "Suoneria bloccata da Android: ${e.javaClass.simpleName}")
+                if (onScreen) postFallback()
                 AlarmRingingService.showFallback(labels)
             }
             if (save(context, old - due.toSet())) reschedule(context)
