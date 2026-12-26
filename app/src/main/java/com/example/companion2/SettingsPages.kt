@@ -3,6 +3,9 @@ package com.example.companion2
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -212,9 +215,10 @@ fun OrbitPage(
     ) { settings.greet = it }
 
     // Reminders and timers set by voice, with a way to cancel each
+    ReminderPermissionOptions()
     val pending = settings.reminderList()
     if (pending.isNotEmpty()) {
-        SettingTitle("Promemoria e timer", "Impostali a voce. $name ti avvisa alla scadenza.")
+        SettingTitle("Timer e promemoria in corso", "Impostali a voce. Android ti avvisa alla scadenza, anche in standby.")
         val clock = java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.ITALY)
         pending.forEach { reminder ->
             val time = java.time.Instant.ofEpochMilli(reminder.first).atZone(java.time.ZoneId.systemDefault())
@@ -287,6 +291,46 @@ fun OrbitPage(
 
     MoreOptions("Its own life") {
         OwnLife(settings, life, onHatch)
+    }
+}
+
+@Composable
+private fun ReminderPermissionOptions() {
+    val context = LocalContext.current
+    var exact by remember { mutableStateOf(ReminderAlarms.exactAllowed(context)) }
+    var audible by remember { mutableStateOf(ReminderAlarms.notificationsAllowed(context)) }
+    val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        audible = ReminderAlarms.notificationsAllowed(context)
+        ReminderAlarms.reschedule(context)
+    }
+    LaunchedEffect(context) {
+        while (true) {
+            exact = ReminderAlarms.exactAllowed(context)
+            audible = ReminderAlarms.notificationsAllowed(context)
+            delay(1000)
+        }
+    }
+    MoreOptions("Timer e promemoria", startOpen = !exact || !audible) {
+        Text(if (exact && audible) "Allarmi di sistema e notifiche sonore abilitati."
+            else "Per avvisarti anche a schermo spento servono entrambe le autorizzazioni.",
+            color = if (exact && audible) Accent else Muted, fontSize = 14.sp)
+        if (!exact && Build.VERSION.SDK_INT >= 31) {
+            OutlinedButton(onClick = {
+                context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:${context.packageName}")))
+            }) { Text("Autorizza sveglie e promemoria") }
+        }
+        if (!audible && Build.VERSION.SDK_INT >= 33) {
+            OutlinedButton(onClick = { requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
+                Text("Consenti notifiche")
+            }
+        }
+        OutlinedButton(onClick = {
+            context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+        }) { Text("Suono e notifiche Android") }
+        Text("Controlla il volume delle sveglie. Il timer non accende il microfono, non apre Gemini e non richiede Internet alla scadenza.",
+            color = Muted, fontSize = 14.sp)
     }
 }
 

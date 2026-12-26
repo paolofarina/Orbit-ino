@@ -404,14 +404,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Every second: is a reminder or timer due?
+        // Every second: refresh interactive companion behavior (alarms are delivered by Android).
         lifecycleScope.launch {
             while (true) {
                 val now = System.currentTimeMillis()
-                settings.reminderList().filter { it.first <= now }.forEach { due ->
-                    settings.removeReminder(due)
-                    remind(due.second)
-                }
                 // Someone with messages waiting is in front of it: pass them on
                 deliverMessages(now)
                 // News from agents on the computer, kept until you're back at your desk
@@ -760,28 +756,6 @@ class MainActivity : ComponentActivity() {
         lastHeatLevel = level
     }
 
-    // A reminder or timer is due: wake if asleep, chime, look up, and say what it's for
-    private fun remind(what: String) {
-        tracker.touched()
-        if (asleep) wakeUp()
-        val focusDone = what == FOCUS_LABEL
-        sounds.play(if (focusDone || what.contains("timer", ignoreCase = true)) Sound.TIMER else Sound.CHIME)
-        gemini.showExpression(if (focusDone) "celebrate" else "alert")
-        if (focusDone) {
-            settings.focusUntil = ""
-            settings.addMoment("Finished a focus session")
-        }
-        val message = if (focusDone) FOCUS_DONE else reminderDue(what)
-        when {
-            gemini.tell(message) -> {}                      // mid-conversation: it just says it
-            gemini.hasKey() -> lifecycleScope.launch {      // after the chime, open a conversation
-                delay(1200)
-                gemini.start(greet = message)
-            }
-            else -> gemini.status = "⏰  $what"             // no key: just show it
-        }
-    }
-
     // Sleep: eyes shut, microphone off, no conversations. Ordinary sleep keeps checking for a
     // face once a second (on the phone) and wakes when you come back; privacy sleep switches
     // the camera off too and only wakes on a double-tap.
@@ -813,7 +787,7 @@ class MainActivity : ComponentActivity() {
     private fun maybeStartWakeConversation() {
         if (!activityResumed || !hasWindowFocus() || !screenInteractive()) return
         if (!wakeConversation.consume(SystemClock.elapsedRealtime())) return
-        if (!canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
+        if (ReminderAlarms.justAlerted() || !canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
             !allowed(Manifest.permission.RECORD_AUDIO) || heat.level >= 2 ||
             (settings.isNight() && settings.nightSleep)) return
         if (asleep) wakeUp()
@@ -844,6 +818,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
+        ReminderAlarms.reschedule(this)
         pinIfWanted()
         player.start()  // in case music access was just allowed
         if (screenInteractive() && !asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
@@ -1262,8 +1237,12 @@ class MainActivity : ComponentActivity() {
         val ms = (minutes.coerceIn(1.0, 240.0) * 60_000).toLong()
         val until = System.currentTimeMillis() + ms
         stopFocus()
+        val error = settings.addReminder(until, FOCUS_LABEL)
+        if (error != null) {
+            gemini.tell("(Focus session NOT started: $error. Tell the user in Italian.)")
+            return
+        }
         settings.focusUntil = until.toString()
-        settings.addReminder(until, FOCUS_LABEL)
         gemini.showExpression("content")
         // Nothing playing? Mention what they usually focus to, so Orbit can offer to put it on
         if (!player.playing && settings.musicMemory) {
@@ -1293,8 +1272,9 @@ class MainActivity : ComponentActivity() {
             if (event.allDay || event.id in eventsWarned) continue
             val until = event.start - now
             if (until in 1..10 * 60_000L) {
-                eventsWarned.add(event.id)
-                settings.addReminder(event.start, "${event.title} (starting now)")
+                if (settings.addReminder(event.start, "${event.title} (starting now)") == null) {
+                    eventsWarned.add(event.id)
+                }
             }
         }
     }

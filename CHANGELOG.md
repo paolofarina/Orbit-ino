@@ -1,5 +1,11 @@
 # Changelog
 
+## Orbit-ino 0.2.2
+
+- Timer e promemoria affidati ad AlarmManager con notifica sonora locale, anche in standby e senza Gemini.
+- Autorizzazioni esplicite, scadenze persistenti, riprogrammazione dopo riavvio e aggiornamento, cancellazione e gestione di più scadenze.
+- Nessuna conversazione automatica in risposta alla propria notifica.
+
 ## Orbit-ino 0.2.1 (2026-12-25)
 
 - Opzione per iniziare una conversazione al risveglio del display quando gli occhi erano visibili; nessun avvio da modalità privacy, impostazioni o semplice apertura.

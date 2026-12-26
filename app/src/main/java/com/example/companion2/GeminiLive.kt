@@ -1546,18 +1546,20 @@ class GeminiLive(
             else -> return "No time given. Ask them when."
         }
         if (!due.isAfter(now)) return "That time is now or already past. Ask them again."
-        settings.addReminder(due.toInstant().toEpochMilli(), what)
+        settings.addReminder(due.toInstant().toEpochMilli(), what)?.let { return "Timer NON impostato: $it" }
         val clock = DateTimeFormatter.ofPattern("EEEE h:mm a", Locale.getDefault()).format(due)
         return "Set: \"$what\" at $clock. Confirm it briefly."
     }
 
     private fun cancelReminder(args: JSONObject): String {
         val words = args.optString("what").trim().lowercase()
+        if (words.isBlank()) return "Chiedi quale timer annullare."
         val pending = settings.reminderList()
         val gone = if (words == "all") pending else pending.filter { it.second.lowercase().contains(words) }
         if (gone.isEmpty()) return "No reminder matched. Pending: ${pending.joinToString { it.second }.ifEmpty { "none" }}"
-        gone.forEach { settings.removeReminder(it) }
-        return "Cancelled: ${gone.joinToString { it.second }}."
+        val cancelled = gone.filter { settings.removeReminder(it) }
+        return if (cancelled.size == gone.size) "Cancelled: ${cancelled.joinToString { it.second }}."
+        else "Annullamento parziale o non riuscito. Rimangono: ${settings.reminderList().joinToString { it.second }}."
     }
 
     // Takes a photo, shows it to Gemini, then tells Gemini the look is done.

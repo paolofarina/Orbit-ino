@@ -125,6 +125,7 @@ fun reminderDue(what: String) = "(A reminder the person asked you for is due rig
 // survives restarts. Values are Compose state, so the screen and eyes update instantly.
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
+    private val alarmContext = context.applicationContext
 
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
     var voice by text("voice", "Puck")
@@ -200,9 +201,6 @@ class Settings(context: Context) {
     var noticeThings by switch("noticeThings", false) // once a day, glance at you when you arrive
     var lastNoticed by text("lastNoticed", "")        // date it last did
     var lastShared by text("lastShared", "")          // journal entry it last told you about
-
-    // Reminders and timers you asked for: one per line, "due (ms)|set at (ms)|what"
-    var reminders by text("reminders", "")
 
     // Device → Computer screen: looking at your computer screen when you ask. With the neck, Orbit turns
     // to the screen and looks with its own camera (the "screen spot" is where to turn).
@@ -422,31 +420,15 @@ class Settings(context: Context) {
         memory = memoryNotes().filter { it != note }.joinToString("\n")
     }
 
-    private data class Reminder(val at: Long, val setAt: Long, val what: String)
+    private fun reminderRecords() = ReminderAlarms.records(alarmContext)
 
-    private fun reminderRecords(): List<Reminder> = reminders.lines().mapNotNull { line ->
-        val parts = line.split('|', limit = 3)
-        val at = parts[0].toLongOrNull() ?: return@mapNotNull null
-        val setAt = parts.getOrNull(1)?.toLongOrNull()
-        if (parts.size == 3 && setAt != null) Reminder(at, setAt, parts[2])
-        else Reminder(at, at, line.substringAfter('|'))  // saved before "set at" was kept
-    }.sortedBy { it.at }
-
-    private fun saveReminders(list: List<Reminder>) {
-        reminders = list.sortedBy { it.at }.joinToString("\n") { "${it.at}|${it.setAt}|${it.what}" }
-    }
-
-    // Pending reminders, soonest first: (when it's due, in ms since 1970) to (what)
+    // Pending reminders, soonest first: (when due, in ms since 1970) to (what)
     fun reminderList(): List<Pair<Long, String>> = reminderRecords().map { it.at to it.what }
 
-    fun addReminder(at: Long, what: String) {
-        val clean = what.replace("\n", " ").replace("|", "/").trim().ifBlank { "Timer" }
-        saveReminders(reminderRecords() + Reminder(at, System.currentTimeMillis(), clean))
-    }
+    // Null means the alarm was persisted and scheduled. Otherwise explain the failure to the user.
+    fun addReminder(at: Long, what: String): String? = ReminderAlarms.add(alarmContext, at, what)
 
-    fun removeReminder(reminder: Pair<Long, String>) {
-        saveReminders(reminderRecords().filterNot { it.at == reminder.first && it.what == reminder.second })
-    }
+    fun removeReminder(reminder: Pair<Long, String>): Boolean = ReminderAlarms.remove(alarmContext, reminder)
 
     // For the countdown ring: how much time is left (1 = just set, 0 = due now) on the soonest
     // reminder due within the hour, or null if there isn't one
