@@ -86,7 +86,13 @@ android {
         warningsAsErrors = true
     }
     packaging {
+        // Compressed inside the APK (Android's default is not to), since every update is a full
+        // download: less than half the size. Android unpacks them once, when it installs.
+        dex {
+            useLegacyPackaging = true
+        }
         jniLibs {
+            useLegacyPackaging = true
             // MediaPipe's library comes already stripped, so don't try (and don't warn about it)
             keepDebugSymbols += "**/libmediapipe_tasks_vision_jni.so"
         }
