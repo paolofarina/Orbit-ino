@@ -368,7 +368,8 @@ class MainActivity : ComponentActivity() {
 
         // Your voice goes to Gemini whenever a conversation is open
         mic.onSound = alarmAware@{ sound, level ->
-            if (AlarmRingingService.labels.isNotEmpty()) return@alarmAware
+            // Only while it rings (it would hear itself): afterwards it must listen again by itself
+            if (AlarmRingingService.ringing) return@alarmAware
             gemini.sendSound(sound, level)
             // Just woken by its name: say "Yes?" only if you pause
             if (replyWantedAt != 0L) checkReply(level)
@@ -415,6 +416,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             while (true) {
                 val now = System.currentTimeMillis()
+                if (activityResumed) ReminderAlarms.deliverIfLate(this@MainActivity)
+                AlarmRingingService.expireMissed(gemini.active)
                 // Someone with messages waiting is in front of it: pass them on
                 deliverMessages(now)
                 // News from agents on the computer, kept until you're back at your desk
@@ -428,7 +431,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     goToSleep()
                 }
-                if (gemini.active) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
+                if (gemini.active || AlarmRingingService.ringing) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
                 // GLaDOS mode switched on or off: turn the screen over, then the cameras
                 applyHanging()
                 applyScreenAwake()
@@ -811,7 +814,7 @@ class MainActivity : ComponentActivity() {
     private fun maybeStartWakeConversation() {
         if (!activityResumed || !hasWindowFocus() || !screenInteractive()) return
         if (!wakeConversation.consume(SystemClock.elapsedRealtime())) return
-        if (AlarmRingingService.labels.isNotEmpty() || ReminderAlarms.justAlerted() || !canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
+        if (AlarmRingingService.ringing || ReminderAlarms.justAlerted() || !canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
             !allowed(Manifest.permission.RECORD_AUDIO) || heat.level >= 2 ||
             (settings.isNight() && settings.nightSleep)) return
         if (asleep) wakeUp()
@@ -1322,14 +1325,14 @@ class MainActivity : ComponentActivity() {
         people.meet(name)
     }
 
-    // Calendar heads-up: 10 minutes before an event, a draining ring (and a reminder at the start)
+    // Calendar heads-up: 10 minutes before an event, a draining ring (and a short sound at the start)
     private fun checkCalendar() {
         val now = System.currentTimeMillis()
         for (event in calendar.today()) {
             if (event.allDay || event.id in eventsWarned) continue
             val until = event.start - now
             if (until in 1..10 * 60_000L) {
-                if (settings.addReminder(event.start, "${event.title} (starting now)") == null) {
+                if (settings.addReminder(event.start, "${event.title} (inizia ora)", isEvent = true) == null) {
                     eventsWarned.add(event.id)
                 }
             }

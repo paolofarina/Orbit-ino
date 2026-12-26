@@ -1,5 +1,14 @@
 # Changelog
 
+## Orbit-ino 0.2.6
+
+- Sveglie esatte autorizzate già all'installazione su Android 13 e successivi: prima, su Android 14 e successivi, erano negate finché non si concedeva il permesso a mano.
+- Gli allarmi suonano anche con le notifiche disattivate; se Android non consegna un allarme mentre l'app è sullo schermo, lo fa suonare l'app.
+- Volume delle sveglie troppo basso alzato durante l'allarme e poi ripristinato; la musica si abbassa.
+- Dopo i 2 minuti di suoneria Orbit-ino torna ad ascoltare senza bisogno di STOP.
+- Gli eventi del calendario fanno un breve suono invece di suonare come una sveglia.
+- Sveglie a voce: accettati orari come "7:00" e giorni precisi ("lunedì alle 9").
+
 ## Orbit-ino 0.2.5
 
 - Suoneria locale ripetuta (massimo 2 minuti per scadenza), avviso visibile e STOP anche dalla notifica, indipendenti da Gemini.

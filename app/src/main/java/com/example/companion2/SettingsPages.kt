@@ -322,7 +322,8 @@ private fun ReminderPermissionOptions() {
     }
     MoreOptions("Timer e promemoria", startOpen = !exact || !audible) {
         Text(if (exact && audible) "Allarmi di sistema e notifiche sonore abilitati."
-            else "Per avvisarti anche a schermo spento servono entrambe le autorizzazioni.",
+            else if (exact) "Gli allarmi suonano, ma senza notifiche STOP si trova soltanto dentro l'app."
+            else "Senza l'autorizzazione alle sveglie gli allarmi non possono suonare a schermo spento.",
             color = if (exact && audible) Accent else Muted, fontSize = 14.sp)
         if (!exact && Build.VERSION.SDK_INT >= 31) {
             OutlinedButton(onClick = {
@@ -339,12 +340,12 @@ private fun ReminderPermissionOptions() {
             context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
         }) { Text("Suono e notifiche Android") }
-        OutlinedButton(enabled = exact && audible, onClick = {
+        OutlinedButton(enabled = exact, onClick = {
             alarmTestStatus = ReminderAlarms.add(context, System.currentTimeMillis() + 5_000L, "Prova allarme", true)
                 ?: "Prova impostata: attendi 5 secondi."
         }) { Text("Prova allarme (5 secondi)") }
         if (alarmTestStatus.isNotEmpty()) Text(alarmTestStatus, color = Muted, fontSize = 14.sp)
-        Text("Controlla il volume delle sveglie. L'allarme suona fino a STOP (massimo 2 minuti), senza microfono, Gemini o Internet.",
+        Text("Se il volume delle sveglie è molto basso viene alzato durante l'allarme. L'allarme suona fino a STOP (massimo 2 minuti), senza microfono, Gemini o Internet.",
             color = Muted, fontSize = 14.sp)
     }
 }
@@ -818,7 +819,7 @@ fun PrivacyPage(settings: Settings, people: People, calendar: DayCalendar) {
         SwitchSetting(
             "My calendar",
             "Reads today's events from this phone's calendar, so it knows your day and gives a " +
-                "heads-up ring 10 minutes before each event.",
+                "heads-up ring in the eyes 10 minutes before each event and a short sound as it starts.",
             settings.calendarOn
         ) { on ->
             if (!on) settings.calendarOn = false

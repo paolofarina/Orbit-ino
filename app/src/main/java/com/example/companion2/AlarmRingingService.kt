@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
@@ -29,6 +30,8 @@ class AlarmRingingService : Service() {
     private var ringtone: Ringtone? = null
     private var tone: ToneGenerator? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var volumeBefore = -1   // alarm volume to put back afterwards (-1 = not changed)
+    private var volumeRaised = -1
     private val timeout = Runnable { finish(acknowledged = false) }
     private val beep = object : Runnable {
         override fun run() {
@@ -72,6 +75,7 @@ class AlarmRingingService : Service() {
         handler.removeCallbacks(timeout)
         if (!ringing) {
             playing.value = true
+            silence = ::stopSound
             startSound()
         }
         acquireForAlarm()
@@ -80,7 +84,37 @@ class AlarmRingingService : Service() {
         return START_NOT_STICKY
     }
 
+    // An alarm volume at or near zero is the simplest way for an alarm not to be heard
+    private fun raiseVolume() {
+        try {
+            val audio = getSystemService(AudioManager::class.java)
+            val now = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+            val wanted = audibleAlarmVolume(now, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+            if (wanted == now) return
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, wanted, 0)
+            volumeBefore = now
+            volumeRaised = wanted
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Alarm volume could not be raised", e)  // Do Not Disturb can refuse it
+        }
+    }
+
+    // Put it back, unless someone changed it while it was ringing
+    private fun restoreVolume() {
+        if (volumeBefore < 0) return
+        try {
+            val audio = getSystemService(AudioManager::class.java)
+            if (audio.getStreamVolume(AudioManager.STREAM_ALARM) == volumeRaised) {
+                audio.setStreamVolume(AudioManager.STREAM_ALARM, volumeBefore, 0)
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Alarm volume could not be restored", e)
+        }
+        volumeBefore = -1
+    }
+
     private fun startSound() {
+        raiseVolume()
         try {
             val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
             if (uri != null) {
@@ -123,10 +157,12 @@ class AlarmRingingService : Service() {
     private fun stopSound() {
         handler.removeCallbacksAndMessages(null)
         playing.value = false
+        silence = null
         ringtone?.stop()
         ringtone = null
         tone?.release()
         tone = null
+        restoreVolume()
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
     }
@@ -140,7 +176,8 @@ class AlarmRingingService : Service() {
             state.value = emptyList()
             manager.cancel(NOTIFICATION_ID)
         } else {
-            // Sound expires automatically; keep the visual alert until acknowledged.
+            // Sound expires automatically; keep the visual alert (see expireMissed).
+            silentSince = SystemClock.elapsedRealtime()
             try { manager.notify(NOTIFICATION_ID, buildNotification(this, ringingNow = false)) }
             catch (e: SecurityException) { Log.w(TAG, "Notification permission revoked", e) }
         }
@@ -165,7 +202,22 @@ class AlarmRingingService : Service() {
         val labels: List<String> get() = state.value
         val ringing: Boolean get() = playing.value
 
+        // How long the on-screen notice stays once nothing is ringing (OLED burn-in, and it covers
+        // the eyes). The notification stays until it's dismissed.
+        private const val MISSED_NOTICE_MS = 10 * 60_000L
+        @Volatile private var silentSince = 0L
+        // Stops the sound while the service is still in the foreground: Android 17 ignores volume
+        // changes from the background, so the alarm volume has to be put back before it ends
+        private var silence: (() -> Unit)? = null
+
+        // Called every second by the app: the notice goes once a conversation starts, or after a while
+        fun expireMissed(talking: Boolean) {
+            if (ringing || labels.isEmpty()) return
+            if (talking || SystemClock.elapsedRealtime() - silentSince > MISSED_NOTICE_MS) state.value = emptyList()
+        }
+
         fun showFallback(labels: List<String>) {
+            silentSince = SystemClock.elapsedRealtime()
             state.value = (state.value + labels).takeLast(20)
         }
 
@@ -176,6 +228,7 @@ class AlarmRingingService : Service() {
 
         fun acknowledge(context: Context) {
             state.value = emptyList()
+            silence?.invoke()
             context.stopService(Intent(context, AlarmRingingService::class.java))
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.cancel(NOTIFICATION_ID)

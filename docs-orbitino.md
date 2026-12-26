@@ -20,8 +20,8 @@ Fork di Orbit di Mike Warren, con licenza MIT originale.
 - Il test reale sul OnePlus resta necessario; se il sistema termina il processo durante lo standby, il risveglio automatico potrebbe non essere disponibile. I timer usano ora gli allarmi di Android; verificare la consegna reale sul OnePlus.
 
 ## Timer e promemoria in standby
-- In Orbit-ino → Timer e promemoria, autorizzare Sveglie e promemoria esatti e le notifiche sonore; controllare il volume sveglie e Non disturbare.
-- Dopo il comando vocale, Android programma la prossima scadenza con AlarmManager.setAlarmClock; conserva tutte le scadenze in locale e le riprogramma dopo riavvio (dopo lo sblocco) o aggiornamento. A scadenza emette una notifica sonora senza aprire Gemini o il microfono; scadenze simultanee sono raggruppate. La notifica non è una sveglia a suono continuo, e silenziamento, force-stop e telefono spento possono impedire l'avviso.
+- Su Android 13 e successivi le sveglie esatte sono autorizzate all'installazione; su Android 12 autorizzarle in Orbit-ino → Timer e promemoria. Consentire anche le notifiche (per lo STOP fuori dall'app) e controllare Non disturbare.
+- Dopo il comando vocale, Android programma la prossima scadenza con AlarmManager.setAlarmClock; conserva tutte le scadenze in locale e le riprogramma dopo riavvio (dopo lo sblocco) o aggiornamento. A scadenza suona fino a STOP (massimo 2 minuti) senza aprire Gemini o il microfono; scadenze simultanee sono raggruppate, gli eventi del calendario fanno solo un breve suono. Silenzio totale, force-stop e telefono spento possono impedire l'avviso.
 - Prove: timer da 2 minuti, schermo spento, Wi-Fi disattivato dopo conferma, due timer distinti, cancellazione e riavvio con un timer in corso.
 
 ## Compilazione e distribuzione
