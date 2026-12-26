@@ -26,6 +26,20 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Settings (0.2.7, not yet tested on a phone)
+Settings are in Italian. Paths elsewhere in this list may use the older English names.
+- [ ] Update over 0.2.6: name, voice, eyes, reminders and learned faces are all still there
+- [ ] Every section opens, the back arrow and the phone's back gesture return to the right page
+- [ ] Each main page fits the screen, or scrolls to the end, also with Android's larger text size
+- [ ] In breve: battery, alarms and connection are right, and change when unplugged or offline
+- [ ] Consumo → Risparmio: the screen goes off by itself. Equilibrato: it stays on, dims, then sleeps, and wakes
+      when it sees you. Sempre pronto: never falls asleep by itself and "Orby" always works
+- [ ] Measure battery and warmth for a day in each Consumo mode, on the fridge
+- [ ] Sveglie e timer: cancel one, "Prova la sveglia" rings after 5 seconds, "Ultimi allarmi" lists its steps
+- [ ] Avanzate → Occhi: copy your look, change it, paste it back
+- [ ] App per la musica, Parole di attivazione and Altri Orbit in casa open without errors
+- [ ] First-run setup still works, including starting with the phone
+
 ## Alarms (0.2.6, not yet tested on a phone)
 - [ ] Fresh install on Android 14 or later: a 1-minute timer rings without granting any alarm permission
 - [ ] The same with the screen off, and with the app closed (not force-stopped)
@@ -139,7 +153,7 @@ or say "Orby").
 - [ ] Fresh install (or clear Orbit's storage): after the first wake-up, the welcome setup appears;
       "Skip setup" (top right) works on every page; Back/Next work; the dots show progress
 - [ ] Welcome: add the key, pick a name and voice (hear it), your name, appliance switches; "Say hello" → it talks
-- [ ] Settings → Device: "Start when the phone turns on" → asks for "Display over other apps" → restart the
+- [ ] Avanzate → Avvio e telefono: "Start when the phone turns on" → asks for "Display over other apps" → restart the
       phone → Orbit opens by itself (unlock first if you have a PIN)
 - [ ] "Lock to Orbit": Home and Back don't leave; hold Back + Recents to get out
 - [ ] Tap to talk: the eyes perk up and the listening tone plays straight away, before it's connected
@@ -150,7 +164,7 @@ or say "Orby").
 - [ ] Launch kit: README shows the header image
 
 ## Music
-- [ ] Settings → Music → Allow → turn on Orbit in Android's list → back: "✓ Orbit can control your music apps"
+- [ ] Casa e musica → App per la musica → allow → turn on Orbit in Android's list → back: "✓ Orbit can control your music apps"
 - [ ] Music app: pick Spotify (or YouTube Music); open that app once
 - [ ] "Try: play something chill" plays; Pause / Next work
 - [ ] Talk: "play some jazz", "skip", "who's this?", "louder", "stop the music in 2 minutes" (fades out, eyes dim)
@@ -257,12 +271,11 @@ or say "Orby").
 
 ## Neck firmware 2 + Bluetooth updates
 - [ ] Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS), upload over USB: Serial Monitor says "firmware 2"
-- [ ] Settings → Neck shows "Neck firmware: version 2"
+- [ ] Avanzate → Accessori → Collo motorizzato shows "Neck firmware: version 2"
 - [ ] Raise FIRMWARE_VERSION to 3, Export Compiled Binary, copy to app/src/main/assets/orbit_neck.bin, run the app: "version 3 is ready to install"
 - [ ] Update the neck: progress bar to 100 %, "Updated to version 3", the neck restarts and reconnects showing version 3
 
 ## Turn toward voices (test)
-- [ ] Settings → Neck → Turn toward voices → Start: "Real stereo" check result (✓ or ✗)
 - [ ] Talk from your left, middle, right: the dot follows (swap left/right if it's backwards)
 
 ## Can it see me / face me
@@ -275,7 +288,7 @@ or say "Orby").
 - [ ] Walk across the room: it keeps a looser eye on you and looks about more often
 - [ ] Step out of view: it waits a moment, looks the way you went, glances at movement, then sweeps the room every 25–45 s (Status → "Head: scanning the room for you")
 - [ ] In a conversation, out of view: it sweeps more often (every ~15 s)
-- [ ] Settings → Device → Neck → "How closely it watches you": Closely / Natural / Loosely change how readily it re-centres
+- [ ] Avanzate → Accessori → Collo motorizzato → "How closely it watches you": Closely / Natural / Loosely change how readily it re-centres
 
 ## Soft start + hints
 - [ ] Firmware 3 (by USB, or as the first Bluetooth update): Serial Monitor "firmware 3"

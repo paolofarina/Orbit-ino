@@ -26,11 +26,11 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
         if (working) return
         val key = currentKey()
         if (key.isBlank()) {
-            status = "Needs a Gemini API key first"
+            status = "Serve prima la chiave Gemini"
             return
         }
         working = true
-        status = "Doing homework…"
+        status = "Sta studiando…"
         thread(name = "homework") {
             try {
                 val reply = GeminiText.ask(key, homeworkPrompt(), withSearch = true)
@@ -42,11 +42,11 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
                 if (hobby.isNotEmpty()) settings.hobby = hobby
                 if (entry.isNotEmpty()) settings.addJournal(entry)
                 settings.lastHomework = LocalDate.now().toString()
-                status = "Done for today"
+                status = "Per oggi ha finito"
             } catch (e: Exception) {
                 Log.e("Orbit", "Homework failed", e)
                 retryAt = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
-                status = "Homework didn't work: ${e.message ?: e.javaClass.simpleName}"
+                status = "Studio non riuscito: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 working = false
             }

@@ -85,13 +85,13 @@ class VoiceTraining(private val folder: File) {
         val after = scores.count { it >= threshold }
         result = when {
             threshold >= STANDARD_EAR_THRESHOLD ->
-                "It already knows your voice well: it caught all $after of ${scores.size}. No change needed."
+                "Conosce già bene la tua voce: ti ha riconosciuto $after volte su ${scores.size}."
             after > before ->
-                "Before: it would have caught $before of ${scores.size}. Now: $after of ${scores.size}."
-            else -> "It caught $after of ${scores.size}. Your setting is now as sensitive as is safe."
+                "Prima ti avrebbe riconosciuto $before volte su ${scores.size}, ora $after."
+            else -> "Ti ha riconosciuto $after volte su ${scores.size}. La sensibilità è al massimo consigliato."
         } + if (scores.count { it < LOWEST_EAR_THRESHOLD } >= 3) {
-            " Some of your takes still scored low: try saying it a little more slowly and clearly, " +
-                "or use \"Orbit\", which it recognizes best."
+            " Alcune prove erano poco chiare: prova a dirlo più lentamente, " +
+                "oppure usa \"Orbit\", che riconosce meglio."
         } else ""
         done = true
     }

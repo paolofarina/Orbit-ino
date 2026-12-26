@@ -6,7 +6,7 @@ import java.util.Date
 import java.util.Locale
 
 // If Orbit ever stops unexpectedly, what went wrong is kept in a small file on the phone, and
-// Settings → Device shows it with a Copy button, so it can be shared without a computer or cables.
+// Settings → Avanzate → Aggiornamenti e informazioni shows it with a Copy button, so it can be shared without a computer or cables.
 // It holds only the app version, the time, and where in Orbit's code it stopped.
 object CrashReport {
     private const val FILE = "last_crash.txt"

@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // First of all, so even a crash while starting up is kept (Settings → Device shows it)
+        // First of all, so even a crash while starting up is kept (the settings show it)
         comeBackAfterCrashes()
 
 
@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
         // GLaDOS mode: hanging upside down, so the screen turns over (before anything is drawn;
         // needs the settings, so it comes right after them)
         applyHanging()
-        // The detailed log of recent conversations (Settings → Privacy), kept on the phone
+        // The detailed log of recent conversations (Settings → Avanzate → Privacy avanzata), kept on the phone
         ConvoLog.init(filesDir)
         ConvoLog.enabled = settings.convoLogOn
         // Test builds may fall back to your own key from local.properties; published builds never do
@@ -473,32 +473,21 @@ class MainActivity : ComponentActivity() {
                 if (showWelcome) {
                     Welcome(settings, gemini) { finishWelcome() }
                 } else if (showSettings) {
-                    SettingsScreen(
-                        settings, mic, gemini, wake, life, neck, heat, sounds, weather, desk, peers,
-                        gestures, people, calendar, player,
-                        onHatch = {
-                            closeSettings()
-                            hatch(replay = true)
-                        },
-                        onFindScreen = {
-                            closeSettings()
-                            findScreen()
-                        },
-                        onTryMove = { move ->
-                            closeSettings()
-                            lifecycleScope.launch {
-                                delay(700)  // let the eyes appear first
-                                gemini.showExpression(move.name, move.ms)
-                                for ((at, sound) in move.sounds) {
-                                    launch {
-                                        delay((at * move.ms).toLong())
-                                        sounds.play(sound, 0.45f)
-                                    }
-                                }
+                    val parts = remember {
+                        SettingsParts(
+                            settings, mic, gemini, wake, life, neck, heat, weather, desk, peers,
+                            gestures, people, calendar, player,
+                            onHatch = {
+                                closeSettings()
+                                hatch(replay = true)
+                            },
+                            onFindScreen = {
+                                closeSettings()
+                                findScreen()
                             }
-                        },
-                        onClose = { closeSettings() }
-                    )
+                        )
+                    }
+                    SettingsScreen(parts, onClose = { closeSettings() })
                 } else {
                     Face(
                         tracker, mic, gemini, settings, neck, sounds, weather,

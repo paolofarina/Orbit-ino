@@ -94,7 +94,7 @@ is sagging: check the capacitor, the shared ground, and that the supply gives en
 Orbit can hang from a shelf or the ceiling, head down, like GLaDOS. Set it up standing first
 (the steps above, including the flips), then:
 
-1. Settings → **Device** → switch on **GLaDOS mode**. The screen turns over so the eyes are the
+1. Settings → **Avanzate → Avvio e telefono** → switch on **Telefono appeso capovolto**. The screen turns over so the eyes are the
    right way up, the cameras follow, and the neck's turn and tilt swap to match. Your Flip turn
    and Flip tilt settings stay as they are; don't change them.
 2. Hang it. Check **Look up** and **Look down** again: what it can reach may differ once it hangs.
@@ -138,7 +138,7 @@ once more.
    rename it **`orbit_neck.bin`**.
 4. Build and run the app as usual.
 
-**Updating:** Orbit → Settings → Device → Neck shows "Neck firmware: version 2 · version 3 is ready
+**Updating:** Orbit → Settings → Avanzate → Accessori → Collo motorizzato shows "Neck firmware: version 2 · version 3 is ready
 to install". Tap **Update the neck** (about a minute). The neck checks the file, restarts into it
 (the head may jump to the middle), and reconnects by itself. If anything goes wrong it keeps its
 old version.

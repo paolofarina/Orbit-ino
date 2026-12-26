@@ -9,12 +9,12 @@ Fork di Orbit di Mike Warren, con licenza MIT originale.
 - A voce: «Sii più ironico», «Rispondi in modo sintetico», «Parla più lentamente», «Torna alla velocità normale».
 - La velocità modifica la riproduzione audio delle conversazioni (0,85× / 1× / 1,15×); il tono e la lunghezza dipendono da Gemini.
 - L'orientamento orizzontale segue il sensore in entrambe le direzioni; GLaDOS forza il lato inverso.
-- Di default la wake word e i saluti automatici sono disattivati; si può toccare l'app per parlare. Attivare lo **schermo sempre acceso** in Dispositivo se si desidera il funzionamento da scrivania. Timer e promemoria vanno verificati in standby prima di farvi affidamento.
+- Di default la wake word e i saluti automatici sono disattivati; si può toccare l'app per parlare. Per tenerlo sempre alimentato e in vista scegliere **Consumo → Equilibrato** in Schermo e batteria. Timer e promemoria vanno verificati in standby prima di farvi affidamento.
 - Gemini Live continua a richiedere Internet e la propria chiave API. Niente credenziali nel repository.
 - L'app originale può rimanere installata: la nuova identità Android è io.github.paolofarina.orbitino. La preview CI ha il suffisso .preview e non è un aggiornamento della versione firmata.
 
 ## Risveglio del display
-- In Dispositivo, abilitare **Parla al risveglio dello schermo** (opzione volontaria), disabilitare **Schermo sempre acceso** e lasciare gli occhi visibili.
+- In Schermo e batteria, abilitare **Ascolta quando riaccendo lo schermo** (opzione volontaria), scegliere **Consumo → Risparmio** e lasciare gli occhi visibili.
 - Android gestisce il doppio tocco a schermo spento e il timeout. Orbit-ino reagisce al risveglio interattivo, anche se causato dal tasto o da altri eventi: apre Gemini soltanto davanti all'utente, non se si torna normalmente nelle impostazioni o si è in modalità privacy.
 - In Orbit-ino → Conversazione, impostare la durata del silenzio prima della chiusura. In Android impostare il timeout schermo e disattivare Resta attivo sotto carica.
 - Il test reale sul OnePlus resta necessario; se il sistema termina il processo durante lo standby, il risveglio automatico potrebbe non essere disponibile. I timer usano ora gli allarmi di Android; verificare la consegna reale sul OnePlus.

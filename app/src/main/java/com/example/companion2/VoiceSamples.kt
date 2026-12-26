@@ -28,19 +28,19 @@ import org.json.JSONObject
 // gender-neutral; the "Neutral" two are the ones that sit between, so trust your ears.
 class Voice(val name: String, val sound: String, val kind: String)
 
-val VOICE_KINDS = listOf("Female", "Male", "Neutral")
+val VOICE_KINDS = listOf("Femminili", "Maschili", "Neutre")
 
 val VOICES = listOf(
-    Voice("Kore", "Firm", "Female"),
-    Voice("Aoede", "Breezy", "Female"),
-    Voice("Leda", "Youthful", "Female"),
-    Voice("Sulafat", "Warm", "Female"),
-    Voice("Puck", "Upbeat", "Male"),
-    Voice("Charon", "Informative", "Male"),
-    Voice("Fenrir", "Excitable", "Male"),
-    Voice("Achird", "Friendly", "Male"),
-    Voice("Zephyr", "Bright", "Neutral"),
-    Voice("Achernar", "Soft", "Neutral")
+    Voice("Kore", "Decisa", "Femminili"),
+    Voice("Aoede", "Leggera", "Femminili"),
+    Voice("Leda", "Giovane", "Femminili"),
+    Voice("Sulafat", "Calda", "Femminili"),
+    Voice("Puck", "Allegra", "Maschili"),
+    Voice("Charon", "Chiara", "Maschili"),
+    Voice("Fenrir", "Vivace", "Maschili"),
+    Voice("Achird", "Amichevole", "Maschili"),
+    Voice("Zephyr", "Brillante", "Neutre"),
+    Voice("Achernar", "Morbida", "Neutre")
 )
 
 // Voice samples for settings: tap a voice to hear it before choosing. Each sample is made once,
@@ -71,7 +71,7 @@ class VoiceSamples(private val context: Context) {
             try {
                 if (!file.exists()) {
                     if (key.isBlank()) {
-                        problem = "Add your Gemini key above to hear samples."
+                        problem = "Aggiungi la chiave Gemini per ascoltare le voci."
                         return@thread
                     }
                     loading = voice
@@ -84,12 +84,12 @@ class VoiceSamples(private val context: Context) {
                 // Samples play at the phone's media volume: say so if that's turned right down
                 val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
-                    problem = "Your media volume is off. Turn it up (volume buttons) to hear samples."
+                    problem = "Il volume è a zero: alzalo con i tasti del telefono."
                 }
                 start(file.readBytes(), voice, mine)
             } catch (e: Exception) {
                 Log.w("Orbit", "Voice sample failed", e)
-                if (mine == request) problem = "Couldn't get a sample: ${e.message ?: e.javaClass.simpleName}"
+                if (mine == request) problem = "Voce non disponibile: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 if (mine == request && loading == voice) loading = null
             }
@@ -202,7 +202,7 @@ class VoiceSamples(private val context: Context) {
             return
         }
         if (key.isBlank()) {
-            replyStatus = "Quick replies: need a Gemini key first"
+            replyStatus = "Risposte rapide: serve prima la chiave Gemini"
             return
         }
         if (preparingReplies || System.currentTimeMillis() - replyFailedAt < 10 * 60_000) return
@@ -210,7 +210,7 @@ class VoiceSamples(private val context: Context) {
         thread(name = "wake-replies") {
             try {
                 for ((i, line) in missing.withIndex()) {
-                    replyStatus = "Quick replies: recording them in this voice… (${i + 1} of ${missing.size})"
+                    replyStatus = "Risposte rapide: le registro con questa voce… (${i + 1} di ${missing.size})"
                     val pcm = trimSilence(fetch(key, voice, line))
                     if (pcm.size < SAMPLE_RATE / 10) continue  // under 50 ms: nothing usable came back
                     val file = replyFile(voice, line)
@@ -219,13 +219,13 @@ class VoiceSamples(private val context: Context) {
                 }
                 val ready = REPLY_LINES.count { replyFile(voice, it).exists() }
                 replyStatus = if (ready > 0) "Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)"
-                else "Quick replies: nothing came back from Gemini; trying again in 10 minutes"
+                else "Risposte rapide: nessuna risposta da Gemini, riprovo tra 10 minuti"
                 if (ready == 0) replyFailedAt = System.currentTimeMillis()
             } catch (e: Exception) {
                 Log.w("Orbit", "Couldn't record the quick replies (will try again later)", e)
                 replyFailedAt = System.currentTimeMillis()
-                replyStatus = "Quick replies: couldn't record them (${e.message ?: e.javaClass.simpleName}); " +
-                    "trying again in 10 minutes. Until then it chimes."
+                replyStatus = "Risposte rapide non registrate (${e.message ?: e.javaClass.simpleName}); " +
+                    "riprovo tra 10 minuti. Intanto fa un suono."
             } finally {
                 preparingReplies = false
             }

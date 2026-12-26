@@ -23,7 +23,7 @@ const val FACE_MODEL_URL =
     "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/latest/mobilenet_v3_small.tflite"
 
 class People(private val context: Context, private val settings: Settings) {
-    @Volatile var status = "Off"
+    @Volatile var status = "Spento"
     @Volatile var current: String? = null      // who it thinks is in front of it right now
         private set
     @Volatile var currentAt = 0L
@@ -43,9 +43,9 @@ class People(private val context: Context, private val settings: Settings) {
         preparing = true
         thread(name = "people-setup") {
             try {
-                status = "Downloading the face model (about 4 MB)…"
+                status = "Scarico il modello dei volti (circa 4 MB)…"
                 val file = Models.get(File(context.filesDir, "models"), "face_embedder.tflite", FACE_MODEL_URL) {
-                    status = "Downloading the face model… $it%"
+                    status = "Scarico il modello dei volti… $it%"
                 }
                 val options = ImageEmbedder.ImageEmbedderOptions.builder()
                     .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(Models.map(file)).build())
@@ -53,10 +53,10 @@ class People(private val context: Context, private val settings: Settings) {
                     .setL2Normalize(true)
                     .build()
                 embedder = ImageEmbedder.createFromOptions(context, options)
-                status = "Ready"
+                status = "Pronto"
             } catch (e: Exception) {
                 Log.e("Orbit", "Face model setup failed", e)
-                status = "Couldn't set it up: ${e.message ?: e.javaClass.simpleName}"
+                status = "Preparazione non riuscita: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 preparing = false
             }

@@ -2,24 +2,18 @@
 
 package com.example.companion2
 
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.core.net.toUri
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,18 +28,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,39 +53,34 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import kotlin.math.abs
-import kotlin.random.Random
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 // ---------------- Settings screen (long-press the eyes to open) ----------------
 //
-// Layout: a side list of every section on the left (all visible at once, no hunting), and the
-// chosen section on the right, under its title and a big Back button.
+// Layout: seven sections down the left, always in view, and the chosen page on the right. The first
+// six hold what people actually change; everything else is under Avanzate, one short page per
+// subject. Nothing opens and closes in place: a row either changes something or opens a page.
 
 // Settings colors: deep near-black, soft holographic cyan, quiet gray text
 val Accent = Color(0xFF5CE1FF)
@@ -124,241 +110,158 @@ val SettingsColors = darkColorScheme(
     outlineVariant = Hairline
 )
 
-// The sections, with a line under each title saying what's in it
-private class Section(val name: String, val about: String)
+// Every page, with the one its back arrow goes to (null = a section on the left)
+enum class Page(val title: String, val parent: Page? = null) {
+    BRIEF("In breve"),
+    VOICE("Voce e carattere"),
+    ALARMS("Sveglie e timer"),
+    POWER("Schermo e batteria"),
+    HOME("Casa e musica"),
+    PRIVACY("Privacy e memoria"),
+    ADVANCED("Avanzate"),
 
-private val SECTIONS = listOf(
-    Section("Orbit-ino", "Nome, voce, carattere e loquacità."),
-    Section("Occhi", "Aspetto e animazioni in tempo reale."),
-    Section("Musica", "Riproduzione musicale e suoni."),
-    Section("Privacy", "Cosa vede e cosa ricorda."),
-    Section("Dispositivo", "Chiave API, avvio, orientamento e telefono.")
+    NAME("Nome", VOICE),
+    VOICES("Voce", VOICE),
+    CHARACTER("Carattere su misura", VOICE),
+    ALARM_LOG("Ultimi allarmi", ALARMS),
+    NIGHT_HOURS("Orario notturno", POWER),
+    TOWN("Città per il meteo", HOME),
+    MUSIC_APPS("App per la musica", HOME),
+    MEMORY("Cosa ricorda di me", PRIVACY),
+
+    CONVERSATION("Conversazione", ADVANCED),
+    WAKE("Attivazione vocale", ADVANCED),
+    EYES("Occhi", ADVANCED),
+    BEHAVIOR("Comportamento", ADVANCED),
+    MORE_PRIVACY("Privacy avanzata", ADVANCED),
+    PHONE("Avvio e telefono", ADVANCED),
+    ACCESSORIES("Accessori", ADVANCED),
+    INFO("Aggiornamenti e informazioni", ADVANCED),
+
+    WAKE_WORDS("Parole di attivazione", WAKE),
+    TEACH("Insegnagli la tua voce", WAKE),
+    HOBBY("Un suo hobby", BEHAVIOR),
+    LOG("Conversazioni recenti", MORE_PRIVACY),
+    KEY("Chiave Gemini", PHONE),
+    NECK("Collo motorizzato", ACCESSORIES),
+    COMPUTER("Computer", ACCESSORIES),
+    PEERS("Altri Orbit in casa", ACCESSORIES),
+    GUIDE("Guida ai gesti e ai comandi", INFO);
+
+    // The section it belongs to, lit up on the left
+    val section: Page get() = parent?.section ?: this
+}
+
+private val SECTIONS = Page.entries.filter { it.parent == null }
+
+// Everything the pages work with, so each page only takes this
+class SettingsParts(
+    val settings: Settings,
+    val mic: Microphone,
+    val gemini: GeminiLive,
+    val wake: WakeWord,
+    val life: InnerLife,
+    val neck: Neck,
+    val heat: HeatWatch,
+    val weather: Weather,
+    val desk: DeskLink,
+    val peers: OrbitPeers,
+    val gestures: Gestures,
+    val people: People,
+    val calendar: DayCalendar,
+    val player: MusicControl,
+    val onHatch: () -> Unit,
+    val onFindScreen: () -> Unit
 )
 
 @Composable
-fun SettingsScreen(
-    settings: Settings,
-    mic: Microphone,
-    gemini: GeminiLive,
-    wake: WakeWord,
-    life: InnerLife,
-    neck: Neck,
-    heat: HeatWatch,
-    sounds: Sounds,
-    weather: Weather,
-    desk: DeskLink,
-    peers: OrbitPeers,
-    gestures: Gestures,
-    people: People,
-    calendar: DayCalendar,
-    player: MusicControl,
-    onHatch: () -> Unit,
-    onTryMove: (IdleMove) -> Unit,
-    onFindScreen: () -> Unit,
-    onClose: () -> Unit
-) {
-    // Opens on Orbit, or on Device if there's no key yet (that's where it goes)
-    var tab by remember { mutableIntStateOf(if (gemini.hasKey()) 0 else SECTIONS.lastIndex) }
+fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
+    // Opens on the summary, or straight on the key if there isn't one yet
+    var page by remember { mutableStateOf(if (parts.gemini.hasKey()) Page.BRIEF else Page.KEY) }
+    val back = { page = page.parent ?: page }
+    // The phone's Back gesture goes up one page before it leaves settings
+    BackHandler(enabled = page.parent != null) { back() }
 
     MaterialTheme(colorScheme = SettingsColors) {
-        Box(
+        Row(
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF0D0F14), Backdrop)))
+                .padding(12.dp)
         ) {
-            Row(Modifier.fillMaxSize().padding(16.dp)) {
-                SectionList(tab) { tab = it }
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.weight(1f).fillMaxSize()) {
-                    // Title of the section, and the way back to the eyes
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                            Text(
-                                SECTIONS[tab].name, fontSize = 28.sp, fontWeight = FontWeight.SemiBold,
-                                color = Ink, letterSpacing = (-0.3).sp
-                            )
-                            Text(SECTIONS[tab].about, fontSize = 14.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        BackButton(onClose)
+            SectionList(page.section, onSelect = { page = it }, onClose = onClose)
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (page.parent != null) {
+                        BackArrow(back)
+                        Spacer(Modifier.width(12.dp))
                     }
-                    Crossfade(targetState = tab, animationSpec = tween(180), label = "section") { shown ->
-                        val name = SECTIONS[shown].name
-                        if (name == "Occhi") {
-                            // Eyes: live preview on the left, options scrolling on the right
-                            Row(Modifier.fillMaxSize().padding(top = 12.dp)) {
-                                EyePreview(
-                                    settings,
-                                    Modifier.weight(0.42f).fillMaxSize().padding(bottom = 8.dp)
-                                        .clip(RoundedCornerShape(24.dp)).background(Color.Black)
-                                )
-                                Spacer(Modifier.width(20.dp))
-                                SettingsPage(Modifier.weight(0.58f)) { EyesPage(settings) }
-                            }
-                        } else {
-                            SettingsPage(Modifier.fillMaxSize()) {
-                                when (name) {
-                                    "Orbit-ino" -> OrbitPage(settings, mic, gemini, wake, life, sounds, weather, gestures, onHatch, onTryMove)
-                                    "Musica" -> MusicPage(settings, player)
-                                    "Privacy" -> PrivacyPage(settings, people, calendar)
-                                    else -> DevicePage(settings, gemini, heat, neck, desk, peers, player, onFindScreen)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// The list of sections down the left side. Every section fits without scrolling on a phone
-// held sideways; on a very short screen the list scrolls rather than hiding anything.
-@Composable
-private fun SectionList(selected: Int, onSelect: (Int) -> Unit) {
-    Column(
-        Modifier
-            .width(212.dp)
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Panel)
-            .border(1.dp, Hairline, RoundedCornerShape(24.dp))
-            .verticalScroll(rememberScrollState())
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
-    ) {
-        SECTIONS.forEachIndexed { i, section ->
-            val on = i == selected
-            val tint = if (on) Accent else Muted
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) Accent.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable { onSelect(i) }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SectionIcon(section.name, tint)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    section.name, fontSize = 15.sp, maxLines = 1,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) Ink else Muted
-                )
-            }
-        }
-    }
-}
-
-// Back to the eyes: big and easy to hit, with a soft holographic edge
-@Composable
-private fun BackButton(onClick: () -> Unit) {
-    Box(
-        Modifier
-            .height(56.dp)
-            .width(176.dp)
-            .clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.22f), AccentSoft.copy(alpha = 0.22f))))
-            .border(1.dp, Brush.horizontalGradient(listOf(Accent, AccentSoft)), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Back", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-    }
-}
-
-// Small line icons for the sections, drawn in code (no icon library needed)
-@Composable
-private fun SectionIcon(name: String, color: Color) {
-    Canvas(Modifier.size(20.dp)) {
-        val w = size.width
-        val h = size.height
-        val line = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        when (name) {
-            "Orbit-ino" -> {  // a speech bubble
-                drawRoundRect(color, Offset(w * 0.08f, h * 0.14f), Size(w * 0.84f, h * 0.58f), CornerRadius(w * 0.2f), style = line)
-                drawPath(Path().apply {
-                    moveTo(w * 0.3f, h * 0.72f); lineTo(w * 0.24f, h * 0.92f); lineTo(w * 0.5f, h * 0.72f)
-                }, color, style = line)
-            }
-            "Occhi" -> {  // Orbit's two eyes
-                drawCircle(color, w * 0.19f, Offset(w * 0.28f, h * 0.5f), style = line)
-                drawCircle(color, w * 0.19f, Offset(w * 0.72f, h * 0.5f), style = line)
-            }
-            "Sound & life" -> {  // a little sound wave
-                listOf(0.35f, 0.7f, 1f, 0.55f).forEachIndexed { i, tall ->
-                    val x = w * (0.2f + 0.2f * i)
-                    drawLine(color, Offset(x, h * (0.5f - 0.38f * tall)), Offset(x, h * (0.5f + 0.38f * tall)), line.width, StrokeCap.Round)
-                }
-            }
-            "Musica" -> {  // a music note
-                drawCircle(color, w * 0.15f, Offset(w * 0.32f, h * 0.74f), style = line)
-                drawLine(color, Offset(w * 0.47f, h * 0.74f), Offset(w * 0.47f, h * 0.14f), line.width, StrokeCap.Round)
-                drawPath(Path().apply {
-                    moveTo(w * 0.47f, h * 0.14f)
-                    cubicTo(w * 0.55f, h * 0.22f, w * 0.7f, h * 0.3f, w * 0.8f, h * 0.32f)
-                }, color, style = line)
-            }
-            "Privacy" -> {  // a padlock
-                drawRoundRect(color, Offset(w * 0.2f, h * 0.44f), Size(w * 0.6f, h * 0.44f), CornerRadius(w * 0.08f), style = line)
-                drawArc(color, 180f, 180f, false, Offset(w * 0.32f, h * 0.12f), Size(w * 0.36f, h * 0.5f), style = line)
-            }
-            "Memory" -> {  // a heart
-                drawPath(Path().apply {
-                    moveTo(w * 0.5f, h * 0.86f)
-                    cubicTo(w * 0.02f, h * 0.55f, w * 0.12f, h * 0.06f, w * 0.5f, h * 0.3f)
-                    cubicTo(w * 0.88f, h * 0.06f, w * 0.98f, h * 0.55f, w * 0.5f, h * 0.86f)
-                    close()
-                }, color, style = line)
-            }
-            "Dispositivo" -> {  // a phone on its side, like Orbit's
-                drawRoundRect(color, Offset(w * 0.06f, h * 0.24f), Size(w * 0.88f, h * 0.52f), CornerRadius(w * 0.1f), style = line)
-                drawCircle(color, w * 0.08f, Offset(w * 0.38f, h * 0.5f), style = line)
-                drawCircle(color, w * 0.08f, Offset(w * 0.62f, h * 0.5f), style = line)
-            }
-            "Moon" -> {  // a crescent moon (spare)
-                val moon = Path().apply {
-                    op(
-                        Path().apply { addOval(Rect(w * 0.12f, h * 0.12f, w * 0.88f, h * 0.88f)) },
-                        Path().apply { addOval(Rect(w * 0.36f, h * 0.02f, w * 1.06f, h * 0.72f)) },
-                        PathOperation.Difference
+                    Text(
+                        page.title, fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = Ink,
+                        letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
-                drawPath(moon, color, style = line)
-            }
-            "Neck" -> {  // a head on a neck
-                drawCircle(color, w * 0.2f, Offset(w * 0.5f, h * 0.3f), style = line)
-                drawLine(color, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.5f, h * 0.82f), line.width, StrokeCap.Round)
-                drawLine(color, Offset(w * 0.24f, h * 0.86f), Offset(w * 0.76f, h * 0.86f), line.width, StrokeCap.Round)
-            }
-            "Computer" -> {  // a monitor
-                drawRoundRect(color, Offset(w * 0.08f, h * 0.16f), Size(w * 0.84f, h * 0.52f), CornerRadius(w * 0.08f), style = line)
-                drawLine(color, Offset(w * 0.5f, h * 0.68f), Offset(w * 0.5f, h * 0.84f), line.width, StrokeCap.Round)
-                drawLine(color, Offset(w * 0.32f, h * 0.86f), Offset(w * 0.68f, h * 0.86f), line.width, StrokeCap.Round)
-            }
-            else -> {  // "i" in a circle
-                drawCircle(color, w * 0.42f, Offset(w * 0.5f, h * 0.5f), style = line)
-                drawCircle(color, line.width * 0.7f, Offset(w * 0.5f, h * 0.31f))
-                drawLine(color, Offset(w * 0.5f, h * 0.46f), Offset(w * 0.5f, h * 0.7f), line.width, StrokeCap.Round)
+                Crossfade(targetState = page, animationSpec = tween(150), label = "page") { shown ->
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 6.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) { PageContent(shown, parts) { page = it } }
+                }
             }
         }
     }
 }
 
-// A scrolling column of settings, kept to a comfortable reading width
+// The sections down the left side, and the way back to the eyes under them. On a very short screen
+// the list scrolls rather than hiding anything; the button always stays.
 @Composable
-fun SettingsPage(modifier: Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxSize()) {
-        Column(
+private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier
+            .width(204.dp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Panel)
+            .border(1.dp, Hairline, RoundedCornerShape(22.dp))
+            .padding(8.dp)
+    ) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            SECTIONS.forEach { section ->
+                val on = section == selected
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (on) Accent.copy(alpha = 0.16f) else Color.Transparent)
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(section) })
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        section.title, fontSize = 16.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        color = if (on) Ink else Muted,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
             Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 40.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.22f), AccentSoft.copy(alpha = 0.22f))))
+                .border(1.dp, Brush.horizontalGradient(listOf(Accent, AccentSoft)), CircleShape)
+                .clickable(role = Role.Button, onClick = onClose),
+            contentAlignment = Alignment.Center
         ) {
-            content()
+            Text("Torna agli occhi", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
     }
 }
@@ -484,7 +387,7 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
     }
     when {
         problem.isNotEmpty() -> Text(problem, color = Accent, fontSize = 14.sp)
-        loading != null -> Text("Getting $loading's voice (the first time takes a few seconds)…", color = Muted, fontSize = 14.sp)
+        loading != null -> Text("Preparo la voce $loading (la prima volta ci vuole qualche secondo)…", color = Muted, fontSize = 14.sp)
     }
 }
 
@@ -533,8 +436,8 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
     }
     if (settings.apiKey.isBlank() && gemini.hasKey()) {
         Text(
-            "No key entered, so this test build is using your key from local.properties. " +
-                "Published versions won't have it.",
+            "Nessuna chiave inserita: questa versione di prova usa quella di local.properties. " +
+                "Le versioni pubblicate non ce l'hanno.",
             color = Muted
         )
     }
@@ -571,106 +474,6 @@ fun SwitchSetting(title: String, help: String, checked: Boolean, onChange: (Bool
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).padding(end = 16.dp)) { SettingTitle(title, help) }
         Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(top = 18.dp))
-    }
-}
-
-@Composable
-fun EyeSettings(settings: Settings) {
-    val context = LocalContext.current
-    var shareResult by remember { mutableStateOf("") }
-    SettingTitle("Style", "How the eyes look. The preview shows your changes live.")
-    ChoiceRow {
-        Choice("Holographic", settings.holographic) { settings.holographic = true }
-        Choice("Classic", !settings.holographic) { settings.holographic = false }
-        TextButton(onClick = { settings.resetEyeLook() }) { Text("Reset all") }
-    }
-    // Share a look with other Orbit owners (or try theirs): it's just a line of text
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Orbit eyes", settings.eyeLookCode()))
-            shareResult = "Copied! Paste it anywhere to share your look."
-        }) { Text("Copy my look") }
-        OutlinedButton(onClick = {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val pasted = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
-            shareResult = if (settings.applyEyeLookCode(pasted)) "✓ New look applied" else
-                "That isn't an Orbit look (it starts with ORBIT-EYES:)"
-        }) { Text("Paste a look") }
-    }
-    if (shareResult.isNotEmpty()) Text(shareResult, color = Accent, fontSize = 14.sp)
-
-    SettingTitle("Eye size", "")
-    Slider(value = settings.eyeSize, onValueChange = { settings.eyeSize = it }, valueRange = 0.6f..1.3f)
-    SettingTitle("Ring thickness", "")
-    Slider(
-        value = settings.ringThickness,
-        onValueChange = { settings.ringThickness = it },
-        valueRange = 0.4f..2f
-    )
-
-    SwitchSetting(
-        "Scan lines", "Very fine lines like an old CRT screen. You'll mostly notice them up close.",
-        settings.scanLines
-    ) { settings.scanLines = it }
-    if (settings.scanLines) {
-        SettingTitle(
-            "Number of lines: ${settings.scanCount.toInt()}",
-            "How many lines from the top of the screen to the bottom. Fewer lines are bigger."
-        )
-        Slider(
-            value = settings.scanCount,
-            onValueChange = { settings.scanCount = it },
-            valueRange = 30f..400f
-        )
-        SettingTitle(
-            "Line thickness",
-            "How fat the dark lines are compared to the glow between them. " +
-                "On big lines, the glow gets rounded edges."
-        )
-        Slider(
-            value = settings.scanThickness,
-            onValueChange = { settings.scanThickness = it },
-            valueRange = 0.1f..0.8f
-        )
-    }
-
-    if (!settings.holographic) return
-
-    SwitchSetting(
-        "Color fringes", "Cyan and magenta edges that drift around the ring.",
-        settings.fringes
-    ) { settings.fringes = it }
-    if (settings.fringes) {
-        SettingTitle("Fringe spread", "How far the colors sit from the white ring.")
-        Slider(value = settings.fringeSize, onValueChange = { settings.fringeSize = it }, valueRange = 0.2f..3f)
-        SettingTitle("Fringe movement", "How fast the colors drift. All the way left stops them.")
-        Slider(value = settings.fringeSpeed, onValueChange = { settings.fringeSpeed = it }, valueRange = 0f..3f)
-    }
-
-    SwitchSetting("Trail", "Faint colored ghosts left behind when the eyes move.", settings.trail) {
-        settings.trail = it
-    }
-    if (settings.trail) {
-        SettingTitle("Trail length", "")
-        Slider(
-            value = settings.trailLength,
-            onValueChange = { settings.trailLength = it },
-            valueRange = 2f..15f
-        )
-    }
-
-    SettingTitle("Glow", "Soft halo around the ring. All the way left turns it off.")
-    Slider(value = settings.glow, onValueChange = { settings.glow = it }, valueRange = 0f..3f)
-
-    SettingTitle("Rainbow sheen", "Pastel shimmer over the white. All the way left turns it off.")
-    Slider(value = settings.sheen, onValueChange = { settings.sheen = it }, valueRange = 0f..1.6f)
-
-    SwitchSetting("Bright edges", "Thin bright lines along the ring's edges.", settings.edges) {
-        settings.edges = it
-    }
-    SwitchSetting("Glint", "A small light gliding around the rim.", settings.glint) {
-        settings.glint = it
     }
 }
 
@@ -761,9 +564,9 @@ fun EyePreview(settings: Settings, modifier: Modifier) {
 }
 
 // Appliance mode: start by itself, stay on screen, come back after a problem.
-// Also shown in the welcome setup.
+// Also shown in the welcome setup. `more` adds rows below (the settings page has a few extra).
 @Composable
-fun ApplianceSettings(settings: Settings) {
+fun ApplianceSettings(settings: Settings, more: SettingsRows.() -> Unit = {}) {
     val context = LocalContext.current
     val activity = context as? Activity
     // Android's "Display over other apps" permission, checked again when you come back from
@@ -784,609 +587,36 @@ fun ApplianceSettings(settings: Settings) {
         )
     }
 
-    SwitchSetting(
-        "Avvio con il telefono",
-        "Orbit opens by itself after the phone restarts. Android only allows this with " +
-            "\"Display over other apps\", so it asks for that; it's used for nothing else.",
-        settings.autoStart
-    ) { on ->
-        settings.autoStart = on
-        if (on && !canOpenItself) askToOpenItself()
-    }
-    if (settings.autoStart && !canOpenItself) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Allow \"Display over other apps\" for Orbit, or it can't open by itself.",
-                color = Accent, fontSize = 14.sp, modifier = Modifier.weight(1f)
-            )
-            OutlinedButton(onClick = { askToOpenItself() }) { Text("Allow") }
+    SettingsGroup {
+        switch("Si apre all'accensione del telefono", settings.autoStart) { on ->
+            settings.autoStart = on
+            if (on && !canOpenItself) askToOpenItself()
         }
-    }
-
-    SwitchSetting(
-        "Blocca su Orbit-ino",
-        "Keeps Orbit on screen, so Home and Back can't leave it by accident (Android's " +
-            "\"pin app\"). To leave, hold Back and Recents together, or follow Android's tip. " +
-            "Samsung: first turn on Settings → Security and privacy → More security settings → Pin app.",
-        settings.pinned
-    ) { on ->
-        settings.pinned = on
-        try {
-            if (on) activity?.startLockTask() else activity?.stopLockTask()
-        } catch (e: Exception) {
-            Log.w("Orbit", "Pinning failed", e)
-        }
-    }
-
-    SwitchSetting(
-        "Riavvio dopo un errore",
-        "If Orbit ever crashes, it reopens by itself (unless it crashes again within a minute).",
-        settings.comeBack
-    ) { settings.comeBack = it }
-}
-
-@Composable
-fun NeckSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFindScreen: () -> Unit) {
-    // Live view of what the neck is doing, refreshed 10 times a second
-    var status by remember { mutableStateOf(neck.link.status) }
-    var pan by remember { mutableFloatStateOf(neck.pan) }
-    var tilt by remember { mutableFloatStateOf(neck.tilt) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            status = neck.link.status
-            pan = neck.pan
-            tilt = neck.tilt
-            delay(100)
-        }
-    }
-    // Leaving this tab always lets go of "hold straight ahead" (and ends the voice test)
-    DisposableEffect(Unit) {
-        onDispose {
-            neck.holdStill = false
-            neck.voice.stop()
-        }
-    }
-    var holding by remember { mutableStateOf(false) }
-
-    val askBluetooth = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        if (results.values.all { it }) {
-            neck.link.start()
-        } else {
-            settings.neckOn = false
-            status = "Bluetooth permission wasn't allowed, so the neck can't connect"
-        }
-    }
-
-    SwitchSetting(
-        "Neck",
-        "Orbit can sit on a pan/tilt neck (two servos and an ESP32 board) that turns its head " +
-            "toward you and acts out its moods. Turn this on once the neck is powered; the phone " +
-            "finds it over Bluetooth by itself, no pairing needed. Even with this off, the moves " +
-            "are worked out and shown below.",
-        settings.neckOn
-    ) { on ->
-        settings.neckOn = on
-        if (!on) {
-            neck.link.stop()
-        } else if (neck.link.hasPermission()) {
-            neck.link.start()
-        } else {
-            askBluetooth.launch(NeckLink.permissions().toTypedArray())
-        }
-    }
-    Text(status, color = Accent, fontSize = 16.sp)
-    if (settings.neckOn) {
-        OutlinedButton(onClick = { neck.link.forget() }) { Text("Find the neck again") }
-        NeckUpdate(neck.link)
-    }
-    VoiceDirectionTest(neck.voice, settings)
-
-    SettingTitle(
-        "What the head is doing",
-        "The dot is where it's pointing; the cross is straight ahead. Try the moves below."
-    )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.width(240.dp).height(120.dp).background(Color.Black)) {
-            // The box is the whole allowed range; the cross is straight ahead
-            val range = settings.panRange
-            val middleY = size.height * settings.tiltUp / (settings.tiltUp + settings.tiltDown)
-            drawLine(Color.DarkGray, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height))
-            drawLine(Color.DarkGray, Offset(0f, middleY), Offset(size.width, middleY))
-            drawRect(Color.Gray, style = Stroke(2f))
-            val x = size.width / 2f + pan / range * size.width / 2f
-            val y = middleY + if (tilt >= 0f) {
-                tilt / settings.tiltDown * (size.height - middleY)
-            } else {
-                tilt / settings.tiltUp * middleY
+        if (settings.autoStart && !canOpenItself) {
+            button("Manca un permesso di Android", "Consenti", "Attiva «Mostra sopra altre app», o non può aprirsi da solo") {
+                askToOpenItself()
             }
-            drawCircle(Accent, radius = 10f, center = Offset(x, y))
         }
-        Spacer(Modifier.width(24.dp))
-        Column {
-            Text("Turn: ${pan.roundToInt()}°", color = Color.White, fontSize = 18.sp)
-            Text(
-                "Tilt: ${(-tilt).roundToInt()}° ${if (tilt > 0.5f) "(down)" else if (tilt < -0.5f) "(up)" else ""}",
-                color = Color.White,
-                fontSize = 18.sp
-            )
-        }
-    }
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        for ((label, move) in listOf(
-            "Nod" to "nod", "Shake head" to "shake_head", "Happy" to "happy",
-            "Sad" to "sad", "Curious" to "curious", "Look away" to "look_away"
-        )) {
-            OutlinedButton(onClick = { gemini.showExpression(move) }) { Text(label) }
-        }
-    }
-    SettingTitle(
-        "How closely it watches you",
-        "Like a dog: when you're near it keeps your face centred, with small smooth moves; across " +
-            "the room it keeps a looser eye on you. Closely re-centres at the smallest move."
-    )
-    ChoiceRow {
-        Choice("Closely", settings.watchZone < 0.08f) { settings.watchZone = 0.06f }
-        Choice("Natural", settings.watchZone in 0.08f..0.14f) { settings.watchZone = 0.10f }
-        Choice("Loosely", settings.watchZone > 0.14f) { settings.watchZone = 0.18f }
-    }
-    SettingTitle(
-        "Turn speed: ${"%.1f".format(settings.neckFollow)}",
-        "How quickly the head turns when it does."
-    )
-    Slider(value = settings.neckFollow, onValueChange = { settings.neckFollow = it }, valueRange = 0.3f..2f)
-
-    SettingTitle("Turn range: ±${settings.panRange.roundToInt()}°", "Furthest it turns either way.")
-    Slider(value = settings.panRange, onValueChange = { settings.panRange = it }, valueRange = 15f..90f)
-    SettingTitle("Look up: ${settings.tiltUp.roundToInt()}°", "Furthest it tilts back.")
-    Slider(value = settings.tiltUp, onValueChange = { settings.tiltUp = it }, valueRange = 5f..40f)
-    SettingTitle("Look down: ${settings.tiltDown.roundToInt()}°", "Furthest it bows forward.")
-    Slider(value = settings.tiltDown, onValueChange = { settings.tiltDown = it }, valueRange = 5f..45f)
-
-    SettingTitle(
-        "Setting it up",
-        "1) Tap Hold straight ahead. 2) Move the two sliders below until the phone faces " +
-            "straight forward and level. 3) Tap Hold again to let go. If the head turns away " +
-            "from you instead of toward you, switch on Flip turn (or Flip tilt)."
-    )
-    Choice(if (holding) "Holding straight ahead · tap to let go" else "Hold straight ahead", holding) {
-        holding = !holding
-        neck.holdStill = holding
-    }
-    SettingTitle("Straight ahead, turn servo: ${settings.panCenter.roundToInt()}°", "")
-    Slider(value = settings.panCenter, onValueChange = { settings.panCenter = it }, valueRange = 90f..180f)
-    SettingTitle("Straight ahead, tilt servo: ${settings.tiltCenter.roundToInt()}°", "")
-    Slider(value = settings.tiltCenter, onValueChange = { settings.tiltCenter = it }, valueRange = 45f..135f)
-    SwitchSetting("Flip turn", "Turn on if the head turns away from you.", settings.flipPan) {
-        settings.flipPan = it
-    }
-    SwitchSetting("Flip tilt", "Turn on if the head tilts the wrong way.", settings.flipTilt) {
-        settings.flipTilt = it
-    }
-
-    ScreenSpotSettings(settings, neck, gemini, onFindScreen)
-}
-
-// "Your screen": show Orbit where your computer screen is, so it can turn and look at it
-@Composable
-fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFindScreen: () -> Unit) {
-    var aiming by remember { mutableStateOf(false) }
-    var aim by remember { mutableStateOf(settings.screenPan to settings.screenTilt) }
-    var view by remember { mutableStateOf<ImageBitmap?>(null) }
-    DisposableEffect(Unit) { onDispose { neck.manualAim = null } }
-
-    SettingTitle(
-        "Your screen",
-        "So Orbit can turn and look at your screen when you ask \"what do you think of this?\" " +
-            "(with its own camera; nothing to install on the computer). Tap Find my screen, or say " +
-            "\"Orby, find my screen\": it looks around by itself (about a minute), turns to the " +
-            "screen, then asks you to fine-tune it by voice (\"a bit left\", \"up\", \"perfect\"). " +
-            "It looks with the back camera (Device → Looking at your computer screen), so it can face you with the screen " +
-            "behind or beside it. If your screen sits high, let it bow further forward (Look down, " +
-            "above): tilting its face down points the back camera up."
-    )
-    Button(onClick = onFindScreen, enabled = settings.neckOn) { Text("Find my screen") }
-    Text(
-        if (settings.screenSpotSet) "Saved: turn ${settings.screenPan.toInt()}°, tilt ${(-settings.screenTilt).toInt()}°"
-        else "Not set yet",
-        color = Accent
-    )
-    if (!aiming) {
-        OutlinedButton(onClick = {
-            aiming = true
-            aim = settings.screenPan to settings.screenTilt
-            neck.manualAim = aim
-        }) { Text("Or aim by hand") }
-        return
-    }
-    fun nudge(dPan: Float, dTilt: Float) {
-        aim = (aim.first + dPan).coerceIn(-settings.panRange, settings.panRange) to
-            (aim.second + dTilt).coerceIn(-settings.tiltUp, settings.tiltDown)
-        neck.manualAim = aim
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { nudge(-5f, 0f) }) { Text("◀") }
-        OutlinedButton(onClick = { nudge(0f, -4f) }) { Text("▲") }
-        OutlinedButton(onClick = { nudge(0f, 4f) }) { Text("▼") }
-        OutlinedButton(onClick = { nudge(5f, 0f) }) { Text("▶") }
-        Text("turn ${aim.first.toInt()}°, tilt ${(-aim.second).toInt()}°", color = Color.White)
-    }
-    Text(
-        "Screen further round than the arrows go? Raise Turn range above. If ◀ turns the " +
-            "wrong way, that's fine: just follow what the head does.",
-        color = Muted, fontSize = 14.sp
-    )
-    ChoiceRow {
-        OutlinedButton(onClick = {
-            gemini.onLook?.invoke(true) { photo ->
-                view = photo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
+        switch(
+            "Blocca lo schermo su Orbit-ino", settings.pinned,
+            "Per uscire tieni premuti insieme Indietro e Recenti"
+        ) { on ->
+            settings.pinned = on
+            try {
+                if (on) activity?.startLockTask() else activity?.stopLockTask()
+            } catch (e: Exception) {
+                Log.w("Orbit", "Pinning failed", e)
             }
-        }) { Text("Check the view") }
-        Button(onClick = {
-            settings.screenPan = aim.first
-            settings.screenTilt = aim.second
-            settings.screenSpotSet = true
-            neck.manualAim = null
-            aiming = false
-        }) { Text("Save") }
-        TextButton(onClick = {
-            neck.manualAim = null
-            aiming = false
-        }) { Text("Cancel") }
-    }
-    view?.let {
-        Image(
-            it, contentDescription = "What Orbit's camera sees",
-            modifier = Modifier.width(320.dp).height(180.dp)
-        )
+        }
+        switch("Riparte da solo dopo un errore", settings.comeBack) { settings.comeBack = it }
+        more()
     }
 }
 
-@Composable
-fun ComputerSettings(settings: Settings, desk: DeskLink) {
-    val name = settings.companionName.ifBlank { "Orbit" }
-    var searching by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
-    var testResult by remember { mutableStateOf("") }
-    // The code is only needed while pairing, so it isn't saved. (Versions before pairing saved
-    // it: it's filled in here, so after updating, tapping Pair is enough.)
-    var code by remember { mutableStateOf(settings.deskCode) }
-    // How the agent-news connection is doing (checked once a second while this page is open)
-    var agentState by remember { mutableStateOf(desk.agentState) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            agentState = desk.agentState
-            delay(1000)
-        }
-    }
-
-    SwitchSetting(
-        "Look at my computer screen (when I ask)",
-        "Ask \"what do you think of this?\" or \"can you help with this error?\" and $name turns " +
-            "to your screen, takes one photo and talks about it. Nothing to install on the " +
-            "computer. It never looks on its own. Needs the neck: show it where your screen is in " +
-            "Device → Neck (Your screen).",
-        settings.screenLookOn
-    ) { settings.screenLookOn = it }
-    if (settings.screenLookOn) {
-        SwitchSetting(
-            "Use the back camera for the screen",
-            "$name faces you, so your screen is usually behind or beside it: the camera on the back " +
-                "of the phone looks at the screen, and the front one stays on you. Turn off if your " +
-                "screen is in front of $name. (Changing this means finding the screen again.)",
-            settings.screenBackCamera
-        ) {
-            settings.screenBackCamera = it
-            settings.screenSpotSet = false
-        }
-        Text(
-            when {
-                !settings.neckOn -> "Waiting for the neck (Device → Neck)."
-                !settings.screenSpotSet -> "Next: say \"Orby, find my screen\" (or Device → Neck → Find my screen)."
-                else -> "✓ Ready: it knows where your screen is."
-            },
-            color = Accent
-        )
-    }
-
-    SwitchSetting(
-        "Orbit Desk on my computer",
-        "A small free program for your computer (the desk folder on Orbit's GitHub page). It gives " +
-            "$name a real screenshot instead of a photo of your screen, and lets coding agents and " +
-            "scripts on the computer get your attention through $name. Same home network needed.",
-        settings.deskOn
-    ) { settings.deskOn = it }
-
-    if (settings.deskOn) {
-        SettingTitle(
-            "Setting it up",
-            "1) On the computer, run Orbit Desk (the desk folder on the Orbit GitHub page has it " +
-                "and the steps). 2) Tap Find my computer. 3) Type the pairing code it shows and tap " +
-                "Pair (only once: after that the connection is encrypted). 4) Test."
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = {
-                searching = true
-                found = null
-                desk.find {
-                    found = it
-                    searching = false
-                }
-            }, enabled = !searching) { Text(if (searching) "Looking…" else "Find my computer") }
-            if (settings.deskSecret.isNotBlank() && settings.deskName.isNotBlank()) {
-                Text("Paired: ${settings.deskName}", color = Color.White)
-            }
-        }
-        found?.let { list ->
-            if (list.isEmpty()) {
-                Text(
-                    "None found. Is Orbit Desk running, and is the phone on the same Wi-Fi? " +
-                        "You can also type the address it shows.",
-                    color = Muted
-                )
-            }
-            list.forEach { (computer, address) ->
-                OutlinedButton(onClick = {
-                    settings.deskAddress = address
-                    settings.deskName = computer
-                    found = null
-                }) { Text("$computer  ($address)") }
-            }
-        }
-        OutlinedTextField(
-            value = settings.deskAddress,
-            onValueChange = { settings.deskAddress = it.trim() },
-            singleLine = true,
-            label = { Text("Computer address") },
-            placeholder = { Text("e.g. 192.168.1.23:$DESK_PORT") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = code,
-                onValueChange = { code = it.filter { c -> c.isDigit() }.take(6) },
-                singleLine = true,
-                label = { Text("Pairing code") },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = {
-                testResult = "Pairing…"
-                desk.pair(code) {
-                    testResult = it
-                    if (it.startsWith("✓")) code = ""
-                }
-            }, enabled = settings.deskAddress.isNotBlank() && code.length == 6) { Text("Pair") }
-            if (settings.deskSecret.isNotBlank()) {
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = {
-                    testResult = "Verifica in corso…"
-                    desk.test { testResult = it }
-                }, enabled = settings.deskAddress.isNotBlank()) { Text("Verifica") }
-            }
-        }
-        if (testResult.isNotEmpty()) Text(testResult, color = Accent)
-
-        if (settings.screenLookOn) {
-            SwitchSetting(
-                "Use it for screen pictures",
-                "A real screenshot: sharp text, at any angle. Off: $name uses its camera instead.",
-                settings.deskScreen
-            ) { settings.deskScreen = it }
-        }
-
-        SwitchSetting(
-            "Let coding agents get my attention",
-            "When a coding agent (Antigravity, Cursor, Codex, Claude Code…) or a script on the " +
-                "computer finishes, gets stuck or needs your decision, $name looks at you and tells " +
-                "you. Away from your desk? It tells you when you're back. A blue glow means an agent " +
-                "is waiting for you. Setting up the agents: see the desk folder's README.",
-            settings.agentsOn
-        ) { settings.agentsOn = it }
-        if (settings.agentsOn) {
-            SwitchSetting(
-                "Say the news out loud",
-                "In $name's voice (the few words of news go to Gemini to be spoken). Off: just a " +
-                    "look and a sound. In a focus session, only \"needs you\" and problems are spoken.",
-                settings.agentSpeak
-            ) { settings.agentSpeak = it }
-            Text(agentState, color = Accent)
-            Text(
-                "Try it, on the computer:  python orbit_desk.py notify done \"Hello from my computer\"",
-                color = Muted
-            )
-        }
-
-        SettingTitle("Where's the computer?", "$name glances that way when it looks at your screen.")
-        ChoiceRow {
-            Choice("On its left", settings.deskOnLeft) { settings.deskOnLeft = true }
-            Choice("On its right", !settings.deskOnLeft) { settings.deskOnLeft = false }
-        }
-        SettingTitle(
-            "Privacy",
-            "With Orbit Desk, the picture goes from your computer to this phone over your home network, then to " +
-                "Gemini, only when you ask. The computer lists every look and every piece of agent " +
-                "news, and you can pause either there any time. Agents can only send short news and " +
-                "reactions: never photos, sound or your screen. Think twice on a work computer: your " +
-                "employer's rules apply."
-        )
-    }
-}
-
-// 0 -> "midnight", 7 -> "7 AM", 12 -> "noon", 22 -> "10 PM"
+// For the words Gemini gets about the weather: 0 -> "midnight", 7 -> "7 AM", 12 -> "noon", 22 -> "10 PM"
 fun hourLabel(hour: Int) = when {
     hour == 0 -> "midnight"
     hour < 12 -> "$hour AM"
     hour == 12 -> "noon"
     else -> "${hour - 12} PM"
-}
-
-@Composable
-fun AboutPage() {
-    SettingTitle("Orbit", "An open-source AI desk companion. Your phone is its face.")
-    Text("Made by Mike Warren (dinosaurmike) and contributors · MIT license", color = Muted)
-    Text("github.com/dinosaurmike/Orbit", color = Accent)
-    Text(
-        "Version ${BuildConfig.VERSION_NAME}",
-        color = Muted
-    )
-
-    SettingTitle("Gestures", "On the eyes screen:")
-    Text("•  Tap: start or end a conversation", color = Color.White)
-    Text("••  Double-tap: sleep or wake (it wakes by itself when it sees you come back)", color = Color.White)
-    Text("—  Long-press: open these settings", color = Color.White)
-    Text("Stroke across the eyes: it purrs", color = Color.White)
-    Text("Hand gestures (if on): wave, thumbs up/down, ✌, 🤟, and a finger up for \"shh\"", color = Color.White)
-
-    SettingTitle("Things you can say", "During a conversation:")
-    Text("\"Goodnight\" or \"go to sleep\": sleep (microphone off; it wakes when you come back)", color = Color.White)
-    Text("\"Privacy mode\": camera and microphone fully off until you double-tap", color = Color.White)
-    Text("\"Bye\" or \"that's all\": stop listening", color = Color.White)
-    Text("\"Louder\" / \"quieter\": change its volume", color = Color.White)
-    Text("\"Remind me in 20 minutes to…\" / \"set a 5 minute timer\": it chimes and tells you", color = Color.White)
-    Text("\"What's on my desk?\": it looks down (tilts its head if the neck is connected)", color = Color.White)
-    Text("\"What do you think of this?\": it turns to your computer screen and looks", color = Color.White)
-    Text("\"Find my screen\": it looks around for your computer screen (needs the neck)", color = Color.White)
-    Text("\"Help me focus for 25 minutes\": calm, quiet company and a celebration at the end", color = Color.White)
-    Text("\"This is Sarah\": it learns her face (with Know who's who on)", color = Color.White)
-    Text("\"What did we do this week?\": a little recap", color = Color.White)
-    Text("\"My birthday is…\": it'll celebrate", color = Color.White)
-    Text("\"Hi Orby\" or \"Hey Orbit\": either name works", color = Color.White)
-    Text("\"Don't say hi when I come back\": turn the greeting off (or back on)", color = Color.White)
-
-    SettingTitle("Privacy", "What stays on the phone and what doesn't.")
-    Text(
-        "Asleep, it only checks for a face once a second, on the phone, to wake when you come " +
-            "back; the microphone is off. Say \"privacy mode\" to switch the camera off too.",
-        color = Color.White
-    )
-    Text("Face tracking happens entirely on this phone; camera images never leave it.", color = Color.White)
-    Text(
-        "Your voice is sent to Google's Gemini only during a conversation (after you tap).",
-        color = Color.White
-    )
-    Text(
-        "Photos are only taken when you ask it to look (or once a day when you arrive, if " +
-            "you switch on \"Notice things\"), one at a time, and sent to Gemini.",
-        color = Color.White
-    )
-    Text(
-        "Your computer screen is only seen when you ask (with Orbit Desk set up), one picture " +
-            "at a time; the computer lists every look and can pause sharing.",
-        color = Color.White
-    )
-    Text(
-        "Memory notes are stored on this phone and sent to Gemini at the start of each " +
-            "conversation. See or wipe them on the Privacy page.",
-        color = Color.White
-    )
-}
-
-// The neck's firmware: which version it runs, and a one-tap update when the app has a newer one
-@Composable
-private fun NeckUpdate(link: NeckLink) {
-    var firmware by remember { mutableIntStateOf(link.firmware) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var updating by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    var available by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            firmware = link.firmware
-            progress = link.updateProgress
-            updating = link.updating
-            message = link.updateStatus
-            available = link.updateAvailable()
-            delay(200)
-        }
-    }
-    if (!link.connected && message.isEmpty()) return
-    val bundled = link.bundledVersion()
-    Text(
-        "Neck firmware: " + (if (firmware > 0) "version $firmware" else "checking…") +
-            when {
-                bundled == 0 -> ""
-                bundled > firmware -> "  ·  version $bundled is ready to install"
-                else -> "  ·  up to date"
-            },
-        color = Muted, fontSize = 14.sp
-    )
-    if (link.bundledNote.isNotEmpty()) Text(link.bundledNote, color = Muted, fontSize = 13.sp)
-    if (firmware == 1 && bundled > 1) {
-        Text(
-            "This first version can't update over Bluetooth: flash version $bundled once with the USB " +
-                "cable (neck/NECK_SETUP.md), then later updates come from here.",
-            color = Muted, fontSize = 14.sp
-        )
-    }
-    if (available) {
-        Button(onClick = { link.update() }) { Text("Update the neck (about a minute)") }
-    }
-    if (updating) {
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-    }
-    if (message.isNotEmpty()) Text(message, color = Accent, fontSize = 14.sp)
-}
-
-// Test: can this phone tell which way a voice comes from? (Its two microphones, one at each end.)
-@Composable
-private fun VoiceDirectionTest(voice: VoiceDirection, settings: Settings) {
-    var running by remember { mutableStateOf(false) }
-    var direction by remember { mutableFloatStateOf(0f) }
-    var fresh by remember { mutableStateOf(false) }
-    var level by remember { mutableFloatStateOf(0f) }
-    var stereo by remember { mutableStateOf<Boolean?>(null) }
-    var status by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        while (true) {
-            running = voice.running
-            direction = voice.direction
-            fresh = System.currentTimeMillis() - voice.directionAt < 1500
-            level = voice.level
-            stereo = voice.stereo
-            status = voice.status
-            voice.flip = settings.voiceFlip
-            delay(80)
-        }
-    }
-    SettingTitle(
-        "Turn toward voices (test)",
-        "Can this phone tell which way a voice comes from? Start, then talk or clap from your left, " +
-            "straight ahead and your right (an arm's length away or more). The dot should follow you. " +
-            "The usual microphone (and the wake word) pauses while this runs."
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { if (running) voice.stop() else voice.start() }) { Text(if (running) "Stop" else "Start the test") }
-        if (running) Text(status, color = Muted, fontSize = 14.sp)
-    }
-    if (running) {
-        Text(
-            when (stereo) {
-                null -> "Checking for real stereo… make some sound"
-                true -> "✓ Real stereo: the two sides hear differently"
-                false -> "✗ Both sides are identical: this phone can't tell direction this way"
-            },
-            color = if (stereo == false) Color(0xFFFF8A80) else Accent, fontSize = 14.sp
-        )
-        // Left … right, with the dot where it thinks you are (bright when it just heard you)
-        Canvas(Modifier.fillMaxWidth().height(36.dp)) {
-            val y = size.height / 2f
-            drawLine(Color.White.copy(alpha = 0.25f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
-            drawLine(Color.White.copy(alpha = 0.4f), Offset(size.width / 2f, y - 8.dp.toPx()), Offset(size.width / 2f, y + 8.dp.toPx()), 2.dp.toPx())
-            val x = size.width / 2f + direction * size.width / 2f * 0.95f
-            drawCircle(Accent.copy(alpha = if (fresh) 1f else 0.3f), 9.dp.toPx(), Offset(x, y))
-            drawRect(Accent.copy(alpha = 0.5f), Offset(0f, size.height - 3.dp.toPx()), Size(size.width * level, 3.dp.toPx()))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("your left", color = Muted, fontSize = 12.sp)
-            Text("your right", color = Muted, fontSize = 12.sp)
-        }
-    }
-    SwitchSetting("Swap left and right", "If the dot goes the opposite way from you.", settings.voiceFlip) {
-        settings.voiceFlip = it
-    }
 }

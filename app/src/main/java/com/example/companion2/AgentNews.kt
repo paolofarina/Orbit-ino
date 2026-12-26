@@ -93,18 +93,18 @@ class AgentBridge(
             var connected = false
             while (running) {
                 if (!wanted()) {
-                    desk.agentState = "Off"
+                    desk.agentState = "Spento"
                     connected = false
                     Thread.sleep(3000)
                     continue
                 }
-                if (!connected) desk.agentState = "Connecting…"
+                if (!connected) desk.agentState = "Connessione…"
                 val since = settings.agentSince.toLongOrNull() ?: 0L
                 desk.events(since, settings.agentBoot, status(), quick = !connected).fold(
                     onSuccess = { batch ->
                         if (batch.boot != settings.agentBoot) settings.agentBoot = batch.boot
                         if (batch.next.toString() != settings.agentSince) settings.agentSince = batch.next.toString()
-                        desk.agentState = "✓ Connected: agents on ${settings.deskName.ifBlank { "the computer" }} can reach it"
+                        desk.agentState = "✓ Collegato a ${settings.deskName.ifBlank { "computer" }}"
                         connected = true
                         wait = 2000L
                         if (batch.events.isNotEmpty()) {
@@ -116,7 +116,7 @@ class AgentBridge(
                         }
                     },
                     onFailure = { e ->
-                        desk.agentState = "Not connected: ${e.message}"
+                        desk.agentState = "Non collegato: ${e.message}"
                         connected = false
                         Thread.sleep(wait)
                         wait = (wait * 2).coerceAtMost(30_000L)

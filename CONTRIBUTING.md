@@ -121,6 +121,6 @@ A tray app, a Mac menu-bar app, or a Linux daemon are all welcome.
 
 ## Sharing your build
 
-Post photos, eye looks (Settings → Eyes → **Copy my look**), enclosure files and neck variants
+Post photos, eye looks (Settings → Avanzate → Occhi → **Copia**), enclosure files and neck variants
 in **Discussions → Show your Orbit**. Open-source enclosure designs (STL/STEP) are very welcome
 in their own repos; link them and we'll list them in [docs/BUILD_YOUR_OWN.md](docs/BUILD_YOUR_OWN.md).

@@ -59,7 +59,7 @@ class Neck(
     private val gemini: GeminiLive,
     val link: NeckLink
 ) {
-    // Which way a voice comes from (a test for now: Settings → Neck)
+    // Which way a voice comes from (a test for now, with no button in the settings)
     val voice = VoiceDirection()
     // Where the head points, in degrees from straight ahead.
     // + turn = the way the eyes move when they look right on screen; + tilt = down.
@@ -73,7 +73,7 @@ class Neck(
     @Volatile var musicBob = 0f        // 0..1 pulse on each beat when music is playing (set by Face)
     @Volatile var musicSway = 0f       // -1..1 over each pair of beats, to sway side to side (set by Face)
     @Volatile var manualAim: Pair<Float, Float>? = null  // Neck tab: aiming at the screen by hand
-    // What the head is doing right now, in words (shown in Settings → Device → Status)
+    // What the head is doing right now, in words (shown in Settings)
     @Volatile var doing = ""
         private set
     fun seesYou() = tracker.seesFace()
@@ -473,7 +473,7 @@ class Neck(
 // ("M 135.0 90.0" = move the servos to these angles), written without waiting for a reply.
 @SuppressLint("MissingPermission")  // every call is behind hasPermission()
 class NeckLink(private val context: Context, private val settings: Settings) {
-    @Volatile var status = "Off"
+    @Volatile var status = "Spento"
     @Volatile var connected = false
         private set
     @Volatile private var wanted = false
@@ -528,7 +528,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         handler.removeCallbacksAndMessages(null)
         stopScan()
         disconnect()
-        status = "Off"
+        status = "Spento"
     }
 
     // Forget the remembered neck and look for one again (e.g. after swapping the ESP32)
@@ -581,16 +581,16 @@ class NeckLink(private val context: Context, private val settings: Settings) {
     private fun connectOrScan() {
         if (!wanted || gatt != null || scanning) return
         if (!hasPermission()) {
-            status = "Needs Bluetooth permission (turn the neck off and on to ask again)"
+            status = "Serve il permesso Bluetooth (spegni e riaccendi il collo per chiederlo di nuovo)"
             return
         }
         val a = adapter
         if (a == null) {
-            status = "This phone has no Bluetooth"
+            status = "Questo telefono non ha il Bluetooth"
             return
         }
         if (!a.isEnabled) {
-            status = "Bluetooth is off · turn it on in the phone's settings"
+            status = "Il Bluetooth è spento · accendilo nelle impostazioni del telefono"
             retryLater()
             return
         }
@@ -600,7 +600,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
 
     private fun scan() {
         val scanner = adapter?.bluetoothLeScanner ?: return retryLater()
-        status = "Looking for the neck…"
+        status = "Cerco il collo…"
         scanning = true
         try {
             scanner.startScan(
@@ -610,13 +610,13 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             )
         } catch (e: SecurityException) {
             scanning = false
-            status = "Needs Bluetooth permission"
+            status = "Serve il permesso Bluetooth"
             return
         }
         handler.postDelayed({
             if (scanning) {
                 stopScan()
-                status = "Neck not found · is the ESP32 powered? Trying again…"
+                status = "Collo non trovato · l'ESP32 è acceso? Riprovo…"
                 retryLater()
             }
         }, 15_000)
@@ -642,18 +642,18 @@ class NeckLink(private val context: Context, private val settings: Settings) {
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            status = "Bluetooth scan failed (error $errorCode) · trying again…"
+            status = "Ricerca Bluetooth non riuscita (errore $errorCode) · riprovo…"
             retryLater()
         }
     }
 
     private fun connect(device: BluetoothDevice) {
         if (!wanted || gatt != null) return
-        status = "Connecting to the neck…"
+        status = "Collegamento al collo…"
         gatt = try {
             device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } catch (e: SecurityException) {
-            status = "Needs Bluetooth permission"
+            status = "Serve il permesso Bluetooth"
             null
         }
     }
@@ -683,12 +683,12 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         override fun onConnectionStateChange(g: BluetoothGatt, result: Int, newState: Int) {
             if (g != gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                status = "Connected · checking it's the neck…"
+                status = "Collegato · controllo che sia il collo…"
                 // Ask for big packets first (quick updates), then look at what it offers
                 if (!g.requestMtu(517)) g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 disconnect()
-                status = "Neck disconnected · trying again…"
+                status = "Collo scollegato · riprovo…"
                 retryLater()
             }
         }
@@ -704,7 +704,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             val service = g.getService(NECK_SERVICE)
             val c = service?.getCharacteristic(NECK_COMMAND)
             if (c == null) {
-                status = "That device isn't an Orbit neck · tap Find the neck again"
+                status = "Quel dispositivo non è un collo Orbit · tocca Cerca di nuovo"
                 return
             }
             command = c
@@ -758,7 +758,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
     // Connected and checked: moves can flow
     private fun ready() {
         connected = true
-        status = if (updateAvailable()) "Neck connected · an update is ready (Settings → Neck)" else "Neck connected"
+        status = if (updateAvailable()) "Collo collegato · aggiornamento pronto" else "Collo collegato"
         flush()
     }
 
@@ -784,9 +784,9 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         val found = files.mapNotNull { name -> readFirmware(name)?.let { name to it } }
         val best = found.maxByOrNull { it.second.first }
         bundledNote = when {
-            files.isEmpty() -> "No update file inside this app (put the .bin in app/src/main/assets, then run the app again)."
-            best == null -> "Found ${files.joinToString()} in the app, but it isn't Orbit neck firmware version 2 or newer."
-            else -> "Update file inside the app: ${best.first} (version ${best.second.first})."
+            files.isEmpty() -> "Nessun aggiornamento del collo dentro questa app."
+            best == null -> "Trovato ${files.joinToString()} nell'app, ma non è un firmware valido per il collo."
+            else -> "Aggiornamento incluso nell'app: versione ${best.second.first}."
         }
         best?.second
     }
@@ -817,8 +817,8 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         if (updating || !connected) return
         updating = true
         updateProgress = 0f
-        updateStatus = "Starting…"
-        status = "Updating the neck…"
+        updateStatus = "Avvio…"
+        status = "Aggiorno il collo…"
         thread(name = "neck-update") {
             val ok = try {
                 send(byteArrayOf(1) + littleEndian(bytes.size))
@@ -829,15 +829,15 @@ class NeckLink(private val context: Context, private val settings: Settings) {
                     send(byteArrayOf(2) + bytes.copyOfRange(at, end))
                     at = end
                     updateProgress = at.toFloat() / bytes.size
-                    updateStatus = "Sending… ${(updateProgress * 100).toInt()} %"
+                    updateStatus = "Invio… ${(updateProgress * 100).toInt()} %"
                 }
                 send(byteArrayOf(3))
-                updateStatus = "Checking…"
+                updateStatus = "Controllo…"
                 val answer = readUpdateStatus()
                 if (answer.startsWith("done")) true else throw IllegalStateException(answer.ifBlank { "no answer" })
             } catch (e: Exception) {
                 Log.w("Orbit", "Neck update failed", e)
-                updateStatus = "Update failed: ${e.message}. The neck keeps its old version; try again."
+                updateStatus = "Aggiornamento non riuscito: ${e.message}. Il collo tiene la versione precedente; riprova."
                 try {
                     updateChar?.let { gatt?.let { g -> writeNow(g, it, byteArrayOf(4)) } }
                 } catch (_: Exception) {
@@ -846,10 +846,10 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             }
             updating = false
             if (ok) {
-                updateStatus = "✓ Updated to version $version. The neck is restarting (its head may jump to the middle)."
+                updateStatus = "✓ Aggiornato alla versione $version. Il collo si riavvia (la testa può scattare al centro)."
                 firmware = version
             }
-            status = if (ok) "Neck restarting…" else "Neck connected"
+            status = if (ok) "Il collo si riavvia…" else "Collo collegato"
         }
     }
 

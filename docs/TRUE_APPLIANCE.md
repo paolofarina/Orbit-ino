@@ -1,7 +1,7 @@
 # True appliance mode (advanced, coming later)
 
 For a phone that will only ever be Orbit. Not available yet: this page describes how it will
-work, so you can plan. Everyday users don't need it: **Settings → Device** (start when the
+work, so you can plan. Everyday users don't need it: **Settings → Avanzate → Avvio e telefono** (start when the
 phone turns on, lock to Orbit) covers most of it.
 
 ## What it adds
