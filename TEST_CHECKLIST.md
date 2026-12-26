@@ -26,6 +26,14 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Cooler and lighter on the battery (0.2.10, not yet tested on a phone)
+- [ ] Note the temperature in In breve after an hour on 0.2.8 or 0.2.9, then after an hour on this version, same spot and Consumo
+- [ ] Nobody in front: the eyes still drift and glance without visible jerks
+- [ ] Walk up to it: it notices you as quickly as before, and the eyes follow you smoothly
+- [ ] Asleep: the closed eyes breathe evenly; it still wakes when it sees you, and on a double-tap
+- [ ] Hand gestures work with your face in view, and just after a hand covers it
+- [ ] Cover the camera with a hand while music plays: the music still pauses
+
 ## Smaller app (0.2.8, not yet tested on a phone)
 - [ ] The update button downloads and installs it over 0.2.7, and the app opens (settings and key still there)
 - [ ] "Orby", hand gestures and face tracking still work (each has its own native library)

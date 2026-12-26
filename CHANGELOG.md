@@ -1,5 +1,12 @@
 # Changelog
 
+## Orbit-ino 0.2.10
+
+- Meno calore e batteria: quando non c'è nessuno gli occhi si ridisegnano meno spesso, ancora meno quando dorme. Con qualcuno davanti restano fluidi come prima.
+- La fotocamera cerca volti cinque volte al secondo se non vede nessuno, e i gesti della mano solo se c'è qualcuno.
+- Il riconoscimento dei volti non occupa più altra memoria a ogni riavvio della fotocamera.
+- La ricerca di altri Orbit in casa è spenta finché non la attivi (Avanzate → Altri Orbit in casa).
+
 ## Orbit-ino 0.2.8
 
 - Aggiornamenti molto più piccoli da scaricare: l'app contiene solo la versione per telefoni a 64 bit, e compressa.

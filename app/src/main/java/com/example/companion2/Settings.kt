@@ -255,7 +255,7 @@ class Settings(context: Context) {
     var latestApkUrl by text("latestApkUrl", "")
     private var lastUpdateCheckText by text("lastUpdateCheck", "")
     // Nearby Orbies on the same Wi-Fi (see OrbitPeers.kt)
-    var peersOn by switch("peersOn", true)
+    var peersOn by switch("peersOn", false)          // looks for them on the Wi-Fi every few seconds
     var peerId by text("peerId", "")
     var lastUpdateCheck: Long
         get() = lastUpdateCheckText.toLongOrNull() ?: 0L
