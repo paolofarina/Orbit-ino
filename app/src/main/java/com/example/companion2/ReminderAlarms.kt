@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 
 // The only source of truth for pending reminders, shared between the activity and the receiver.
 // Expiry delegates audio to a short-lived foreground service, without Gemini or microphone access.
@@ -54,6 +55,19 @@ internal object ReminderAlarms {
         current.value = records.sortedBy { it.at }
         return true
     }
+
+    // What happened to the latest alarms (set, delivered, played), kept on the phone and shown in
+    // settings: when one doesn't ring, this says which step failed.
+    @Synchronized
+    fun trace(context: Context, step: String) {
+        Log.i("OrbitAlarm", step)
+        val time = java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val lines = traceLines(context) + "$time  $step"
+        prefs(context).edit { putString("alarmTrace", lines.takeLast(12).joinToString("\n")) }
+    }
+
+    fun traceLines(context: Context): List<String> =
+        (prefs(context).getString("alarmTrace", "") ?: "").lines().filter { it.isNotBlank() }
 
     fun exactAllowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || alarms(context).canScheduleExactAlarms()
@@ -140,7 +154,10 @@ internal object ReminderAlarms {
         if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean, isTimer, isEvent))) {
             return "Non sono riuscito a salvare il timer."
         }
-        if (reschedule(context)) return null
+        if (reschedule(context)) {
+            trace(context, "Impostato, tra ${(at - System.currentTimeMillis()) / 1000} secondi")
+            return null
+        }
         save(context, old)
         reschedule(context)
         return "Non sono riuscito a programmare l'allarme di sistema. Verifica le autorizzazioni."
@@ -163,7 +180,7 @@ internal object ReminderAlarms {
     fun deliverIfLate(context: Context) {
         val now = System.currentTimeMillis()
         if (records(context).none { it.at <= now - LATE_MS }) return
-        Log.w("OrbitAlarm", "System alarm is late, delivering from the app")
+        trace(context, "Android non ha avvisato in tempo: ci pensa l'app")
         deliver(context)
     }
 
@@ -206,7 +223,7 @@ internal object ReminderAlarms {
             reschedule(context)
             return
         }
-        Log.i("OrbitAlarm", "Exact alarm delivered: ${due.size} due")
+        trace(context, "Scaduto (${due.size})")
         val (events, ringing) = due.partition { it.isEvent }
         if (events.isNotEmpty()) {
             lastAlert = SystemClock.elapsedRealtime()
@@ -242,6 +259,7 @@ internal object ReminderAlarms {
                 AlarmRingingService.begin(context, labels)
             } catch (e: Exception) {
                 Log.e("OrbitAlarm", "Could not start alarm playback service", e)
+                trace(context, "Suoneria bloccata da Android: ${e.javaClass.simpleName}")
                 AlarmRingingService.showFallback(labels)
             }
             if (save(context, old - due.toSet())) reschedule(context)
@@ -256,7 +274,10 @@ internal object ReminderAlarms {
 class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ReminderAlarms.FIRE -> ReminderAlarms.deliver(context)
+            ReminderAlarms.FIRE -> {
+                ReminderAlarms.trace(context, "Avviso ricevuto da Android")
+                ReminderAlarms.deliver(context)
+            }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" ->
                 ReminderAlarms.reschedule(context)

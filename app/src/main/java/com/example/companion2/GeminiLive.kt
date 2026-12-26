@@ -55,11 +55,11 @@ const val PHOTO_RULES = "Describe only what you can clearly see in that photo. N
     "that instead of describing what might be there. If you can't tell what something is, say so " +
     "and ask for help: a clue, holding it closer, turning it, or more light."
 
-// Holds a voice conversation with Gemini Live: sends your voice, plays its replies.
-// Tap the screen to start talking; tap again to end.
 // How long a connection may take to be ready before it's dropped and tried again
 private const val SETUP_LIMIT_MS = 10_000L
 
+// Holds a voice conversation with Gemini Live: sends your voice, plays its replies.
+// Tap the screen to start talking; tap again to end.
 // The key comes from settings; if that's blank, from local.properties (test builds only).
 class GeminiLive(
     private val settings: Settings,

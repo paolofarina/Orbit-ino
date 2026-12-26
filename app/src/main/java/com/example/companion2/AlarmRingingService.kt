@@ -41,6 +41,21 @@ class AlarmRingingService : Service() {
         }
     }
 
+    // A ringtone can start and then stop by itself (a missing or unreadable file): beep instead
+    private val checkRingtone = object : Runnable {
+        override fun run() {
+            if (!ringing || tone != null) return
+            if (ringtone?.isPlaying == true) {
+                handler.postDelayed(this, 1500L)
+                return
+            }
+            ReminderAlarms.trace(this@AlarmRingingService, "La suoneria si è fermata: uso il bip")
+            ringtone?.stop()
+            ringtone = null
+            startBeeps()
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -68,6 +83,7 @@ class AlarmRingingService : Service() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Foreground alarm rejected", e)
+            ReminderAlarms.trace(this, "Suoneria rifiutata da Android: ${e.javaClass.simpleName}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -80,7 +96,10 @@ class AlarmRingingService : Service() {
         }
         acquireForAlarm()
         handler.postDelayed(timeout, RING_LIMIT_MS)
-        Log.i(TAG, "Alarm service started; stream volume=${getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)}")
+        val audio = getSystemService(AudioManager::class.java)
+        val sound = if (ringtone != null) "suoneria" else if (tone != null) "bip" else "nessun suono"
+        ReminderAlarms.trace(this, "Suona: $sound, volume ${audio.getStreamVolume(AudioManager.STREAM_ALARM)}" +
+            " su ${audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)}")
         return START_NOT_STICKY
     }
 
@@ -126,7 +145,10 @@ class AlarmRingingService : Service() {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
                     sound.isLooping = true
                     sound.play()
-                    if (sound.isPlaying) return
+                    if (sound.isPlaying) {
+                        handler.postDelayed(checkRingtone, 1500L)
+                        return
+                    }
                     sound.stop()
                     ringtone = null
                 }
@@ -134,6 +156,10 @@ class AlarmRingingService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Default alarm tone could not play", e)
         }
+        startBeeps()
+    }
+
+    private fun startBeeps() {
         try {
             tone = ToneGenerator(AudioManager.STREAM_ALARM, 80)
             handler.post(beep)

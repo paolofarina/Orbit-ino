@@ -309,6 +309,7 @@ private fun ReminderPermissionOptions() {
     var exact by remember { mutableStateOf(ReminderAlarms.exactAllowed(context)) }
     var audible by remember { mutableStateOf(ReminderAlarms.notificationsAllowed(context)) }
     var alarmTestStatus by remember { mutableStateOf("") }
+    var alarmTrace by remember { mutableStateOf(ReminderAlarms.traceLines(context)) }
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         audible = ReminderAlarms.notificationsAllowed(context)
         ReminderAlarms.reschedule(context)
@@ -317,6 +318,7 @@ private fun ReminderPermissionOptions() {
         while (true) {
             exact = ReminderAlarms.exactAllowed(context)
             audible = ReminderAlarms.notificationsAllowed(context)
+            alarmTrace = ReminderAlarms.traceLines(context)
             delay(1000)
         }
     }
@@ -345,6 +347,9 @@ private fun ReminderPermissionOptions() {
                 ?: "Prova impostata: attendi 5 secondi."
         }) { Text("Prova allarme (5 secondi)") }
         if (alarmTestStatus.isNotEmpty()) Text(alarmTestStatus, color = Muted, fontSize = 14.sp)
+        if (alarmTrace.isNotEmpty()) {
+            Text("Ultimi allarmi, passo per passo:\n" + alarmTrace.joinToString("\n"), color = Muted, fontSize = 12.sp)
+        }
         Text("Se il volume delle sveglie è molto basso viene alzato durante l'allarme. L'allarme suona fino a STOP (massimo 2 minuti), senza microfono, Gemini o Internet.",
             color = Muted, fontSize = 14.sp)
     }
