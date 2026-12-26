@@ -53,7 +53,6 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `Sounds.kt` | All sounds, synthesized at start-up |
 | `Weather.kt` | Open-Meteo forecasts in words and in the eyes |
 | `MusicControl.kt`, `OrbitAudio.kt`, `MusicSense.kt` | Music apps via media sessions, built-in radio + soundscapes, beat detection |
-| `SpotifyConnect.kt` | Optional Spotify Web API control (dormant: no UI) |
 | `People.kt`, `Gestures.kt`, `Models.kt` | On-device MediaPipe face fingerprints and hand gestures, model downloads |
 | `InnerLife.kt` | Its hobby: a daily "homework" request and journal |
 | `DayCalendar.kt` | Today's calendar events |

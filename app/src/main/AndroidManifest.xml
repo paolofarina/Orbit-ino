@@ -81,15 +81,6 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Spotify sends you back here after you sign in (orbit://spotify) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="orbit" android:host="spotify" />
-            </intent-filter>
         </activity>
         <!-- "Notification access" is what Android calls permission to see and control other apps'
              music. Orbit only uses it for music; it never reads notifications. -->

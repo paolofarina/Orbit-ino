@@ -271,7 +271,7 @@ class MainActivity : ComponentActivity() {
         // Who's here and what's on today, for the conversation
         gemini.extraContext = { aboutPeopleAndDay() + aboutMusic() }
 
-        // Music: what's playing in your music apps (and Spotify on the computer), and controls
+        // Music: what's playing in your music apps, and controls
         player = MusicControl(this, settings)
         player.start()
         player.onSongChanged = { title, artist -> runOnUiThread { songChanged(title, artist) } }
@@ -288,7 +288,6 @@ class MainActivity : ComponentActivity() {
                 weather.report(args.optString("when", "now"))
             }
         }
-        handleLink(intent)
         lifecycleScope.launch {
             var last = System.nanoTime()
             while (true) {
@@ -1608,21 +1607,6 @@ class MainActivity : ComponentActivity() {
         peopleExecutor.shutdown()
         neck.link.stop()
         player.stop()
-    }
-
-    // Spotify sends you back here after signing in (orbit://spotify?code=…)
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleLink(intent)
-    }
-
-    private fun handleLink(intent: Intent?) {
-        val link = intent?.data ?: return
-        if (link.scheme == "orbit" && link.host == "spotify") {
-            val code = link.getQueryParameter("code")
-            if (code != null) player.spotify.finishSignIn(code) else player.spotify.status = "Spotify sign-in was cancelled"
-            showSettings = true
-        }
     }
 
     // You started talking (after half a second of quiet) while it can see you: perk up at once.
