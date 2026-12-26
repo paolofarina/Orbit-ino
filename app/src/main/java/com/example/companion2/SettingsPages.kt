@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -326,7 +326,7 @@ private fun ReminderPermissionOptions() {
         if (!exact && Build.VERSION.SDK_INT >= 31) {
             OutlinedButton(onClick = {
                 context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                    Uri.parse("package:${context.packageName}")))
+                    "package:${context.packageName}".toUri()))
             }) { Text("Autorizza sveglie e promemoria") }
         }
         if (!audible && Build.VERSION.SDK_INT >= 33) {
