@@ -3,7 +3,7 @@
 ## Orbit-ino 0.2.9
 
 - Impostazioni più comode in orizzontale: testi più grandi, righe e pulsanti più alti, più spazio tra le voci. Il titolo ripetuto in cima alle sezioni principali non c'è più, così resta posto per una riga in più.
-- Quando suona una sveglia, l'avviso occupa tutto lo schermo: motivo in grande e un grande pulsante STOP. Si ferma anche toccando in qualsiasi punto.
+- Quando suona una sveglia, l'avviso occupa tutto lo schermo: motivo in grande e un grande pulsante STOP. Si ferma anche toccando in qualsiasi punto. Non compare più il riquadro chiaro che sembrava quello dell'orologio del telefono.
 - Sottotitoli e messaggi sotto gli occhi più grandi.
 
 ## Orbit-ino 0.2.8

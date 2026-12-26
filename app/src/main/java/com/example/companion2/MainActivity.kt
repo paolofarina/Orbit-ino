@@ -535,7 +535,7 @@ class MainActivity : ComponentActivity() {
                     gemini.stop()
                     applyScreenAwake()
                 }
-                AlarmWindow(alarmLabels) { AlarmRingingService.acknowledge(this@MainActivity) }
+                AlarmWindow(alarmLabels, AlarmRingingService.ringing) { AlarmRingingService.acknowledge(this@MainActivity) }
             }
         }
     }
