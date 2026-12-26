@@ -110,16 +110,10 @@ fun screenNotFound(why: String) = "(You looked around for their computer screen 
 
 // What reminders say when it's a focus session finishing
 const val FOCUS_LABEL = "Focus session"
-const val FOCUS_DONE = "(Their focus session just finished. Celebrate it in a few happy words and " +
-    "suggest a short break: stretch, water, look out of the window.)"
 
 // It's their birthday (said once that day)
 const val BIRTHDAY = " It's their birthday today! Start with a warm, happy \"happy birthday\" " +
     "(it's fine to be a little excited), then keep it short."
-
-// Sent to it when a reminder or timer is due (with what it was for)
-fun reminderDue(what: String) = "(A reminder the person asked you for is due right now: \"$what\". " +
-    "Tell them in one short, friendly sentence. If it's a timer, say the time is up.)"
 
 // "Consumo" on the settings screen: one choice instead of three separate timings. The phone lives on
 // the fridge, always powered, so what matters is heat, battery wear and whether it can hear its name:
@@ -310,7 +304,6 @@ class Settings(context: Context) {
 
     // Orbit plays your music (Music tab)
     var musicApp by text("musicApp", "")              // "spotify", "youtube", or "" for whichever is around
-    var musicWhere by text("musicWhere", "phone")     // where "play…" plays: "phone" or "computer" (Spotify)
     var musicColors by switch("musicColors", true)    // the eyes take on the album art's colours
     var musicTitle by switch("musicTitle", true)      // the song's name fades in when it changes
     var musicDuck by switch("musicDuck", true)        // music goes quieter while you talk to Orbit
@@ -319,12 +312,6 @@ class Settings(context: Context) {
     var musicReact by switch("musicReact", true)      // now and then reacts to a song it likes
     var musicMemory by switch("musicMemory", true)    // remembers what you play, and when
     var musicLog by text("musicLog", "")              // "date|hour|focusing|title|artist" lines, newest last
-    // Spotify on your computer (optional; your own free Spotify developer key)
-    var spotifyClientId by text("spotifyClientId", "")
-    var spotifyVerifier by text("spotifyVerifier", "")  // for the sign-in in progress
-    var spotifyRefresh by text("spotifyRefresh", "")    // stays signed in
-    var spotifyAccess by text("spotifyAccess", "")
-    var spotifyExpires by text("spotifyExpires", "")    // ms, as text
     var naturalTalk by switch("naturalTalk", true)    // newer, more natural conversation features
     var focusUntil by text("focusUntil", "")          // focus session end (ms since 1970), blank = none
     // The conversation diary: one short line per conversation worth remembering ("date time: what

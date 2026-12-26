@@ -17,7 +17,6 @@ import org.json.JSONObject
 // version number and APK asset (nothing about you is sent), and Settings → Avanzate lets you
 // download and install it directly over this version.
 const val RELEASES_API = "https://api.github.com/repos/paolofarina/Orbit-ino/releases/latest"
-const val RELEASES_PAGE = "https://github.com/paolofarina/Orbit-ino/releases/latest"
 
 class Updates(private val settings: Settings, private val installed: String) {
     private val client = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()

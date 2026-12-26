@@ -46,7 +46,7 @@ All app code is in `app/src/main/java/com/example/companion2/`:
 | `Settings.kt` / `SettingsScreen.kt` | Every option and the settings screen (side list of sections, shared look: `Choice`, `ChoiceRow`, `SwitchSetting`, `SettingTitle`) |
 | `OrbitAudio.kt` | Built-in internet radio (SomaFM picks + Radio Browser) and soundscapes made on the phone |
 | `SettingsPages.kt` | The five settings pages (Orbit, Eyes, Music, Privacy, Device) and `MoreOptions` groups |
-| `MusicControl.kt`, `SpotifyConnect.kt` | Playing and controlling your music (Android media sessions; Spotify Web API with PKCE) |
+| `MusicControl.kt` | Playing and controlling your music (Android media sessions) |
 | `Welcome.kt` | The first-time setup (every step skippable) |
 | `BootStart.kt` | Appliance mode: opens Orbit when the phone turns on |
 | `VoiceSamples.kt` | The voices, and hearing each one before choosing (Gemini text-to-speech, saved on the phone) |

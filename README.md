@@ -137,7 +137,7 @@ flowchart LR
 
 ## What you need
 
-- An Android phone or tablet, **Android 9 or newer**. An old one is perfect.
+- An Android phone or tablet, **Android 9 or newer**, 64-bit (nearly all since 2017). An old one is perfect.
 - A **free Gemini API key**: <https://aistudio.google.com/apikey>
 - Optional: a [pan/tilt neck](neck/NECK_SETUP.md) (about $80 in parts), so it can turn to look
   at you and your screen.

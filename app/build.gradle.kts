@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.paolofarina.orbitino"
         minSdk = 28
         targetSdk = 37
-        versionCode = 13          // raise by 1 for every release
-        versionName = "0.2.7"    // what people see
+        versionCode = 14          // raise by 1 for every release
+        versionName = "0.2.8"    // what people see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -57,10 +57,11 @@ android {
             // Published builds never contain a key: people enter their own in settings
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
-            // Phones only (64- and 32-bit ARM): the x86 copies of the native libraries are for PC
-            // emulators and would double the download. Debug builds keep them for emulators.
+            // 64-bit phones only: every phone Orbit-ino runs on is one, and the 32-bit copies of the
+            // native libraries added 28 MB to each update. (The x86 copies are for PC emulators:
+            // debug builds keep them.)
             ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                abiFilters += "arm64-v8a"
             }
             // Code shrinking is off: shrinking only part of the app (Kotlin + AndroidX) made OkHttp
             // crash at start-up (IllegalAccessError on a renamed kotlin.text class) in 0.1.0
@@ -85,7 +86,13 @@ android {
         warningsAsErrors = true
     }
     packaging {
+        // Compressed inside the APK (Android's default is not to), since every update is a full
+        // download: less than half the size. Android unpacks them once, when it installs.
+        dex {
+            useLegacyPackaging = true
+        }
         jniLibs {
+            useLegacyPackaging = true
             // MediaPipe's library comes already stripped, so don't try (and don't warn about it)
             keepDebugSymbols += "**/libmediapipe_tasks_vision_jni.so"
         }

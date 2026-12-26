@@ -26,6 +26,12 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Smaller app (0.2.8, not yet tested on a phone)
+- [ ] The update button downloads and installs it over 0.2.7, and the app opens (settings and key still there)
+- [ ] "Orby", hand gestures and face tracking still work (each has its own native library)
+- [ ] Music: play, pause, next and "louder" still control the phone's music app; the radio still plays
+- [ ] Music goes quieter while you talk, then back up
+
 ## Settings (0.2.7, not yet tested on a phone)
 Settings are in Italian. Paths elsewhere in this list may use the older English names.
 - [ ] Update over 0.2.6: name, voice, eyes, reminders and learned faces are all still there

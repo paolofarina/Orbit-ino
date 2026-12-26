@@ -1,5 +1,10 @@
 # Changelog
 
+## Orbit-ino 0.2.8
+
+- Aggiornamenti molto più piccoli da scaricare: l'app contiene solo la versione per telefoni a 64 bit, e compressa.
+- Tolto il vecchio collegamento a Spotify sul computer, che non si poteva più attivare. La musica dalle app del telefono e la radio restano.
+
 ## Orbit-ino 0.2.7
 
 - Impostazioni rifatte in italiano: sette sezioni fisse a sinistra e pagine brevi, senza menu a scomparsa. Quelle di tutti i giorni sono in vista, le altre in Avanzate.
