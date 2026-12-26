@@ -134,6 +134,8 @@ class Settings(context: Context) {
     var speechSpeed by text("speechSpeed", "normal")
     var keepScreenOn by switch("keepScreenOn", false)
     var wakeOnDisplay by switch("wakeOnDisplay", false)
+    var timerDisplayMinutes by number("timerDisplayMinutes", 15f)
+    var timerDim by number("timerDim", 0.12f)
     var companionName by text("companionName", "Orbit-ino")  // what it's called
     var captions by switch("captions", false)         // show what it says at the bottom
     var showHints by switch("showHints", true)        // the small hint/status text at the bottom
@@ -426,7 +428,10 @@ class Settings(context: Context) {
     fun reminderList(): List<Pair<Long, String>> = reminderRecords().map { it.at to it.what }
 
     // Null means the alarm was persisted and scheduled. Otherwise explain the failure to the user.
-    fun addReminder(at: Long, what: String): String? = ReminderAlarms.add(alarmContext, at, what)
+    fun addReminder(at: Long, what: String, isTimer: Boolean = false): String? = ReminderAlarms.add(alarmContext, at, what, isTimer)
+
+    internal fun activeCountdown(now: Long) = nextCountdown(reminderRecords(), now)
+    internal fun keepTimerVisible(now: Long) = shortTimerActive(reminderRecords(), now, timerDisplayMinutes.toInt())
 
     fun removeReminder(reminder: Pair<Long, String>): Boolean = ReminderAlarms.remove(alarmContext, reminder)
 
@@ -436,7 +441,7 @@ class Settings(context: Context) {
 
     // The same, with what it's for: (time left 0..1) to (what)
     fun soonestReminder(now: Long): Pair<Float, String>? {
-        val next = reminderRecords().firstOrNull { it.at > now && it.at - now <= 3_600_000L } ?: return null
+        val next = activeCountdown(now) ?: reminderRecords().firstOrNull { it.at > now && it.at - now <= 3_600_000L } ?: return null
         val total = (next.at - next.setAt).coerceAtLeast(1L)
         return ((next.at - now).toFloat() / total).coerceIn(0f, 1f) to next.what
     }

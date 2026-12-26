@@ -107,6 +107,9 @@ class MainActivity : ComponentActivity() {
     private val wakeConversation = WakeConversationGate()
     private var activityStarted = false
     private var activityResumed = false
+    private var lastTimerInteraction = SystemClock.elapsedRealtime()
+    private var timerBrightnessApplied = false
+    private var brightnessBeforeTimer = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
     private var screenReceiverRegistered = false
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -151,7 +154,7 @@ class MainActivity : ComponentActivity() {
     private var lastAgentSpeech = 0L
 
     // Dozing: awake, but nobody has been around for a while and no conversation is open
-    private fun dozing() = !asleep && !gemini.active &&
+    private fun dozing() = !asleep && !gemini.active && !settings.keepTimerVisible(System.currentTimeMillis()) &&
         System.currentTimeMillis() - tracker.lastAround > settings.dozeAfter * 60_000
 
     // Asks for camera and microphone permission, then starts whatever was allowed
@@ -818,7 +821,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
+        lastTimerInteraction = SystemClock.elapsedRealtime()
         ReminderAlarms.reschedule(this)
+        applyScreenAwake()
         pinIfWanted()
         player.start()  // in case music access was just allowed
         if (screenInteractive() && !asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start()
@@ -827,6 +832,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         activityResumed = false
+        applyScreenAwake()
         super.onPause()
     }
 
@@ -844,12 +850,41 @@ class MainActivity : ComponentActivity() {
     // eyes are the right way up. The cameras learn which way up the screen is when they start, so
     // once the screen has turned, they start again (unless the back camera is busy; it restarts the
     // front camera itself when it's done). The neck turns over in Neck.send.
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastTimerInteraction = SystemClock.elapsedRealtime()
+        if (::settings.isInitialized) applyScreenAwake()
+    }
+
     private fun applyScreenAwake() {
         val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         val awake = window.attributes.flags and flag != 0
-        val wanted = settings.keepScreenOn || (::gemini.isInitialized && gemini.active)
+        val talking = ::gemini.isInitialized && gemini.active
+        val shortTimer = activityResumed && !asleep && !privacy && !showSettings && !showWelcome &&
+            (!::heat.isInitialized || heat.level < 2) && settings.keepTimerVisible(System.currentTimeMillis())
+        val wanted = settings.keepScreenOn || talking || shortTimer
         if (wanted && !awake) window.addFlags(flag)
         if (!wanted && awake) window.clearFlags(flag)
+        val now = SystemClock.elapsedRealtime()
+        if (talking) lastTimerInteraction = now
+        val dim = shortTimer && !talking && now - lastTimerInteraction >= 8_000L
+        if (dim) {
+            val attributes = window.attributes
+            if (!timerBrightnessApplied) {
+                brightnessBeforeTimer = attributes.screenBrightness
+                timerBrightnessApplied = true
+            }
+            val level = settings.timerDim.coerceIn(0.05f, 0.30f)
+            if (attributes.screenBrightness != level) {
+                attributes.screenBrightness = level
+                window.attributes = attributes
+            }
+        } else if (timerBrightnessApplied) {
+            val attributes = window.attributes
+            attributes.screenBrightness = brightnessBeforeTimer
+            window.attributes = attributes
+            timerBrightnessApplied = false
+        }
     }
 
     private fun applyHanging() {

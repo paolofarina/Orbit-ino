@@ -178,6 +178,7 @@ fun Face(
     var sleepZ by remember { mutableFloatStateOf(0f) }
     // Countdown ring around the right eye: time left on the next timer/reminder (-1 = none)
     var timerLeft by remember { mutableFloatStateOf(-1f) }
+    var timerDigits by remember { mutableStateOf("") }
     // A little glowing dot some idle moves use (a firefly): x, y (-1..1), brightness
     var spark by remember { mutableStateOf<Triple<Float, Float, Float>?>(null) }
     // Today's weather in the eyes (0 = not showing)
@@ -319,6 +320,7 @@ fun Face(
             }
 
             timerLeft = settings.timeLeftOnSoonest(clock) ?: -1f
+            timerDigits = settings.activeCountdown(clock)?.let { countdownText(it.at - clock) } ?: ""
             // Waiting on Gemini for more than a moment: show the little spinner (not for a blink)
             // Connecting after a tap or its name isn't "thinking": it's already listening (what you say
             // is kept and sent once connected), so only a slow connection shows the spinner
@@ -347,7 +349,7 @@ fun Face(
             val countdownColor = when {
                 soonest == null -> null
                 soonest.second == FOCUS_LABEL -> STATE_VIOLET
-                soonest.second.contains("timer", ignoreCase = true) -> STATE_GREEN
+                timerDigits.isNotEmpty() || soonest.second.contains("timer", ignoreCase = true) -> STATE_GREEN
                 else -> STATE_AMBER
             }
             val wanted = when {
@@ -832,7 +834,20 @@ fun Face(
                     settings.occasion()?.let { kind ->
                         if (occasionStrength > 0f) drawOccasion(eye, ringWidth, kind, occasionStrength * glow.value.coerceAtMost(1f), time, side)
                     }
-                    if (side == 1 && timerLeft >= 0f) drawTimerRing(eye, ringWidth, timerLeft, time, glow.value)
+                    if (side == 1 && timerLeft >= 0f && zoom < 0.1f && mood != Mood.ASLEEP) {
+                        drawTimerRing(eye, ringWidth, timerLeft, time, glow.value)
+                        val room = minOf(eye.width, eye.height) - ringWidth * 2.8f
+                        if (timerDigits.isNotEmpty() && room > ringWidth * 2f && eye.sweep > 300f) {
+                            val layout = textMeasurer.measure(
+                                timerDigits,
+                                TextStyle(fontSize = (room * if (timerDigits.length > 5) 0.16f else 0.25f).toSp(),
+                                    fontWeight = FontWeight.Medium)
+                            )
+                            drawText(layout, Color(0xFFB7FFE4),
+                                Offset(eye.x - layout.size.width / 2f, eye.y - layout.size.height / 2f),
+                                alpha = glow.value.coerceIn(0.45f, 1f))
+                        }
+                    }
                     trail.addLast(eye)
                     while (trail.size > settings.trailLength.toInt()) trail.removeFirst()
                     if (side == 1 && sleepZ > 0.01f) drawSleepZs(eye, eyeSize, ringWidth, time, sleepZ)
@@ -1148,3 +1163,4 @@ private fun hash(x: Float): Float {
     val v = sin(x * 12.9898f) * 43758.547f
     return v - kotlin.math.floor(v)
 }
+

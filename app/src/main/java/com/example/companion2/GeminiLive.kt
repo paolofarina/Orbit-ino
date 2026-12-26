@@ -776,7 +776,7 @@ class GeminiLive(
                 .put(
                     "description",
                     "Set a reminder or timer when the person asks (\"remind me in 20 minutes to…\", " +
-                        "\"set a 5 minute timer\", \"remind me at 3 pm…\"). Give either in_minutes or at."
+                        "\"set a 5 minute timer\", \"remind me at 3 pm…\"). Give either in_minutes or at. Set is_timer true for a countdown (e.g. timer for pasta), false for a reminder."
                 )
                 .put(
                     "parameters", JSONObject()
@@ -788,6 +788,10 @@ class GeminiLive(
                                         .put("description", "What it's for, e.g. \"check the oven\" or \"5 minute timer\".")
                                 )
                                 .put(
+                                    "is_timer", JSONObject().put("type", "boolean")
+                                        .put("description", "True for a countdown timer; false for a reminder or appointment.")
+                                )
+                                .put(
                                     "in_minutes", JSONObject().put("type", "number")
                                         .put("description", "How many minutes from now.")
                                 )
@@ -796,7 +800,7 @@ class GeminiLive(
                                         .put("description", "A clock time, 24-hour \"HH:MM\" (next time it comes round).")
                                 )
                         )
-                        .put("required", JSONArray().put("what"))
+                        .put("required", JSONArray().put("what").put("is_timer"))
                 )
         )
         functions.put(
@@ -1546,7 +1550,8 @@ class GeminiLive(
             else -> return "No time given. Ask them when."
         }
         if (!due.isAfter(now)) return "That time is now or already past. Ask them again."
-        settings.addReminder(due.toInstant().toEpochMilli(), what)?.let { return "Timer NON impostato: $it" }
+        settings.addReminder(due.toInstant().toEpochMilli(), what,
+            args.has("in_minutes") && args.optBoolean("is_timer", what.contains("timer", ignoreCase = true)))?.let { return "Timer NON impostato: $it" }
         val clock = DateTimeFormatter.ofPattern("EEEE h:mm a", Locale.getDefault()).format(due)
         return "Set: \"$what\" at $clock. Confirm it briefly."
     }

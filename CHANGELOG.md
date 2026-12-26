@@ -1,5 +1,11 @@
 # Changelog
 
+## Orbit-ino 0.2.3
+
+- Conto alla rovescia digitale dentro l’occhio destro e anello progressivo.
+- Display mantenuto acceso per timer di durata iniziale fino a 15 minuti (soglia regolabile), con luminosità ridotta dopo 8 secondi di inattività. Ripristino alla nuova interazione o alla scadenza.
+- Correzione Lint: salvataggio sincrono con verifica del risultato effettivo.
+
 ## Orbit-ino 0.2.2
 
 - Timer e promemoria affidati ad AlarmManager con notifica sonora locale, anche in standby e senza Gemini.

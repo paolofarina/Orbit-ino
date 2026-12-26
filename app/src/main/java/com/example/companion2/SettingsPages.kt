@@ -216,6 +216,15 @@ fun OrbitPage(
 
     // Reminders and timers set by voice, with a way to cancel each
     ReminderPermissionOptions()
+    SettingTitle(
+        "Schermo acceso per timer fino a ${settings.timerDisplayMinutes.toInt()} min",
+        "0 = disattivato. Conta la durata iniziale del timer, non quella residua."
+    )
+    Slider(value = settings.timerDisplayMinutes, onValueChange = { settings.timerDisplayMinutes = it },
+        valueRange = 0f..30f, steps = 5)
+    SettingTitle("Luminosità durante il timer", "Dopo alcuni secondi senza interazioni; torna normale quando parli o tocchi.")
+    Slider(value = settings.timerDim, onValueChange = { settings.timerDim = it },
+        valueRange = 0.05f..0.30f, steps = 4)
     val pending = settings.reminderList()
     if (pending.isNotEmpty()) {
         SettingTitle("Timer e promemoria in corso", "Impostali a voce. Android ti avvisa alla scadenza, anche in standby.")

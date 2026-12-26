@@ -45,7 +45,7 @@ internal object ReminderAlarms {
     }
 
     // Persist before acknowledging a timer as set, or removing it after delivery.
-    @SuppressLint("ApplySharedPref")
+    @SuppressLint("ApplySharedPref", "UseKtx") // KTX edit returns Unit; we need the commit result.
     private fun save(context: Context, records: List<ReminderRecord>): Boolean {
         if (!prefs(context).edit().putString("reminders", encodeReminders(records)).commit()) return false
         current.value = records.sortedBy { it.at }
@@ -119,11 +119,11 @@ internal object ReminderAlarms {
     }
 
     @Synchronized
-    fun add(context: Context, at: Long, what: String): String? {
+    fun add(context: Context, at: Long, what: String, isTimer: Boolean = false): String? {
         permissionIssue(context)?.let { return it }
         val clean = what.replace("\n", " ").replace("|", "/").trim().ifBlank { "Timer" }.take(500)
         val old = records(context)
-        if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean))) {
+        if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean, isTimer))) {
             return "Non sono riuscito a salvare il timer."
         }
         if (reschedule(context)) return null
