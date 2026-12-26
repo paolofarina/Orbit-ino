@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.sp
 //
 // A page is one or more SettingsGroup { } panels. Each line in a panel is one row: a name, a few
 // words of help when the name isn't enough, and one control on the right. Rows are tall enough to
-// hit with the phone on the fridge, and about six fit on the screen: keep pages to that, so nothing
-// has to be hunted for by scrolling.
+// read and hit with the phone in the hand, and about six fit on the screen: keep pages near that,
+// so little has to be hunted for by scrolling. Names are 17 sp and help 14 sp; nothing goes below 13.
 
 // Text and lines that mean "fine" and "needs you"
 val Good = Color(0xFF7BE495)
@@ -80,8 +80,8 @@ class SettingsRows {
                 modifier = Modifier.width(210.dp).semantics { contentDescription = label }
             )
             Text(
-                shown, fontSize = 15.sp, color = Ink, maxLines = 1,
-                modifier = Modifier.padding(start = 12.dp).width(56.dp)
+                shown, fontSize = 16.sp, color = Ink, maxLines = 1,
+                modifier = Modifier.padding(start = 12.dp).width(64.dp)
             )
         }
     }
@@ -95,7 +95,7 @@ class SettingsRows {
             ChoiceRow { options.forEach { (value, name) -> Choice(name, value == selected) { onPick(value) } } }
         }
         if (wide) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RowLabel(label, help)
                 pills()
             }
@@ -116,7 +116,7 @@ class SettingsRows {
         ) {
             RowLabel(label, help, Modifier.weight(1f))
             Text(
-                value, fontSize = 16.sp, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                value, fontSize = 17.sp, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(end = 8.dp)
             )
             Chevron(Accent)
@@ -126,19 +126,19 @@ class SettingsRows {
     fun button(label: String, action: String, help: String = "", enabled: Boolean = true, onClick: () -> Unit) = row {
         Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RowLabel(label, help, Modifier.weight(1f))
-            OutlinedButton(onClick = onClick, enabled = enabled) { Text(action, fontSize = 15.sp) }
+            OutlinedButton(onClick = onClick, enabled = enabled) { Text(action, fontSize = 16.sp) }
         }
     }
 
     fun info(label: String, value: String, help: String = "", color: Color = Ink) = row {
         Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RowLabel(label, help, Modifier.weight(1f))
-            Text(value, fontSize = 15.sp, color = color)
+            Text(value, fontSize = 16.sp, color = color)
         }
     }
 }
 
-private val ROW_HEIGHT = 54.dp
+val ROW_HEIGHT = 58.dp
 
 // A panel of rows, with a hairline between them
 @Composable
@@ -151,7 +151,7 @@ fun SettingsGroup(build: SettingsRows.() -> Unit) {
             .clip(RoundedCornerShape(18.dp))
             .background(Panel)
             .border(1.dp, Hairline, RoundedCornerShape(18.dp))
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
     ) {
         rows.forEachIndexed { i, row ->
             if (i > 0) HorizontalDivider(color = Hairline)
@@ -163,8 +163,8 @@ fun SettingsGroup(build: SettingsRows.() -> Unit) {
 @Composable
 private fun RowLabel(label: String, help: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(end = 16.dp)) {
-        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, lineHeight = 20.sp)
-        if (help.isNotEmpty()) Text(help, fontSize = 13.sp, color = Muted, lineHeight = 17.sp)
+        Text(label, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Ink, lineHeight = 21.sp)
+        if (help.isNotEmpty()) Text(help, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
     }
 }
 
@@ -183,22 +183,22 @@ fun SettingsTile(title: String, about: String, modifier: Modifier = Modifier, al
     val edge = if (alert) Warn else Accent
     Column(
         modifier
-            .heightIn(min = 58.dp)
+            .heightIn(min = 72.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(edge.copy(alpha = 0.08f))
             .border(1.dp, edge.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 11.dp)
     ) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(about, fontSize = 13.sp, color = if (alert) Warn else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(about, fontSize = 14.sp, color = if (alert) Warn else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 // Plain words on a page (explanations, live status)
 @Composable
 fun SettingsNote(text: String, color: Color = Muted) {
-    if (text.isNotEmpty()) Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = color, modifier = Modifier.padding(horizontal = 4.dp))
+    if (text.isNotEmpty()) Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = color, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
 // Back from an inner page to the one it was opened from

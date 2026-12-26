@@ -26,6 +26,13 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Readability (0.2.9, not yet tested on a phone)
+- [ ] An alarm rings with the eyes on screen, and with the settings open: the STOP screen covers everything,
+      a tap on STOP or anywhere else stops it, and nothing behind it reacts to the tap
+- [ ] Two alarms at once: both names are shown
+- [ ] The STOP screen and captions are readable from a few steps away
+- [ ] Settings with Android's larger text size: nothing is cut off
+
 ## Smaller app (0.2.8, not yet tested on a phone)
 - [ ] The update button downloads and installs it over 0.2.7, and the app opens (settings and key still there)
 - [ ] "Orby", hand gestures and face tracking still work (each has its own native library)

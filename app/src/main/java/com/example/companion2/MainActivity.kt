@@ -32,9 +32,6 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -538,16 +535,7 @@ class MainActivity : ComponentActivity() {
                     gemini.stop()
                     applyScreenAwake()
                 }
-                AlertDialog(
-                    onDismissRequest = { AlarmRingingService.acknowledge(this@MainActivity) },
-                    title = { Text("00:00 · Tempo scaduto") },
-                    text = { Text(alarmLabels.joinToString("\n")) },
-                    confirmButton = {
-                        TextButton(onClick = { AlarmRingingService.acknowledge(this@MainActivity) }) {
-                            Text("STOP")
-                        }
-                    }
-                )
+                AlarmWindow(alarmLabels) { AlarmRingingService.acknowledge(this@MainActivity) }
             }
         }
     }

@@ -62,6 +62,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `SettingsPages.kt` | The settings pages, in Italian: seven sections; rarely used ones under Avanzate |
 | `SettingsRows.kt` | The rows every settings page is built from (`SettingsGroup`: switch, slider, choices, link, button) |
 | `SettingsAccessories.kt` | Settings pages for the neck, the computer and other Orbits |
+| `AlarmWindow.kt` | The full-screen STOP shown while an alarm rings |
 | `Welcome.kt`, `VoiceSamples.kt`, `BootStart.kt` | First-run setup, voice previews, start on boot |
 
 ## How it works
