@@ -308,6 +308,7 @@ private fun ReminderPermissionOptions() {
     val context = LocalContext.current
     var exact by remember { mutableStateOf(ReminderAlarms.exactAllowed(context)) }
     var audible by remember { mutableStateOf(ReminderAlarms.notificationsAllowed(context)) }
+    var alarmTestStatus by remember { mutableStateOf("") }
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         audible = ReminderAlarms.notificationsAllowed(context)
         ReminderAlarms.reschedule(context)
@@ -338,7 +339,12 @@ private fun ReminderPermissionOptions() {
             context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
         }) { Text("Suono e notifiche Android") }
-        Text("Controlla il volume delle sveglie. Il timer non accende il microfono, non apre Gemini e non richiede Internet alla scadenza.",
+        OutlinedButton(enabled = exact && audible, onClick = {
+            alarmTestStatus = ReminderAlarms.add(context, System.currentTimeMillis() + 5_000L, "Prova allarme", true)
+                ?: "Prova impostata: attendi 5 secondi."
+        }) { Text("Prova allarme (5 secondi)") }
+        if (alarmTestStatus.isNotEmpty()) Text(alarmTestStatus, color = Muted, fontSize = 14.sp)
+        Text("Controlla il volume delle sveglie. L'allarme suona fino a STOP (massimo 2 minuti), senza microfono, Gemini o Internet.",
             color = Muted, fontSize = 14.sp)
     }
 }

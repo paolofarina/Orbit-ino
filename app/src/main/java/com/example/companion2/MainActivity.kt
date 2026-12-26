@@ -32,6 +32,9 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -364,7 +367,8 @@ class MainActivity : ComponentActivity() {
         if (missing.isNotEmpty()) askForPermissions.launch(missing.toTypedArray())
 
         // Your voice goes to Gemini whenever a conversation is open
-        mic.onSound = { sound, level ->
+        mic.onSound = alarmAware@{ sound, level ->
+            if (AlarmRingingService.labels.isNotEmpty()) return@alarmAware
             gemini.sendSound(sound, level)
             // Just woken by its name: say "Yes?" only if you pause
             if (replyWantedAt != 0L) checkReply(level)
@@ -536,6 +540,23 @@ class MainActivity : ComponentActivity() {
                         onSwipe = { direction -> swiped(direction) }
                     )
                 }
+            }
+            val alarmLabels = AlarmRingingService.labels
+            if (alarmLabels.isNotEmpty()) {
+                LaunchedEffect(Unit) {
+                    gemini.stop()
+                    applyScreenAwake()
+                }
+                AlertDialog(
+                    onDismissRequest = { AlarmRingingService.acknowledge(this@MainActivity) },
+                    title = { Text("00:00 · Tempo scaduto") },
+                    text = { Text(alarmLabels.joinToString("\n")) },
+                    confirmButton = {
+                        TextButton(onClick = { AlarmRingingService.acknowledge(this@MainActivity) }) {
+                            Text("STOP")
+                        }
+                    }
+                )
             }
         }
     }
@@ -790,7 +811,7 @@ class MainActivity : ComponentActivity() {
     private fun maybeStartWakeConversation() {
         if (!activityResumed || !hasWindowFocus() || !screenInteractive()) return
         if (!wakeConversation.consume(SystemClock.elapsedRealtime())) return
-        if (ReminderAlarms.justAlerted() || !canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
+        if (AlarmRingingService.labels.isNotEmpty() || ReminderAlarms.justAlerted() || !canArmWakeConversation() || gemini.active || !gemini.hasKey() || !online ||
             !allowed(Manifest.permission.RECORD_AUDIO) || heat.level >= 2 ||
             (settings.isNight() && settings.nightSleep)) return
         if (asleep) wakeUp()
@@ -862,12 +883,13 @@ class MainActivity : ComponentActivity() {
         val talking = ::gemini.isInitialized && gemini.active
         val shortTimer = activityResumed && !asleep && !privacy && !showSettings && !showWelcome &&
             (!::heat.isInitialized || heat.level < 2) && settings.keepTimerVisible(System.currentTimeMillis())
-        val wanted = settings.keepScreenOn || talking || shortTimer
+        val alarm = activityResumed && AlarmRingingService.ringing
+        val wanted = settings.keepScreenOn || talking || shortTimer || alarm
         if (wanted && !awake) window.addFlags(flag)
         if (!wanted && awake) window.clearFlags(flag)
         val now = SystemClock.elapsedRealtime()
         if (talking) lastTimerInteraction = now
-        val dim = shortTimer && !talking && now - lastTimerInteraction >= 8_000L
+        val dim = shortTimer && !alarm && !talking && now - lastTimerInteraction >= 8_000L
         if (dim) {
             val attributes = window.attributes
             if (!timerBrightnessApplied) {

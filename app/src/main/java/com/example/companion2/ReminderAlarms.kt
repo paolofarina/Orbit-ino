@@ -20,7 +20,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 // The only source of truth for pending reminders, shared between the activity and the receiver.
-// There is no polling, Gemini session, microphone, activity launch or permanent wake lock at expiry.
+// Expiry delegates audio to a short-lived foreground service, without Gemini or microphone access.
 internal object ReminderAlarms {
     private const val CHANNEL = "orbitino_timer_alarm_v1"
     private const val REQUEST = 27101
@@ -74,7 +74,7 @@ internal object ReminderAlarms {
         val manager = notifications(context)
         val c = manager.getNotificationChannel(CHANNEL)
         return manager.areNotificationsEnabled() && c != null &&
-            c.importance >= NotificationManager.IMPORTANCE_DEFAULT && c.sound != null
+            c.importance >= NotificationManager.IMPORTANCE_DEFAULT
     }
 
     fun permissionIssue(context: Context): String? = when {
@@ -108,6 +108,7 @@ internal object ReminderAlarms {
         return try {
             val at = maxOf(next.at, System.currentTimeMillis() + 1)
             alarms(context).setAlarmClock(AlarmManager.AlarmClockInfo(at, showIntent(context)), operation)
+            Log.i("OrbitAlarm", "Scheduled exact alarm at $at")
             true
         } catch (e: SecurityException) {
             Log.w("Orbit", "Exact alarm refused", e)
@@ -153,8 +154,7 @@ internal object ReminderAlarms {
             reschedule(context)
             return
         }
-        // Keep pending alarms if user has disabled their notifications; retry on resume/grant.
-        if (!notificationsAllowed(context)) return
+        Log.i("OrbitAlarm", "Exact alarm delivered: ${due.size} due")
         val labels = due.map { if (it.what == FOCUS_LABEL) "Sessione di concentrazione terminata" else it.what }
         val text = labels.joinToString("\n")
         val title = if (labels.size == 1) "Orbit-ino: tempo scaduto" else "Orbit-ino: ${labels.size} scadenze"
@@ -170,7 +170,18 @@ internal object ReminderAlarms {
             .build()
         try {
             lastAlert = SystemClock.elapsedRealtime()
-            notifications(context).notify(System.currentTimeMillis().hashCode(), notification)
+            // Post a fallback notification first; the playback service cancels it when it starts.
+            try {
+                if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
+            } catch (e: Exception) {
+                Log.w("OrbitAlarm", "Fallback notification unavailable", e)
+            }
+            try {
+                AlarmRingingService.begin(context, labels)
+            } catch (e: Exception) {
+                Log.e("OrbitAlarm", "Could not start alarm playback service", e)
+                AlarmRingingService.showFallback(labels)
+            }
             if (save(context, old - due.toSet())) reschedule(context)
             else Log.e("Orbit", "Could not persist alarm delivery")
         } catch (e: SecurityException) {

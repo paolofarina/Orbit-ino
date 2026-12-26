@@ -1,5 +1,10 @@
 # Changelog
 
+## Orbit-ino 0.2.5
+
+- Suoneria locale ripetuta (massimo 2 minuti per scadenza), avviso visibile e STOP anche dalla notifica, indipendenti da Gemini.
+- Prova allarme da 5 secondi nelle impostazioni e log diagnostici che distinguono programmazione, ricezione e riproduzione.
+
 ## Orbit-ino 0.2.4
 
 - Timer vocali anche di pochi secondi: nuovo parametro in_seconds, controllo durata esplicito, conferma breve e compatibilità con i minuti frazionari.
