@@ -428,7 +428,11 @@ class Settings(context: Context) {
     fun reminderList(): List<Pair<Long, String>> = reminderRecords().map { it.at to it.what }
 
     // Null means the alarm was persisted and scheduled. Otherwise explain the failure to the user.
-    fun addReminder(at: Long, what: String, isTimer: Boolean = false): String? = ReminderAlarms.add(alarmContext, at, what, isTimer)
+    fun addReminder(at: Long, what: String, isTimer: Boolean = false, isEvent: Boolean = false): String? =
+        ReminderAlarms.add(alarmContext, at, what, isTimer, isEvent)
+
+    // Something that could keep a set alarm from being noticed, in words (null = all fine)
+    fun alarmWarning(): String? = ReminderAlarms.warning(alarmContext)
 
     internal fun activeCountdown(now: Long) = nextCountdown(reminderRecords(), now)
     internal fun keepTimerVisible(now: Long) = shortTimerActive(reminderRecords(), now, timerDisplayMinutes.toInt())

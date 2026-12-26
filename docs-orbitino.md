@@ -20,15 +20,15 @@ Fork di Orbit di Mike Warren, con licenza MIT originale.
 - Il test reale sul OnePlus resta necessario; se il sistema termina il processo durante lo standby, il risveglio automatico potrebbe non essere disponibile. I timer usano ora gli allarmi di Android; verificare la consegna reale sul OnePlus.
 
 ## Timer e promemoria in standby
-- In Orbit-ino → Timer e promemoria, autorizzare Sveglie e promemoria esatti e le notifiche sonore; controllare il volume sveglie e Non disturbare.
-- Dopo il comando vocale, Android programma la prossima scadenza con AlarmManager.setAlarmClock; conserva tutte le scadenze in locale e le riprogramma dopo riavvio (dopo lo sblocco) o aggiornamento. A scadenza emette una notifica sonora senza aprire Gemini o il microfono; scadenze simultanee sono raggruppate. La notifica non è una sveglia a suono continuo, e silenziamento, force-stop e telefono spento possono impedire l'avviso.
+- Su Android 13 e successivi le sveglie esatte sono autorizzate all'installazione; su Android 12 autorizzarle in Orbit-ino → Timer e promemoria. Consentire anche le notifiche (per lo STOP fuori dall'app) e controllare Non disturbare.
+- Dopo il comando vocale, Android programma la prossima scadenza con AlarmManager.setAlarmClock; conserva tutte le scadenze in locale e le riprogramma dopo riavvio (dopo lo sblocco) o aggiornamento. A scadenza suona fino a STOP (massimo 2 minuti) senza aprire Gemini o il microfono; scadenze simultanee sono raggruppate, gli eventi del calendario fanno solo un breve suono. Silenzio totale, force-stop e telefono spento possono impedire l'avviso.
 - Prove: timer da 2 minuti, schermo spento, Wi-Fi disattivato dopo conferma, due timer distinti, cancellazione e riavvio con un timer in corso.
 
 ## Compilazione e distribuzione
 
 Attivare GitHub Actions sul fork e usare **Build and publish Orbit-ino**. La pipeline esegue test, build debug e lint. La preview è un artefatto temporaneo; non usare la sua firma per la distribuzione stabile.
 
-Per produrre una build firmata occorre un secret Actions ORBIT_INO_SIGNING: JSON con i campi keystore (PKCS12 in Base64), password e alias (password uguale per store e chiave). Generare e conservare la chiave privatamente, non salvare mai il JSON nel repository. La firma deve rimanere identica per tutte le versioni. Il workflow confronta il certificato con l'ultimo APK pubblicato prima di pubblicare un aggiornamento. Gli aggiornamenti da main generano un artefatto firmato di collaudo; la pubblicazione in Releases avviene soltanto con Run workflow e publish_release attivo, dopo il collaudo sul telefono. Incrementare versionName e versionCode in app/build.gradle.kts a ogni release nuova.
+Per produrre una build firmata occorre un secret Actions ORBIT_INO_SIGNING: JSON con i campi keystore (PKCS12 in Base64), password e alias (password uguale per store e chiave). Generare e conservare la chiave privatamente, non salvare mai il JSON nel repository. La firma deve rimanere identica per tutte le versioni. Il workflow confronta il certificato con l'ultimo APK pubblicato prima di pubblicare un aggiornamento. Gli aggiornamenti da main generano un artefatto firmato di collaudo; per una build firmata di prova da un altro ramo, usare Run workflow su quel ramo senza publish_release (da lì non può pubblicare). La pubblicazione in Releases avviene soltanto con Run workflow e publish_release attivo, dopo il collaudo sul telefono. Incrementare versionName e versionCode in app/build.gradle.kts a ogni release nuova.
 
 ## Collaudo sul telefono
 

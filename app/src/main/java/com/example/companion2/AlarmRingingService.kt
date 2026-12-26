@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
@@ -29,12 +30,29 @@ class AlarmRingingService : Service() {
     private var ringtone: Ringtone? = null
     private var tone: ToneGenerator? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var volumeBefore = -1   // alarm volume to put back afterwards (-1 = not changed)
+    private var volumeRaised = -1
     private val timeout = Runnable { finish(acknowledged = false) }
     private val beep = object : Runnable {
         override fun run() {
             if (!ringing) return
             tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 650)
             handler.postDelayed(this, 2200L)
+        }
+    }
+
+    // A ringtone can start and then stop by itself (a missing or unreadable file): beep instead
+    private val checkRingtone = object : Runnable {
+        override fun run() {
+            if (!ringing || tone != null) return
+            if (ringtone?.isPlaying == true) {
+                handler.postDelayed(this, 1500L)
+                return
+            }
+            ReminderAlarms.trace(this@AlarmRingingService, "La suoneria si è fermata: uso il bip")
+            ringtone?.stop()
+            ringtone = null
+            startBeeps()
         }
     }
 
@@ -55,6 +73,10 @@ class AlarmRingingService : Service() {
             description = "Avviso e pulsante STOP per la suoneria del timer"
             setSound(null, null)
         })
+        // Without a banner, for when the app is on screen with its own STOP window
+        manager.createNotificationChannel(NotificationChannel(QUIET_CHANNEL, "Allarme con l'app aperta", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Voce nella tendina, senza riquadro sopra gli occhi"
+        })
         state.value = (state.value + incoming).takeLast(20)
         val notification = buildNotification(this, ringingNow = true)
         try {
@@ -65,6 +87,7 @@ class AlarmRingingService : Service() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Foreground alarm rejected", e)
+            ReminderAlarms.trace(this, "Suoneria rifiutata da Android: ${e.javaClass.simpleName}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -72,15 +95,49 @@ class AlarmRingingService : Service() {
         handler.removeCallbacks(timeout)
         if (!ringing) {
             playing.value = true
+            silence = ::stopSound
             startSound()
         }
         acquireForAlarm()
         handler.postDelayed(timeout, RING_LIMIT_MS)
-        Log.i(TAG, "Alarm service started; stream volume=${getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)}")
+        val audio = getSystemService(AudioManager::class.java)
+        val sound = if (ringtone != null) "suoneria" else if (tone != null) "bip" else "nessun suono"
+        ReminderAlarms.trace(this, "Suona: $sound, volume ${audio.getStreamVolume(AudioManager.STREAM_ALARM)}" +
+            " su ${audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)}")
         return START_NOT_STICKY
     }
 
+    // An alarm volume at or near zero is the simplest way for an alarm not to be heard
+    private fun raiseVolume() {
+        try {
+            val audio = getSystemService(AudioManager::class.java)
+            val now = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+            val wanted = audibleAlarmVolume(now, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+            if (wanted == now) return
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, wanted, 0)
+            volumeBefore = now
+            volumeRaised = wanted
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Alarm volume could not be raised", e)  // Do Not Disturb can refuse it
+        }
+    }
+
+    // Put it back, unless someone changed it while it was ringing
+    private fun restoreVolume() {
+        if (volumeBefore < 0) return
+        try {
+            val audio = getSystemService(AudioManager::class.java)
+            if (audio.getStreamVolume(AudioManager.STREAM_ALARM) == volumeRaised) {
+                audio.setStreamVolume(AudioManager.STREAM_ALARM, volumeBefore, 0)
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Alarm volume could not be restored", e)
+        }
+        volumeBefore = -1
+    }
+
     private fun startSound() {
+        raiseVolume()
         try {
             val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
             if (uri != null) {
@@ -92,7 +149,10 @@ class AlarmRingingService : Service() {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
                     sound.isLooping = true
                     sound.play()
-                    if (sound.isPlaying) return
+                    if (sound.isPlaying) {
+                        handler.postDelayed(checkRingtone, 1500L)
+                        return
+                    }
                     sound.stop()
                     ringtone = null
                 }
@@ -100,6 +160,10 @@ class AlarmRingingService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Default alarm tone could not play", e)
         }
+        startBeeps()
+    }
+
+    private fun startBeeps() {
         try {
             tone = ToneGenerator(AudioManager.STREAM_ALARM, 80)
             handler.post(beep)
@@ -123,10 +187,12 @@ class AlarmRingingService : Service() {
     private fun stopSound() {
         handler.removeCallbacksAndMessages(null)
         playing.value = false
+        silence = null
         ringtone?.stop()
         ringtone = null
         tone?.release()
         tone = null
+        restoreVolume()
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
     }
@@ -140,7 +206,8 @@ class AlarmRingingService : Service() {
             state.value = emptyList()
             manager.cancel(NOTIFICATION_ID)
         } else {
-            // Sound expires automatically; keep the visual alert until acknowledged.
+            // Sound expires automatically; keep the visual alert (see expireMissed).
+            silentSince = SystemClock.elapsedRealtime()
             try { manager.notify(NOTIFICATION_ID, buildNotification(this, ringingNow = false)) }
             catch (e: SecurityException) { Log.w(TAG, "Notification permission revoked", e) }
         }
@@ -155,6 +222,7 @@ class AlarmRingingService : Service() {
     companion object {
         private const val TAG = "OrbitAlarm"
         private const val CHANNEL = "orbitino_ringing_v1"
+        private const val QUIET_CHANNEL = "orbitino_ringing_quiet_v1"
         private const val NOTIFICATION_ID = 27102
         internal const val FALLBACK_ID = 27103
         private const val EXTRA_LABELS = "labels"
@@ -165,7 +233,22 @@ class AlarmRingingService : Service() {
         val labels: List<String> get() = state.value
         val ringing: Boolean get() = playing.value
 
+        // How long the on-screen notice stays once nothing is ringing (OLED burn-in, and it covers
+        // the eyes). The notification stays until it's dismissed.
+        private const val MISSED_NOTICE_MS = 10 * 60_000L
+        @Volatile private var silentSince = 0L
+        // Stops the sound while the service is still in the foreground: Android 17 ignores volume
+        // changes from the background, so the alarm volume has to be put back before it ends
+        private var silence: (() -> Unit)? = null
+
+        // Called every second by the app: the notice goes once a conversation starts, or after a while
+        fun expireMissed(talking: Boolean) {
+            if (ringing || labels.isEmpty()) return
+            if (talking || SystemClock.elapsedRealtime() - silentSince > MISSED_NOTICE_MS) state.value = emptyList()
+        }
+
         fun showFallback(labels: List<String>) {
+            silentSince = SystemClock.elapsedRealtime()
             state.value = (state.value + labels).takeLast(20)
         }
 
@@ -176,6 +259,7 @@ class AlarmRingingService : Service() {
 
         fun acknowledge(context: Context) {
             state.value = emptyList()
+            silence?.invoke()
             context.stopService(Intent(context, AlarmRingingService::class.java))
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.cancel(NOTIFICATION_ID)
@@ -188,7 +272,7 @@ class AlarmRingingService : Service() {
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
             val stop = PendingIntent.getBroadcast(context, NOTIFICATION_ID,
                 Intent(context, AlarmStopReceiver::class.java), flags)
-            return NotificationCompat.Builder(context, CHANNEL)
+            return NotificationCompat.Builder(context, if (ReminderAlarms.appOnScreen) QUIET_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_timer_notification)
                 .setContentTitle("Orbit-ino · Tempo scaduto")
                 .setContentText(labels.joinToString(" · "))

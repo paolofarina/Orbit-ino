@@ -18,16 +18,24 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 
 // The only source of truth for pending reminders, shared between the activity and the receiver.
 // Expiry delegates audio to a short-lived foreground service, without Gemini or microphone access.
 internal object ReminderAlarms {
     private const val CHANNEL = "orbitino_timer_alarm_v1"
+    private const val EVENT_CHANNEL = "orbitino_calendar_v1"
+    private const val EVENT_ID = 27104
+    private const val LATE_MS = 3_000L
     private const val REQUEST = 27101
     const val FIRE = "io.github.paolofarina.orbitino.REMINDER_DUE"
     private val current = mutableStateOf<List<ReminderRecord>>(emptyList())
     private var loaded = false
     @Volatile private var lastAlert = -100_000L
+
+    // Whether the eyes are on screen (set by MainActivity). The app then shows its own STOP window,
+    // so Android's banner, which looks like the phone's own clock, would only cover it.
+    @Volatile var appOnScreen = false
 
     private fun prefs(context: Context) =
         context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
@@ -51,6 +59,19 @@ internal object ReminderAlarms {
         current.value = records.sortedBy { it.at }
         return true
     }
+
+    // What happened to the latest alarms (set, delivered, played), kept on the phone and shown in
+    // settings: when one doesn't ring, this says which step failed.
+    @Synchronized
+    fun trace(context: Context, step: String) {
+        Log.i("OrbitAlarm", step)
+        val time = java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val lines = traceLines(context) + "$time  $step"
+        prefs(context).edit { putString("alarmTrace", lines.takeLast(12).joinToString("\n")) }
+    }
+
+    fun traceLines(context: Context): List<String> =
+        (prefs(context).getString("alarmTrace", "") ?: "").lines().filter { it.isNotBlank() }
 
     fun exactAllowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || alarms(context).canScheduleExactAlarms()
@@ -77,9 +98,17 @@ internal object ReminderAlarms {
             c.importance >= NotificationManager.IMPORTANCE_DEFAULT
     }
 
-    fun permissionIssue(context: Context): String? = when {
-        !exactAllowed(context) -> "Autorizza Sveglie e promemoria nelle impostazioni di Orbit-ino prima di impostare il timer."
-        !notificationsAllowed(context) -> "Abilita le notifiche sonore di Timer e promemoria nelle impostazioni di Orbit-ino."
+    // Only what truly stops an alarm from ringing. The ringing service plays without notification
+    // permission, so missing notifications are a warning (below), not a reason to refuse.
+    fun permissionIssue(context: Context): String? =
+        if (exactAllowed(context)) null
+        else "Autorizza Sveglie e promemoria nelle impostazioni di Orbit-ino prima di impostare il timer."
+
+    fun warning(context: Context): String? = when {
+        notifications(context).currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE ->
+            "Il telefono è in silenzio totale (Non disturbare): l'allarme non si sentirà finché resta attivo."
+        !notificationsAllowed(context) ->
+            "Le notifiche di Orbit-ino sono disattivate: l'allarme suona, ma STOP si trova soltanto dentro l'app."
         else -> null
     }
 
@@ -104,7 +133,7 @@ internal object ReminderAlarms {
             alarms(context).cancel(operation)
             return true
         }
-        if (!exactAllowed(context) || !notificationsAllowed(context)) return false
+        if (!exactAllowed(context)) return false
         return try {
             val at = maxOf(next.at, System.currentTimeMillis() + 1)
             alarms(context).setAlarmClock(AlarmManager.AlarmClockInfo(at, showIntent(context)), operation)
@@ -120,14 +149,19 @@ internal object ReminderAlarms {
     }
 
     @Synchronized
-    fun add(context: Context, at: Long, what: String, isTimer: Boolean = false): String? {
+    fun add(context: Context, at: Long, what: String, isTimer: Boolean = false, isEvent: Boolean = false): String? {
         permissionIssue(context)?.let { return it }
         val clean = what.replace("\n", " ").replace("|", "/").trim().ifBlank { "Timer" }.take(500)
         val old = records(context)
-        if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean, isTimer))) {
+        // Already set (e.g. the same calendar event, after the app was reopened): once is enough
+        if (old.any { it.at == at && it.what == clean }) return null
+        if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean, isTimer, isEvent))) {
             return "Non sono riuscito a salvare il timer."
         }
-        if (reschedule(context)) return null
+        if (reschedule(context)) {
+            trace(context, "Impostato, tra ${(at - System.currentTimeMillis()) / 1000} secondi")
+            return null
+        }
         save(context, old)
         reschedule(context)
         return "Non sono riuscito a programmare l'allarme di sistema. Verifica le autorizzazioni."
@@ -145,6 +179,45 @@ internal object ReminderAlarms {
     // a request to open the microphone and a conversation.
     fun justAlerted(): Boolean = SystemClock.elapsedRealtime() - lastAlert in 0L..12000L
 
+    // Safety net while the app is on screen: if Android dropped or held back the alarm (permission
+    // withdrawn, battery manager), ring anyway. Normally the alarm has already been delivered.
+    fun deliverIfLate(context: Context) {
+        val now = System.currentTimeMillis()
+        if (records(context).none { it.at <= now - LATE_MS }) return
+        trace(context, "Android non ha avvisato in tempo: ci pensa l'app")
+        deliver(context)
+    }
+
+    // A calendar event is starting: one notification with its short sound, no ringing
+    @SuppressLint("MissingPermission") // notificationsAllowed includes the runtime permission.
+    private fun announceEvents(context: Context, events: List<ReminderRecord>) {
+        val manager = notifications(context)
+        manager.createNotificationChannel(
+            NotificationChannel(EVENT_CHANNEL, "Eventi del calendario", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Un breve suono all'inizio di ogni evento"
+            }
+        )
+        if (!notificationsAllowed(context)) {
+            AlarmRingingService.showFallback(events.map { it.what })
+            return
+        }
+        events.forEach {
+            try {
+                manager.notify(it.what, EVENT_ID, NotificationCompat.Builder(context, EVENT_CHANNEL)
+                    .setSmallIcon(R.drawable.ic_timer_notification)
+                    .setContentTitle("Orbit-ino · Calendario")
+                    .setContentText(it.what)
+                    .setCategory(NotificationCompat.CATEGORY_EVENT)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setAutoCancel(true)
+                    .setContentIntent(showIntent(context))
+                    .build())
+            } catch (e: SecurityException) {
+                Log.w("OrbitAlarm", "Calendar notification refused", e)
+            }
+        }
+    }
+
     @SuppressLint("MissingPermission") // notificationsAllowed includes the runtime permission.
     @Synchronized
     fun deliver(context: Context) {
@@ -154,8 +227,18 @@ internal object ReminderAlarms {
             reschedule(context)
             return
         }
-        Log.i("OrbitAlarm", "Exact alarm delivered: ${due.size} due")
-        val labels = due.map { if (it.what == FOCUS_LABEL) "Sessione di concentrazione terminata" else it.what }
+        trace(context, "Scaduto (${due.size})")
+        val (events, ringing) = due.partition { it.isEvent }
+        if (events.isNotEmpty()) {
+            lastAlert = SystemClock.elapsedRealtime()
+            announceEvents(context, events)
+        }
+        if (ringing.isEmpty()) {
+            if (save(context, old - due.toSet())) reschedule(context)
+            else Log.e("Orbit", "Could not persist event delivery")
+            return
+        }
+        val labels = ringing.map { if (it.what == FOCUS_LABEL) "Sessione di concentrazione terminata" else it.what }
         val text = labels.joinToString("\n")
         val title = if (labels.size == 1) "Orbit-ino: tempo scaduto" else "Orbit-ino: ${labels.size} scadenze"
         val notification = NotificationCompat.Builder(context, CHANNEL)
@@ -171,15 +254,21 @@ internal object ReminderAlarms {
         try {
             lastAlert = SystemClock.elapsedRealtime()
             // Post a fallback notification first; the playback service cancels it when it starts.
-            try {
-                if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
-            } catch (e: Exception) {
-                Log.w("OrbitAlarm", "Fallback notification unavailable", e)
+            fun postFallback() {
+                try {
+                    if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
+                } catch (e: Exception) {
+                    Log.w("OrbitAlarm", "Fallback notification unavailable", e)
+                }
             }
+            val onScreen = appOnScreen
+            if (!onScreen) postFallback()
             try {
                 AlarmRingingService.begin(context, labels)
             } catch (e: Exception) {
                 Log.e("OrbitAlarm", "Could not start alarm playback service", e)
+                trace(context, "Suoneria bloccata da Android: ${e.javaClass.simpleName}")
+                if (onScreen) postFallback()
                 AlarmRingingService.showFallback(labels)
             }
             if (save(context, old - due.toSet())) reschedule(context)
@@ -194,7 +283,10 @@ internal object ReminderAlarms {
 class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ReminderAlarms.FIRE -> ReminderAlarms.deliver(context)
+            ReminderAlarms.FIRE -> {
+                ReminderAlarms.trace(context, "Avviso ricevuto da Android")
+                ReminderAlarms.deliver(context)
+            }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" ->
                 ReminderAlarms.reschedule(context)

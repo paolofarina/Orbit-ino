@@ -26,6 +26,19 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Alarms (0.2.6, not yet tested on a phone)
+- [ ] Fresh install on Android 14 or later: a 1-minute timer rings without granting any alarm permission
+- [ ] The same with the screen off, and with the app closed (not force-stopped)
+- [ ] App on screen: only Orbit-ino's own STOP window appears, no Android banner over the eyes; screen off or
+      another app open: Android's banner with STOP appears
+- [ ] Alarm volume at the minimum: it is raised while ringing and goes back afterwards
+- [ ] Notifications off for Orbit-ino: a timer still rings, and STOP works in the app
+- [ ] Let one ring for the full 2 minutes: afterwards Orbit-ino listens again, and the notice goes by itself
+      after 10 minutes or as soon as you talk to it
+- [ ] Music playing: it gets quieter while the alarm rings, then comes back
+- [ ] Say "svegliami alle 7" and "lunedì alle 9 ricordami…": the right day and time appear in settings
+- [ ] Calendar on: an event starting plays one short sound, not a ringing alarm
+
 ## Its own life
 - [ ] Orbit page → Its own life → Do homework now: a hobby and a journal entry appear
 - [ ] Say "what have you been up to?": it mentions its hobby
