@@ -254,10 +254,12 @@ internal object ReminderAlarms {
         try {
             lastAlert = SystemClock.elapsedRealtime()
             // Post a fallback notification first; the playback service cancels it when it starts.
-            fun postFallback() = try {
-                if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
-            } catch (e: Exception) {
-                Log.w("OrbitAlarm", "Fallback notification unavailable", e)
+            fun postFallback() {
+                try {
+                    if (notificationsAllowed(context)) notifications(context).notify(AlarmRingingService.FALLBACK_ID, notification)
+                } catch (e: Exception) {
+                    Log.w("OrbitAlarm", "Fallback notification unavailable", e)
+                }
             }
             val onScreen = appOnScreen
             if (!onScreen) postFallback()
