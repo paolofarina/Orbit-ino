@@ -845,6 +845,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
+        ReminderAlarms.appOnScreen = true
         lastTimerInteraction = SystemClock.elapsedRealtime()
         ReminderAlarms.reschedule(this)
         applyScreenAwake()
@@ -856,6 +857,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         activityResumed = false
+        ReminderAlarms.appOnScreen = false
         applyScreenAwake()
         super.onPause()
     }

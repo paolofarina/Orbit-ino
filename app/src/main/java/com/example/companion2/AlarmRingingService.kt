@@ -73,6 +73,10 @@ class AlarmRingingService : Service() {
             description = "Avviso e pulsante STOP per la suoneria del timer"
             setSound(null, null)
         })
+        // Without a banner, for when the app is on screen with its own STOP window
+        manager.createNotificationChannel(NotificationChannel(QUIET_CHANNEL, "Allarme con l'app aperta", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Voce nella tendina, senza riquadro sopra gli occhi"
+        })
         state.value = (state.value + incoming).takeLast(20)
         val notification = buildNotification(this, ringingNow = true)
         try {
@@ -218,6 +222,7 @@ class AlarmRingingService : Service() {
     companion object {
         private const val TAG = "OrbitAlarm"
         private const val CHANNEL = "orbitino_ringing_v1"
+        private const val QUIET_CHANNEL = "orbitino_ringing_quiet_v1"
         private const val NOTIFICATION_ID = 27102
         internal const val FALLBACK_ID = 27103
         private const val EXTRA_LABELS = "labels"
@@ -267,7 +272,7 @@ class AlarmRingingService : Service() {
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
             val stop = PendingIntent.getBroadcast(context, NOTIFICATION_ID,
                 Intent(context, AlarmStopReceiver::class.java), flags)
-            return NotificationCompat.Builder(context, CHANNEL)
+            return NotificationCompat.Builder(context, if (ReminderAlarms.appOnScreen) QUIET_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_timer_notification)
                 .setContentTitle("Orbit-ino · Tempo scaduto")
                 .setContentText(labels.joinToString(" · "))
