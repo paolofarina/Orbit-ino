@@ -59,7 +59,7 @@ class Neck(
     private val gemini: GeminiLive,
     val link: NeckLink
 ) {
-    // Which way a voice comes from (a test for now: Settings → Neck)
+    // Which way a voice comes from (a test for now, with no button in the settings)
     val voice = VoiceDirection()
     // Where the head points, in degrees from straight ahead.
     // + turn = the way the eyes move when they look right on screen; + tilt = down.
@@ -73,7 +73,7 @@ class Neck(
     @Volatile var musicBob = 0f        // 0..1 pulse on each beat when music is playing (set by Face)
     @Volatile var musicSway = 0f       // -1..1 over each pair of beats, to sway side to side (set by Face)
     @Volatile var manualAim: Pair<Float, Float>? = null  // Neck tab: aiming at the screen by hand
-    // What the head is doing right now, in words (shown in Settings → Device → Status)
+    // What the head is doing right now, in words (shown in Settings)
     @Volatile var doing = ""
         private set
     fun seesYou() = tracker.seesFace()

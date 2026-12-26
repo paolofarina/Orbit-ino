@@ -165,7 +165,7 @@ curl -X POST http://127.0.0.1:47800/agent/notify -H "X-Orbit-Agent: 1" \
   you were away: Codex is done. Cursor needs you.").
 - **In a conversation, or asleep?** It waits until it's done or awake.
 - **Focus session?** Finished and FYI news is shown quietly; "needs you" and problems still speak.
-- **Saying it out loud** can be switched off on Orbit (Settings → Device → Looking at your computer screen), leaving just the look and
+- **Saying it out loud** can be switched off on Orbit (Settings → Avanzate → Accessori → Computer), leaving just the look and
   the sound.
 
 ## While it runs

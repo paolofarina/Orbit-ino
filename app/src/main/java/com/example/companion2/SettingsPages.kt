@@ -75,7 +75,7 @@ fun PageContent(page: Page, parts: SettingsParts, open: (Page) -> Unit) {
     when (page) {
         Page.BRIEF -> BriefPage(parts, open)
         Page.VOICE -> VoicePage(settings, open)
-        Page.ALARMS -> AlarmsPage(settings)
+        Page.ALARMS -> AlarmsPage(settings, open)
         Page.POWER -> PowerPage(settings, open)
         Page.HOME -> HomePage(parts, open)
         Page.PRIVACY -> PrivacyPage(parts, open)
@@ -84,6 +84,7 @@ fun PageContent(page: Page, parts: SettingsParts, open: (Page) -> Unit) {
         Page.NAME -> NamePage(settings)
         Page.VOICES -> VoicePicker(settings, parts.gemini)
         Page.CHARACTER -> CharacterPage(settings)
+        Page.ALARM_LOG -> AlarmLogPage()
         Page.NIGHT_HOURS -> NightHoursPage(settings)
         Page.TOWN -> TownPage(settings, parts.weather)
         Page.MUSIC_APPS -> MusicAppsPage(settings, parts.player)
@@ -264,7 +265,7 @@ private fun CharacterPage(settings: Settings) {
 // ---- Sveglie e timer ----
 
 @Composable
-private fun AlarmsPage(settings: Settings) {
+private fun AlarmsPage(settings: Settings, open: (Page) -> Unit) {
     val context = LocalContext.current
     var exact by remember { mutableStateOf(ReminderAlarms.exactAllowed(context)) }
     var audible by remember { mutableStateOf(ReminderAlarms.notificationsAllowed(context)) }
@@ -322,12 +323,30 @@ private fun AlarmsPage(settings: Settings) {
                 ?: "Prova impostata: attendi 5 secondi"
         }
         link("Suono e notifiche", "Apri Android") { androidSounds() }
+        link("Ultimi allarmi", "Passo per passo") { open(Page.ALARM_LOG) }
         switch(
             "Schermo acceso durante i timer brevi", settings.timerKeepsScreen,
             "Fino a ${(if (settings.timerKeepsScreen) settings.timerDisplayMinutes else TIMER_SCREEN_MINUTES).toInt()} minuti, con luminosità ridotta"
         ) { settings.timerKeepsScreen = it }
     }
-    SettingsNote("La sveglia suona fino a STOP, al massimo 2 minuti, anche senza Internet.")
+    SettingsNote(
+        "La sveglia suona fino a STOP, al massimo 2 minuti, anche senza Internet. " +
+            "Se il volume delle sveglie è molto basso viene alzato mentre suona."
+    )
+}
+
+// What happened to the latest alarms, step by step: the first thing to look at when one didn't ring
+@Composable
+private fun AlarmLogPage() {
+    val context = LocalContext.current
+    var steps by remember { mutableStateOf(ReminderAlarms.traceLines(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            steps = ReminderAlarms.traceLines(context)
+            delay(1000)
+        }
+    }
+    SettingsNote(steps.joinToString("\n").ifEmpty { "Ancora nessun allarme registrato." })
 }
 
 // ---- Schermo e batteria ----
@@ -738,6 +757,9 @@ private fun BehaviorPage(settings: Settings, gestures: Gestures, open: (Page) ->
             "Quanto ti segue con lo sguardo", settings.gaze, 0.4f..1.6f, percent(settings.gaze)
         ) { settings.gaze = it }
         switch("Inverti destra e sinistra", settings.flipX, "Se gli occhi vanno dalla parte sbagliata") { settings.flipX = it }
+        switch(
+            "Ti consiglia pause e riposo", settings.nudges, "Parla da solo dopo due ore alla scrivania o a tarda sera"
+        ) { settings.nudges = it }
         link("Un suo hobby", if (settings.innerLifeOn) settings.hobby.ifBlank { "Acceso" } else "Spento") { open(Page.HOBBY) }
     }
 }
@@ -777,6 +799,10 @@ private fun MorePrivacyPage(settings: Settings, player: MusicControl, open: (Pag
             if (settings.vision && settings.greet) "La invia a Gemini per notare qualcosa di nuovo"
             else "Serve anche «Saluta quando arrivo» e «Può guardare»"
         ) { settings.noticeThings = it }
+        switch(
+            "Si collega appena inizi a parlare", settings.connectEarly,
+            "Risponde prima; finché non dici il suo nome non invia nulla"
+        ) { settings.connectEarly = it }
         switch("Ricorda la musica ascoltata", settings.musicMemory, "Resta sul telefono") { settings.musicMemory = it }
         if (settings.musicLog.isNotBlank()) button("Musica già ricordata", "Dimentica") { player.forget() }
         switch(

@@ -167,7 +167,7 @@ Orbit is meant to be built on, remixed, and given a body of your own:
 - **[Neck protocol](docs/NECK_PROTOCOL.md)**: any Bluetooth LE gadget that understands a few
   text commands can be Orbit's body.
 - **[Contributing](CONTRIBUTING.md)**: add an expression, an idle habit, a sound, a personality.
-- **Share your look:** Settings → Eyes → **Copy my look** gives a line of text anyone can paste.
+- **Share your look:** Settings → Avanzate → Occhi → **Copia** gives a line of text anyone can paste.
 - Show off your build in **Discussions → Show your Orbit**.
 
 ## Privacy

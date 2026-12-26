@@ -123,6 +123,7 @@ enum class Page(val title: String, val parent: Page? = null) {
     NAME("Nome", VOICE),
     VOICES("Voce", VOICE),
     CHARACTER("Carattere su misura", VOICE),
+    ALARM_LOG("Ultimi allarmi", ALARMS),
     NIGHT_HOURS("Orario notturno", POWER),
     TOWN("Città per il meteo", HOME),
     MUSIC_APPS("App per la musica", HOME),

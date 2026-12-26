@@ -63,7 +63,7 @@ class WakeWord(private val context: Context, private val settings: Settings) {
     private val queued = AtomicInteger(0)
     @Volatile private var model: Model? = null
     @Volatile private var ear: OrbitEar? = null
-    // Learning your voice (Settings → Orbit → Teach it your voice): its own ear, fresh each time
+    // Learning your voice (Settings → Avanzate → Attivazione vocale): its own ear, fresh each time
     @Volatile var training: VoiceTraining? = null
         private set
     @Volatile private var trainingEar: OrbitEar? = null

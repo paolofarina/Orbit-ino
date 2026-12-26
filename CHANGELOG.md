@@ -1,9 +1,18 @@
 # Changelog
 
+## Orbit-ino 0.2.7
+
+- Impostazioni rifatte in italiano: sette sezioni fisse a sinistra e pagine brevi, senza menu a scomparsa. Quelle di tutti i giorni sono in vista, le altre in Avanzate.
+- "In breve" mostra subito batteria, sveglie e connessione, e segnala cosa va sistemato.
+- Un'unica scelta "Consumo" (Risparmio, Equilibrato, Sempre pronto) al posto di schermo sempre acceso e dei tempi di sonno.
+- Le regolazioni più fini non sono più sullo schermo, ma i valori già salvati restano validi.
+- Tolti i profili privacy e i pulsanti per provare suoni, abitudini e direzione della voce.
+
 ## Orbit-ino 0.2.6
 
 - Sveglie esatte autorizzate già all'installazione su Android 13 e successivi: prima, su Android 14 e successivi, erano negate finché non si concedeva il permesso a mano.
 - Gli allarmi suonano anche con le notifiche disattivate; se Android non consegna un allarme mentre l'app è sullo schermo, lo fa suonare l'app.
+- In Timer e promemoria si vede cosa è successo agli ultimi allarmi, passo per passo; se la suoneria si interrompe da sola parte un bip.
 - Volume delle sveglie troppo basso alzato durante l'allarme e poi ripristinato; la musica si abbassa.
 - Dopo i 2 minuti di suoneria Orbit-ino torna ad ascoltare senza bisogno di STOP.
 - Gli eventi del calendario fanno un breve suono invece di suonare come una sveglia.

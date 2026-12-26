@@ -14,7 +14,7 @@ import okhttp3.Request
 import org.json.JSONObject
 
 // Is there a newer Orbit? Once a day (or on demand) it asks GitHub for the latest release's
-// version number and APK asset (nothing about you is sent), and Settings → Device lets you
+// version number and APK asset (nothing about you is sent), and Settings → Avanzate lets you
 // download and install it directly over this version.
 const val RELEASES_API = "https://api.github.com/repos/paolofarina/Orbit-ino/releases/latest"
 const val RELEASES_PAGE = "https://github.com/paolofarina/Orbit-ino/releases/latest"

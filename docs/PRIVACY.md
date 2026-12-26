@@ -41,7 +41,7 @@ during a conversation Gemini also returns a text copy of what you said, kept in 
 until the conversation ends. Then that text is sent to Gemini once more, as one text request,
 to write a single diary line (quick commands and small talk are skipped). The text copy is
 thrown away; only the diary line is kept, on the phone (newest 300). See, edit or clear it
-under Privacy → See what Orbit remembers.
+under Settings → Privacy e memoria → Cosa ricorda di me.
 
 ## Other services
 
@@ -69,24 +69,24 @@ send nothing anywhere.
 To control your music apps, Orbit needs Android's **Notification access** (that's what Android
 calls permission to see and control other apps' music). Orbit only uses it for music and never
 reads your notifications. **Remember what I play** keeps a list of songs and artists on the phone
-(Settings → Music → Forget what I've played). "Play…" searches are done by your music app.
+(Settings → Avanzate → Privacy avanzata). "Play…" searches are done by your music app.
 ## On the phone, for you
 
-- **Recent conversations, in detail** (Settings → Privacy, on unless you switch it off): the last
+- **Recent conversations, in detail** (Settings → Avanzate → Privacy avanzata, on unless you switch it off): the last
   10 conversations: why each started, what it heard and said, which tools it used, photos it
   looked at. On the phone only, so you can see why it did something. Clear it any time; switching
   it off deletes it.
-- **Teach it your voice** (Settings → Orbit, only if you use it): the 10 recordings of you saying
+- **Teach it your voice** (Settings → Avanzate → Attivazione vocale, only if you use it): the 10 recordings of you saying
   its name stay on the phone; "Delete my recordings" removes them.
 - **Your Gemini key and the Orbit Desk pairing secret** are sealed with Android's Keystore before
   they're saved, so a copy of Orbit's settings is useless without your phone.
 
 ## Small things it sends
 
-- **Connect early** (Settings → Orbit): when you start talking while facing it, it opens the
+- **Connect early** (Settings → Avanzate → Privacy avanzata, off unless you switch it on): when you start talking while facing it, it opens the
   connection to Google straight away. Nothing you say is sent unless you then say its name; if
   you don't, the connection closes after 4 seconds.
-- **Update check** (Settings → Device): once a day it asks GitHub for the latest version number.
+- **Update check** (Settings → Avanzate → Aggiornamenti e informazioni): once a day it asks GitHub for the latest version number.
   Nothing about you is sent.
 
 ## Appliance mode (off unless you switch it on)
@@ -99,9 +99,9 @@ Neither sends anything anywhere.
 
 - **Sleep:** double-tap, or say "goodnight". Microphone off; it only checks (on the phone) for your face to wake up.
 - **Privacy mode:** say "privacy mode". Camera and microphone fully off until you double-tap.
-- Settings → Privacy → See what Orbit remembers: see, edit or wipe notes, moments and the conversation diary; switch memory or the diary off.
-- Settings → Privacy: switch off seeing. Settings → Orbit: the wake word, the greeting, and
-  (under Talking) web search.
-- Settings → Device → Looking at your computer screen: switch off screen looks or agent news. Orbit Desk: type `p` to pause, `q` to quit.
+- Settings → Privacy e memoria: switch memory off, wipe it, or open **Cosa ricorda di me** to see and edit it.
+- Settings → Privacy e memoria: switch off seeing. Settings → In breve: the wake word and the greeting.
+  Settings → Avanzate → Conversazione: web search.
+- Settings → Avanzate → Accessori → Computer: switch off screen looks or agent news. Orbit Desk: type `p` to pause, `q` to quit.
 - Orbit opts out of Android's cloud backup, so its memory and your key aren't copied to your
   Google account. Uninstalling the app deletes everything it stored.

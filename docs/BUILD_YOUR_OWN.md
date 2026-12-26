@@ -17,7 +17,7 @@ battery isn't swelling (lay the phone flat; it shouldn't rock).
 
 So it physically turns to look at you, nods, droops, looks down at your desk, and **turns to
 your computer screen** when you ask "what do you think of this?" (show it where the screen is:
-Settings → Device → Neck → Your screen). Nothing to install on the computer.
+Settings → Avanzate → Accessori → Collo motorizzato). Nothing to install on the computer.
 
 | Part | Notes |
 |---|---|
@@ -40,14 +40,14 @@ axis, heat, cables): [neck/ENCLOSURE.md](../neck/ENCLOSURE.md).
 ## Optional: Orbit Desk
 
 For crisp screen text, or to see your screen without a neck, run
-[Orbit Desk](../desk/README.md) on your computer and pair it in **Settings → Device → Looking at your computer screen**.
+[Orbit Desk](../desk/README.md) on your computer and pair it in **Settings → Avanzate → Accessori → Computer**.
 
 ## Make it yours
 
-- **Name, voice and personality:** Settings → Orbit. **Memory:** Settings → Privacy.
-- **The eyes:** Settings → Eyes. Share your look with **Copy my look**, and try others' with
-  **Paste a look**.
-- **Habits and sounds:** Settings → Orbit → Sounds and habits. Want new ones? See [CONTRIBUTING.md](../CONTRIBUTING.md).
+- **Name, voice and personality:** Settings → Voce e carattere. **Memory:** Settings → Privacy e memoria.
+- **The eyes:** Settings → Avanzate → Occhi. Share your look with **Copia**, and try others' with
+  **Incolla**.
+- **Habits and sounds:** Settings → Avanzate → Comportamento. Want new ones? See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Community builds
 

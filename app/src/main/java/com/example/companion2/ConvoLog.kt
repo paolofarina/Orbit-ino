@@ -10,7 +10,7 @@ import org.json.JSONObject
 // "What just happened?": a detailed log of the last few conversations, kept on the phone only.
 // Why each one started (its name, a tap, an arrival hello…), what it heard, what it said, which
 // tools Gemini used (with what), photos it looked at, and how it ended. When Orbit does something
-// odd, this shows the real cause instead of a guess. Settings → Privacy → Recent conversations.
+// odd, this shows the real cause instead of a guess. Settings → Avanzate → Privacy avanzata.
 object ConvoLog {
     const val KEEP = 10          // conversations
     const val MAX_LINES = 300    // lines per conversation

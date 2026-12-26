@@ -16,8 +16,8 @@ import kotlin.math.sqrt
 // Which way a voice comes from, using the phone's microphones at its two ends (with the phone
 // on its side, they're left and right, about 15 cm apart). Sound reaches the nearer microphone
 // up to half a millisecond sooner; that delay gives the direction. For now this is a test
-// (Settings → Device → Neck): it shows whether this phone records real stereo, and which way
-// it thinks you are. If it works well, the head can turn toward whoever says "Orby".
+// with no button in the settings: it shows whether this phone records real stereo, and which
+// way it thinks you are. If it works well, the head can turn toward whoever says "Orby".
 @SuppressLint("MissingPermission")  // only started after the microphone permission is granted
 class VoiceDirection {
     @Volatile var running = false

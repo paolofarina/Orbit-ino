@@ -48,7 +48,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `GeminiText.kt` | One-off Gemini text/photo requests (model picking, `ask`, `askAboutPhotos`) |
 | `Audio.kt` | `Microphone` (16 kHz, echo cancelling) and `Speaker` (24 kHz, call mode for interrupting) |
 | `WakeWord.kt` | Offline wake word with Vosk (model downloaded on first use) |
-| `VoiceDirection.kt` | Stereo voice direction (GCC-PHAT); currently a test in Settings |
+| `VoiceDirection.kt` | Stereo voice direction (GCC-PHAT); a test that nothing starts at the moment |
 | `Neck.kt` | `Neck` (where the head points: watching, scanning, gestures) and `NeckLink` (BLE, firmware updates) |
 | `Sounds.kt` | All sounds, synthesized at start-up |
 | `Weather.kt` | Open-Meteo forecasts in words and in the eyes |
@@ -59,7 +59,10 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `DayCalendar.kt` | Today's calendar events |
 | `ScreenFinder.kt`, `DeskLink.kt` | Finding and looking at the computer screen (camera + neck, or Orbit Desk) |
 | `Heat.kt` | Thermal watchdog |
-| `SettingsScreen.kt`, `SettingsPages.kt` | Settings UI (Orbit, Eyes, Music, Privacy, Device), shared components, neck settings |
+| `SettingsScreen.kt` | Settings frame: `Page` (every page and its section), the section list, shared pickers |
+| `SettingsPages.kt` | The settings pages, in Italian: seven sections; rarely used ones under Avanzate |
+| `SettingsRows.kt` | The rows every settings page is built from (`SettingsGroup`: switch, slider, choices, link, button) |
+| `SettingsAccessories.kt` | Settings pages for the neck, the computer and other Orbits |
 | `Welcome.kt`, `VoiceSamples.kt`, `BootStart.kt` | First-run setup, voice previews, start on boot |
 
 ## How it works
@@ -137,7 +140,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 * Four modes: attentive, dozing (dim, drifting, burn-in protection), sleep (mic off, wakes when it
   sees you), privacy sleep (camera and mic fully off, wakes on double-tap).
 * Heat watchdog dims and rests the phone when warm and sleeps when hot. Appliance mode: start on
-  boot, pin on screen, come back after a crash. Settings → Device shows live status checks.
+  boot, pin on screen, come back after a crash. Settings → In breve shows live status checks.
 
 ## Building
 
