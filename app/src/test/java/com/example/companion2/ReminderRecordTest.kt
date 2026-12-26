@@ -40,6 +40,21 @@ class ReminderRecordTest {
         assertEquals("00:00", countdownText(0))
     }
 
+    @Test fun shortDurationsAndFractionalMinutesAreSupported() {
+        assertEquals(1L, relativeDurationSeconds(1.0, null))
+        assertEquals(10L, relativeDurationSeconds(10.0, null))
+        assertEquals(30L, relativeDurationSeconds(30.0, null))
+        assertEquals(90L, relativeDurationSeconds(90.0, null))
+        assertEquals(10L, relativeDurationSeconds(null, 1.0 / 6.0))
+        assertEquals(30L, relativeDurationSeconds(null, 0.5))
+        assertEquals(60L, relativeDurationSeconds(null, 1.0))
+        assertNull(relativeDurationSeconds(0.0, null))
+        assertNull(relativeDurationSeconds(-30.0, null))
+        assertNull(relativeDurationSeconds(Double.NaN, null))
+        assertNull(relativeDurationSeconds(30.0, 0.5))
+        assertNull(relativeDurationSeconds(null, null))
+    }
+
     @Test fun emptyRecordsHaveNoAlarm() {
         assertNull(nextReminder(decodeReminders("")))
     }

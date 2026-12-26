@@ -37,3 +37,11 @@ internal fun countdownText(remainingMs: Long): String {
     return if (minutes >= 60L) "${minutes / 60L}:${(minutes % 60L).toString().padStart(2, '0')}:$tail"
     else "${minutes.toString().padStart(2, '0')}:$tail"
 }
+
+// Exactly one relative unit. Keep fractional minutes compatible and never round a positive duration down.
+internal fun relativeDurationSeconds(seconds: Double?, minutes: Double?): Long? {
+    if ((seconds == null) == (minutes == null)) return null
+    val value = seconds ?: (minutes!! * 60.0)
+    if (!value.isFinite() || value < 1.0 || value > Int.MAX_VALUE.toDouble()) return null
+    return kotlin.math.ceil(value - 0.000000001).toLong()
+}

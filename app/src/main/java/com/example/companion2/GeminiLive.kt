@@ -33,6 +33,9 @@ const val LANGUAGE_RULE = "Always speak Italian (Italiano, it-IT), including gre
     "If there is no intelligible speech, silence, background noise, or a transcription placeholder like no speech, " +
     "remain silent and wait. Never pronounce transcription markers (including no speech), never greet or reply " +
     "just because a conversation opened (unless you receive an explicit greeting, reminder or timer event). " +
+    "Use set_reminder immediately for timer requests, including very short ones (1 second or more). " +
+    "For 10 or 30 seconds use in_seconds=10 or 30, never round to minutes and never claim short timers are unsupported. " +
+    "Convert mixed durations to total seconds. Confirm only after the tool succeeds, briefly using the requested duration. " +
     "Give only one response to each request. If someone clearly addresses you but the words are unclear, " +
     "don't comment on that: ask in Italian to repeat."
 
@@ -776,7 +779,9 @@ class GeminiLive(
                 .put(
                     "description",
                     "Set a reminder or timer when the person asks (\"remind me in 20 minutes to…\", " +
-                        "\"set a 5 minute timer\", \"remind me at 3 pm…\"). Give either in_minutes or at. Set is_timer true for a countdown (e.g. timer for pasta), false for a reminder."
+                        "\"set a 5 minute timer\", \"set a 10 second timer\", \"remind me at 3 pm…\"). " +
+                        "Supply exactly one of in_seconds, in_minutes or at. Prefer in_seconds for all countdowns; " +
+                        "1 second or more is supported, including 10 and 30 seconds. Set is_timer true for a countdown, false for a reminder."
                 )
                 .put(
                     "parameters", JSONObject()
@@ -792,8 +797,12 @@ class GeminiLive(
                                         .put("description", "True for a countdown timer; false for a reminder or appointment.")
                                 )
                                 .put(
+                                    "in_seconds", JSONObject().put("type", "number")
+                                        .put("description", "Total seconds from now, minimum 1. For 10 seconds use 10; for 1 minute and 30 seconds use 90.")
+                                )
+                                .put(
                                     "in_minutes", JSONObject().put("type", "number")
-                                        .put("description", "How many minutes from now.")
+                                        .put("description", "Minutes from now; optional alternative to in_seconds, supports fractions.")
                                 )
                                 .put(
                                     "at", JSONObject().put("type", "string")
@@ -1535,8 +1544,14 @@ class GeminiLive(
     private fun setReminder(args: JSONObject): String {
         val what = args.optString("what").trim().ifBlank { "Timer" }
         val now = java.time.ZonedDateTime.now()
+        val relative = args.has("in_seconds") || args.has("in_minutes")
+        if (relative && args.has("at")) return "Timer NON impostato: usa soltanto una durata oppure un orario."
+        val duration = if (relative) relativeDurationSeconds(
+            if (args.has("in_seconds")) args.optDouble("in_seconds") else null,
+            if (args.has("in_minutes")) args.optDouble("in_minutes") else null
+        ) ?: return "Timer NON impostato: indica una sola durata valida di almeno un secondo." else null
         val due = when {
-            args.has("in_minutes") -> now.plusSeconds((args.optDouble("in_minutes", 0.0) * 60).toLong())
+            duration != null -> now.plusSeconds(duration)
             args.has("at") -> {
                 val time = try {
                     java.time.LocalTime.parse(args.optString("at").trim())
@@ -1551,9 +1566,10 @@ class GeminiLive(
         }
         if (!due.isAfter(now)) return "That time is now or already past. Ask them again."
         settings.addReminder(due.toInstant().toEpochMilli(), what,
-            args.has("in_minutes") && args.optBoolean("is_timer", what.contains("timer", ignoreCase = true)))?.let { return "Timer NON impostato: $it" }
-        val clock = DateTimeFormatter.ofPattern("EEEE h:mm a", Locale.getDefault()).format(due)
-        return "Set: \"$what\" at $clock. Confirm it briefly."
+            relative && args.optBoolean("is_timer", what.contains("timer", ignoreCase = true)))?.let { return "Timer NON impostato: $it" }
+        if (duration != null) return "Impostato con successo: \"$what\", durata $duration secondi. Conferma brevemente nella durata richiesta."
+        val clock = DateTimeFormatter.ofPattern("EEEE HH:mm", Locale.ITALY).format(due)
+        return "Impostato con successo: \"$what\" alle $clock. Conferma brevemente."
     }
 
     private fun cancelReminder(args: JSONObject): String {

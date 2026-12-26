@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.4
+
+- Timer vocali anche di pochi secondi: nuovo parametro in_seconds, controllo durata esplicito, conferma breve e compatibilità con i minuti frazionari.
+
 ## Orbit-ino 0.2.3
 
 - Conto alla rovescia digitale dentro l’occhio destro e anello progressivo.
