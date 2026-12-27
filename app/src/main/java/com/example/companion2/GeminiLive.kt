@@ -88,9 +88,9 @@ class GeminiLive(
     // Something for Orbit to say as soon as it's connected (the arrival greeting)
     @Volatile private var greeting: String? = null
 
-    // Google's examples say web search can't be combined with other tools. If Google refuses
-    // the combination, we connect again without search, and leave it out until this time
-    // (see pauseSearchFor).
+    // Web search can make Google refuse the whole conversation (its own allowance is used up, or it
+    // doesn't combine with other tools). Then we connect again without search, and leave it out
+    // until this time (see pauseSearchFor).
     @Volatile private var noSearchUntil = 0L
     @Volatile private var usingSearch = false
     // The model of the current connection (see Brain)
@@ -333,11 +333,20 @@ class GeminiLive(
 
     // The connection closed or failed. Only connected early: nobody needs to know.
     private fun lost(webSocket: WebSocket, code: Int, detail: String) {
-        if (warm && webSocket == socket) {
+        if (webSocket != socket) return
+        val pauseSearch = pauseSearchFor(code, detail)
+        if (warm) {
+            // Its name may be next: be ready to connect without what Google just refused
+            if (usingSearch && pauseSearch > 0) noSearchUntil = System.currentTimeMillis() + pauseSearch
             dropWarm(webSocket)
             return
         }
-        ended(webSocket, friendlyReason(code, detail), worthRetrying(code), pauseSearchFor(code, detail))
+        // Google's own words, for "Conversazioni recenti": the message on screen is a summary
+        if (code != 1000) ConvoLog.note("Google closed the connection: $code ${detail.take(300)}")
+        ended(
+            webSocket, friendlyReason(code, detail), worthRetrying(code, detail), pauseSearch,
+            allowanceSpent(code, detail)
+        )
     }
 
     // Google can accept the connection and then never finish setting it up. Without this it would
@@ -1085,20 +1094,26 @@ class GeminiLive(
     }
 
     // pauseSearch: how long to go without web search, if that may be what Google refused (ms)
-    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false, pauseSearch: Long = 0L) {
+    // spent: Google said an allowance is used up
+    private fun ended(
+        webSocket: WebSocket, why: String, transient: Boolean = false, pauseSearch: Long = 0L, spent: Boolean = false
+    ) {
         if (webSocket != socket) return
         socket = null
         // Refused before it got going, while carrying on an earlier conversation: that may simply have
         // expired, so start a fresh one
-        if (!ready && resumeHandle != null && pauseSearch > 0) {
+        if (!ready && resumeHandle != null && pauseSearch > 0 && !spent) {
             resumeHandle = null
             continuing = true
             start()
             return
         }
-        // Refused before it got going: try straight away without web search
-        if (!ready && usingSearch && pauseSearch > 0) {
+        // Refused before it got going, or a used-up allowance at any point (that can also come once
+        // it starts to answer): try straight away without web search
+        if ((!ready || spent) && usingSearch && pauseSearch > 0) {
             noSearchUntil = System.currentTimeMillis() + pauseSearch
+            ready = false
+            speaker.stop()
             continuing = true
             start()
             status = tr("Mi collego senza ricerca web…")

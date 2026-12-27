@@ -1,5 +1,11 @@
 # Changelog
 
+## Orbit-ino 0.2.20
+
+- Se Google dice che l'uso gratuito è finito mentre è attiva la ricerca web, Orbit riprova subito senza ricerca invece di arrendersi: sul piano gratuito la ricerca può avere un limite a parte, anche zero. Per 6 ore conversa senza cercare sul web, poi ci riprova.
+- Se il limite è finito davvero, lo dice subito invece di ricollegarsi altre due volte.
+- In Conversazioni recenti c'è anche il motivo esatto scritto da Google quando chiude la connessione.
+
 ## Orbit-ino 0.2.19
 
 - Quattro lingue in più: spagnolo, francese, tedesco e portoghese (europeo), nei testi e nelle conversazioni. Si scelgono in Voce e carattere → Lingua.

@@ -26,6 +26,12 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Google's free allowance (0.2.20, not yet tested on a phone)
+- [ ] Free plan key, "Cerca sul web" on: a conversation starts (it may say "Mi collego senza ricerca web…" for a moment) and Orbit answers
+- [ ] Then ask for today's news: it says it can't look it up instead of inventing an answer
+- [ ] With the talking allowance really used up: the message appears at once, without reconnecting twice more
+- [ ] Avanzate → Privacy avanzata → Conversazioni recenti: "Google closed the connection" with Google's own words
+
 ## Four more languages (0.2.19, not yet tested on a phone; translations not read by native speakers)
 - [ ] Español, Français, Deutsch and Português: settings, hints on the eyes, a conversation, a timer
 - [ ] Their longest texts fit: the settings menu on the left, choices, tiles, the STOP window (German first)
