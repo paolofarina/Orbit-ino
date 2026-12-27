@@ -95,7 +95,8 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarting: (Boolean) -> Uni
 // "Stop the music" in their own words, once they've finished the sentence. Short and plain only:
 // "stop it in 30 minutes" (the sleep timer) and "don't stop it" are for Gemini to understand.
 internal fun asksToStopMusic(said: String): Boolean {
-    val words = said.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    // ("in pausa" is the pause itself; any other "in" is a time)
+    val words = said.lowercase().replace("in pausa", "pausa").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
     if (words.isEmpty() || words.size > 9) return false
     if (words.any { word -> word in NOT_NOW || word.any { it.isDigit() } }) return false
     // "Stop this and put on…" is for Gemini too, but "put it on pause" (metti in pausa) is a stop
