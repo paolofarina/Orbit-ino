@@ -34,6 +34,8 @@ class MusicListener : NotificationListenerService()
 val MUSIC_APPS = listOf(
     Triple("", "Any", null as String?),
     Triple("spotify", "Spotify", "com.spotify.music"),
+    // Before YouTube Music, which many phones come with: whoever installs Metrolist means to use it
+    Triple("metrolist", "Metrolist", "com.metrolist.music"),
     Triple("youtube", "YouTube Music", "com.google.android.apps.youtube.music"),
     Triple("amazon", "Amazon Music", "com.amazon.mp3"),
     Triple("apple", "Apple Music", "com.apple.android.music"),
@@ -42,6 +44,12 @@ val MUSIC_APPS = listOf(
     Triple("pandora", "Pandora", "com.pandora.android"),
     Triple("soundcloud", "SoundCloud", "com.soundcloud.android")
 )
+
+// Where to get a music app that isn't installed: the Play Store, except for Metrolist, which
+// isn't there and is downloaded from its own project page
+fun downloadPage(pkg: String) =
+    if (pkg == "com.metrolist.music") "https://github.com/MetrolistGroup/Metrolist/releases/latest"
+    else "https://play.google.com/store/apps/details?id=$pkg"
 
 // Orbit plays your music: sees what's playing in any music app on the phone (Spotify, YouTube
 // Music…), controls it, starts music by search, lowers it while you talk, fades it out on a
@@ -86,10 +94,10 @@ class MusicControl(private val context: Context, private val settings: Settings)
 
     fun isInstalled(pkg: String) = context.packageManager.getLaunchIntentForPackage(pkg) != null
 
-    // Linking a music account: open the app (to sign in), or its Play Store page to get it
+    // Linking a music account: open the app (to sign in), or the page to get it from
     fun openOrGet(pkg: String) {
         val intent = context.packageManager.getLaunchIntentForPackage(pkg)
-            ?: Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$pkg".toUri())
+            ?: Intent(Intent.ACTION_VIEW, downloadPage(pkg).toUri())
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
