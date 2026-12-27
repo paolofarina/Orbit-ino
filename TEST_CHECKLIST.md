@@ -26,6 +26,15 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Cameras, sleep, screen and greetings in their own files (0.2.12, not yet tested on a phone)
+Nothing should behave differently:
+- [ ] It opens, the eyes follow you, and it says hello when you come back after a while
+- [ ] Double-tap: it sleeps; walk away for half a minute and come back: it wakes
+- [ ] "Privacy mode": it stays asleep in front of you, and a double-tap wakes it
+- [ ] "What do you see?" takes a photo; with music on, a hand over the camera pauses it
+- [ ] A short timer keeps the screen on and dims it after 8 seconds; a tap lights it up again
+- [ ] Turned the other way up: the eyes turn over and it still follows you
+
 ## Voice commands in their own files (0.2.11, not yet tested on a phone)
 Nothing should behave differently. One command from each file, by voice:
 - [ ] Timers: "set a timer for one minute", "what timers are there?", "cancel it"

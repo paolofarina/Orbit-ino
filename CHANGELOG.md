@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.12
+
+- Riordino interno: fotocamere, sonno, schermo e saluti hanno ciascuno il proprio file. Le regole su quando dormire e svegliarsi ora hanno i loro test. Nell'uso non cambia nulla; correggere i problemi di risveglio è più semplice.
+
 ## Orbit-ino 0.2.11
 
 - Riordino interno dei comandi vocali: timer, meteo, musica, memoria, carattere e movimento hanno ciascuno il proprio file, con i suoi test. Nell'uso non cambia nulla; aggiungere comandi nuovi è più semplice.
