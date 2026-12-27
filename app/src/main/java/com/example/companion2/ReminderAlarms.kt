@@ -81,8 +81,8 @@ internal object ReminderAlarms {
         if (manager.getNotificationChannel(CHANNEL) != null) return
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        val channel = NotificationChannel(CHANNEL, "Timer e promemoria", NotificationManager.IMPORTANCE_HIGH)
-        channel.description = "Avviso locale alla scadenza, anche con schermo spento"
+        val channel = NotificationChannel(CHANNEL, tr("Timer e promemoria"), NotificationManager.IMPORTANCE_HIGH)
+        channel.description = tr("Avviso locale alla scadenza, anche con schermo spento")
         channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), attrs)
         channel.enableVibration(true)
         manager.createNotificationChannel(channel)
@@ -102,13 +102,13 @@ internal object ReminderAlarms {
     // permission, so missing notifications are a warning (below), not a reason to refuse.
     fun permissionIssue(context: Context): String? =
         if (exactAllowed(context)) null
-        else "Autorizza Sveglie e promemoria nelle impostazioni di Orbit-ino prima di impostare il timer."
+        else tr("Autorizza Sveglie e promemoria nelle impostazioni di Orbit-ino prima di impostare il timer.")
 
     fun warning(context: Context): String? = when {
         notifications(context).currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE ->
-            "Il telefono è in silenzio totale (Non disturbare): l'allarme non si sentirà finché resta attivo."
+            tr("Il telefono è in silenzio totale (Non disturbare): l'allarme non si sentirà finché resta attivo.")
         !notificationsAllowed(context) ->
-            "Le notifiche di Orbit-ino sono disattivate: l'allarme suona, ma STOP si trova soltanto dentro l'app."
+            tr("Le notifiche di Orbit-ino sono disattivate: l'allarme suona, ma STOP si trova soltanto dentro l'app.")
         else -> null
     }
 
@@ -156,15 +156,15 @@ internal object ReminderAlarms {
         // Already set (e.g. the same calendar event, after the app was reopened): once is enough
         if (old.any { it.at == at && it.what == clean }) return null
         if (!save(context, old + ReminderRecord(at, System.currentTimeMillis(), clean, isTimer, isEvent))) {
-            return "Non sono riuscito a salvare il timer."
+            return tr("Non sono riuscito a salvare il timer.")
         }
         if (reschedule(context)) {
-            trace(context, "Impostato, tra ${(at - System.currentTimeMillis()) / 1000} secondi")
+            trace(context, tr("Impostato, tra {1} secondi", (at - System.currentTimeMillis()) / 1000))
             return null
         }
         save(context, old)
         reschedule(context)
-        return "Non sono riuscito a programmare l'allarme di sistema. Verifica le autorizzazioni."
+        return tr("Non sono riuscito a programmare l'allarme di sistema. Verifica le autorizzazioni.")
     }
 
     @Synchronized
@@ -184,7 +184,7 @@ internal object ReminderAlarms {
     fun deliverIfLate(context: Context) {
         val now = System.currentTimeMillis()
         if (records(context).none { it.at <= now - LATE_MS }) return
-        trace(context, "Android non ha avvisato in tempo: ci pensa l'app")
+        trace(context, tr("Android non ha avvisato in tempo: ci pensa l'app"))
         deliver(context)
     }
 
@@ -193,8 +193,8 @@ internal object ReminderAlarms {
     private fun announceEvents(context: Context, events: List<ReminderRecord>) {
         val manager = notifications(context)
         manager.createNotificationChannel(
-            NotificationChannel(EVENT_CHANNEL, "Eventi del calendario", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Un breve suono all'inizio di ogni evento"
+            NotificationChannel(EVENT_CHANNEL, tr("Eventi del calendario"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Un breve suono all'inizio di ogni evento")
             }
         )
         if (!notificationsAllowed(context)) {
@@ -205,7 +205,7 @@ internal object ReminderAlarms {
             try {
                 manager.notify(it.what, EVENT_ID, NotificationCompat.Builder(context, EVENT_CHANNEL)
                     .setSmallIcon(R.drawable.ic_timer_notification)
-                    .setContentTitle("Orbit-ino · Calendario")
+                    .setContentTitle(tr("Orbit-ino · Calendario"))
                     .setContentText(it.what)
                     .setCategory(NotificationCompat.CATEGORY_EVENT)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -227,7 +227,7 @@ internal object ReminderAlarms {
             reschedule(context)
             return
         }
-        trace(context, "Scaduto (${due.size})")
+        trace(context, tr("Scaduto ({1})", due.size))
         val (events, ringing) = due.partition { it.isEvent }
         if (events.isNotEmpty()) {
             lastAlert = SystemClock.elapsedRealtime()
@@ -238,9 +238,9 @@ internal object ReminderAlarms {
             else Log.e("Orbit", "Could not persist event delivery")
             return
         }
-        val labels = ringing.map { if (it.what == FOCUS_LABEL) "Sessione di concentrazione terminata" else it.what }
+        val labels = ringing.map { if (it.what == FOCUS_LABEL) tr("Sessione di concentrazione terminata") else it.what }
         val text = labels.joinToString("\n")
-        val title = if (labels.size == 1) "Orbit-ino: tempo scaduto" else "Orbit-ino: ${labels.size} scadenze"
+        val title = if (labels.size == 1) tr("Orbit-ino: tempo scaduto") else tr("Orbit-ino: {1} scadenze", labels.size)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_timer_notification)
             .setContentTitle(title)
@@ -267,7 +267,7 @@ internal object ReminderAlarms {
                 AlarmRingingService.begin(context, labels)
             } catch (e: Exception) {
                 Log.e("OrbitAlarm", "Could not start alarm playback service", e)
-                trace(context, "Suoneria bloccata da Android: ${e.javaClass.simpleName}")
+                trace(context, tr("Suoneria bloccata da Android: {1}", e.javaClass.simpleName))
                 if (onScreen) postFallback()
                 AlarmRingingService.showFallback(labels)
             }
@@ -282,9 +282,10 @@ internal object ReminderAlarms {
 // Explicit, non-exported receiver. Re-arm the next stored deadline after boot or APK update.
 class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        Words.start(context)
         when (intent.action) {
             ReminderAlarms.FIRE -> {
-                ReminderAlarms.trace(context, "Avviso ricevuto da Android")
+                ReminderAlarms.trace(context, tr("Avviso ricevuto da Android"))
                 ReminderAlarms.deliver(context)
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,

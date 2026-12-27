@@ -45,18 +45,18 @@ import androidx.compose.ui.unit.sp
 // Shown once, after Orbit's very first wake-up. Every step can be skipped, and so can the
 // whole thing ("Salta configurazione", top right); everything here is also in settings.
 
-private class Step(val title: String, val text: String, val next: String = "Avanti")
+private class Step(val title: String, val text: String, val next: String = tr("Avanti"))
 
 @Composable
 fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
     val name = settings.companionName.ifBlank { "Orbit-ino" }
     val steps = listOf(
-        Step("Ciao, sono $name.", "Sono il tuo assistente domestico. Configuriamoci in un minuto.", next = "Iniziamo"),
-        Step("La chiave per parlare", "Uso Gemini di Google per conversare. Incolla la tua chiave API. L'audio delle conversazioni viene inviato a Google."),
-        Step("Come vuoi che parli?", "Scegli il mio nome e la mia voce. Tocca una voce per ascoltarla."),
-        Step("E tu chi sei?", "Come devo chiamarti? Puoi lasciare il campo vuoto."),
-        Step("Prepariamo il telefono", "Puoi usare il telefono in orizzontale, anche ruotato di 180 gradi. Le opzioni sono modificabili in Dispositivo."),
-        Step("Tutto pronto!", "Tocca gli occhi per parlare. Doppio tap per il riposo, tieni premuto per le impostazioni.", next = "Cominciamo")
+        Step(tr("Ciao, sono {1}.", name), tr("Sono il tuo assistente domestico. Configuriamoci in un minuto."), next = tr("Iniziamo")),
+        Step(tr("La chiave per parlare"), tr("Uso Gemini di Google per conversare. Incolla la tua chiave API. L'audio delle conversazioni viene inviato a Google.")),
+        Step(tr("Come vuoi che parli?"), tr("Scegli il mio nome e la mia voce. Tocca una voce per ascoltarla.")),
+        Step(tr("E tu chi sei?"), tr("Come devo chiamarti? Puoi lasciare il campo vuoto.")),
+        Step(tr("Prepariamo il telefono"), tr("Puoi usare il telefono in orizzontale, anche ruotato di 180 gradi. Le opzioni sono modificabili in Dispositivo.")),
+        Step(tr("Tutto pronto!"), tr("Tocca gli occhi per parlare. Doppio tap per il riposo, tieni premuto per le impostazioni."), next = tr("Cominciamo"))
     )
     var step by remember { mutableIntStateOf(0) }
 
@@ -86,7 +86,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                             }
                         }
                         if (step < steps.lastIndex) {
-                            TextButton(onClick = onDone) { Text("Salta configurazione", color = Muted, fontSize = 16.sp) }
+                            TextButton(onClick = onDone) { Text(tr("Salta configurazione"), color = Muted, fontSize = 16.sp) }
                         }
                     }
 
@@ -111,7 +111,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                                         value = settings.companionName,
                                         onValueChange = { settings.companionName = it },
                                         singleLine = true,
-                                        label = { Text("Nome") },
+                                        label = { Text(tr("Nome")) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     VoicePicker(settings, gemini)
@@ -120,19 +120,19 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                                     value = settings.userName,
                                     onValueChange = { settings.userName = it },
                                     singleLine = true,
-                                    label = { Text("Il tuo nome") },
+                                    label = { Text(tr("Il tuo nome")) },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 4 -> {
                                     ApplianceSettings(settings)
                                     Text(
-                                        "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.",
+                                        tr("Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato."),
                                         color = Muted, fontSize = 15.sp
                                     )
                                 }
                                 5 -> if (!gemini.hasKey()) {
                                     Text(
-                                        "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.",
+                                        tr("Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento."),
                                         color = Accent, fontSize = 16.sp
                                     )
                                 }
@@ -144,13 +144,13 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (step > 0) {
                             Text(
-                                "Indietro", color = Muted, fontSize = 17.sp,
+                                tr("Indietro"), color = Muted, fontSize = 17.sp,
                                 modifier = Modifier.clip(CircleShape).clickable { step-- }.padding(horizontal = 16.dp, vertical = 12.dp)
                             )
                         }
                         Spacer(Modifier.weight(1f))
                         val label = when {
-                            step == 1 && !gemini.hasKey() -> "Dopo"
+                            step == 1 && !gemini.hasKey() -> tr("Dopo")
                             else -> steps[step].next
                         }
                         Button(

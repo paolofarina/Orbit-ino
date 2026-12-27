@@ -47,7 +47,7 @@ class DayCalendar(private val context: Context, private val settings: Settings) 
                     events.add(
                         Event(
                             id = c.getLong(0),
-                            title = c.getString(1)?.trim().orEmpty().ifBlank { "(no title)" },
+                            title = c.getString(1)?.trim().orEmpty().ifBlank { tr("(senza titolo)") },
                             start = c.getLong(2),
                             end = c.getLong(3),
                             allDay = c.getInt(4) == 1

@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.paolofarina.orbitino"
         minSdk = 28
         targetSdk = 37
-        versionCode = 23          // raise by 1 for every release
-        versionName = "0.2.17"    // what people see
+        versionCode = 24          // raise by 1 for every release
+        versionName = "0.2.18"    // what people see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

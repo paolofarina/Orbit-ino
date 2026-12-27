@@ -300,6 +300,8 @@ def string_list(src: str, name: str, file_label: str) -> list:
 
 def string_map(src: str, name: str, file_label: str) -> dict:
     """`val NAME = linkedMapOf("Key" to "..." + "...", ...)`."""
+    # later("…") only marks words the app translates when it shows them
+    src = re.sub(r'\blater\(("(?:[^"\\\n]|\\.)*")\)', r"\1", src)
     m = re.search(r"\bval\s+" + re.escape(name) + r"\s*=\s*(?:linkedMapOf|mapOf|hashMapOf)\(", src)
     if not m:
         raise ExtractionError(f"Couldn't find the map {name} in {file_label}.")
@@ -356,6 +358,11 @@ def load(src_dir: Path = APP_SRC) -> OrbitSource:
         name: const_string(live, name, "GeminiLive.kt")
         for name in ("TRUTHFUL", "PHOTO_RULES", "LANGUAGE_RULE", "QUIET_RULES")
     }
+    # The app puts the chosen language in; the bench talks Italian, the original one
+    italian = re.search(r'ITALIAN\("it", "[^"]+", "([^"]+)"', _read(src_dir / "Words.kt"))
+    if not italian or "{language}" not in constants["LANGUAGE_RULE"]:
+        raise ExtractionError("Couldn't work out LANGUAGE_RULE's language (Words.kt)")
+    constants["LANGUAGE_RULE"] = constants["LANGUAGE_RULE"].replace("{language}", italian.group(1))
     constants["GREETING"] = const_string(settings, "GREETING", "Settings.kt")
     model = const_string(settings, "GEMINI_MODEL", "Settings.kt")
 
@@ -387,7 +394,7 @@ def load(src_dir: Path = APP_SRC) -> OrbitSource:
         ("nicknames", "People call you Orbit or Orby."),
         ("truthful", "$TRUTHFUL"),
         ("woken", "They've just called you by name"),
-        ("language", "$LANGUAGE_RULE"),
+        ("language", "${languageRule()}"),
         ("quiet", "$QUIET_RULES"),
         ("date", "It is currently $now."),
         ("expressions", "You have expressive eyes."),
@@ -506,7 +513,7 @@ def instructions(src: OrbitSource, opts: Options = Options()) -> str:
     values = {
         "settings.companionName": opts.name,
         "TRUTHFUL": src.constants["TRUTHFUL"],
-        "LANGUAGE_RULE": src.constants["LANGUAGE_RULE"],
+        "languageRule()": src.constants["LANGUAGE_RULE"],
         "QUIET_RULES": src.constants["QUIET_RULES"],
         "now": date_text(opts.now),
     }

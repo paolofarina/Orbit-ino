@@ -29,13 +29,13 @@ internal fun worthRetrying(code: Int) = code == 0 || code == 1001 || code == 101
 internal fun friendlyReason(code: Int, detail: String): String {
     val text = detail.lowercase()
     return when {
-        code == 1000 -> "A presto"
-        aboutTheAllowance(text) || code == 429 -> "Ho parlato tanto: l'uso gratuito di Google si ricarica tra un po'"
+        code == 1000 -> tr("A presto")
+        aboutTheAllowance(text) || code == 429 -> tr("Ho parlato tanto: l'uso gratuito di Google si ricarica tra un po'")
         aboutTheKey(text) || code == 401 || code == 403 ->
-            "La chiave Gemini non funziona: controllala nelle impostazioni"
-        aboutTheModel(text) -> "Google ha cambiato qualcosa: serve un aggiornamento dell'app"
-        code == 1011 || code == 1013 || code in 500..599 -> "Google ha un problema momentaneo: riprova tra poco"
-        "timeout" in text || "timed out" in text -> "Google ci mette troppo a rispondere: riprova tra un minuto"
-        else -> "Connessione a Google persa"
+            tr("La chiave Gemini non funziona: controllala nelle impostazioni")
+        aboutTheModel(text) -> tr("Google ha cambiato qualcosa: serve un aggiornamento dell'app")
+        code == 1011 || code == 1013 || code in 500..599 -> tr("Google ha un problema momentaneo: riprova tra poco")
+        "timeout" in text || "timed out" in text -> tr("Google ci mette troppo a rispondere: riprova tra un minuto")
+        else -> tr("Connessione a Google persa")
     }
 }

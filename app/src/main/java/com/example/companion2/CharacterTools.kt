@@ -15,8 +15,8 @@ internal fun characterTools(character: Character) = listOf(
     VoiceTool(
         declare(
             "set_personality",
-            "Save a new personality ONLY when the user explicitly asks to change your character, e.g. be more ironic, calm or formal. Use a short description in Italian. The preference persists across conversations.",
-            "description" to input("string", "New personality description in Italian, at most 600 characters."),
+            "Save a new personality ONLY when the user explicitly asks to change your character, e.g. be more ironic, calm or formal. Use a short description in ${Words.language.english}. The preference persists across conversations.",
+            "description" to input("string", "New personality description in ${Words.language.english}, at most 600 characters."),
             waits = true
         )
     ) { args ->

@@ -59,7 +59,7 @@ fun ScrollArea(
                     Modifier.padding(bottom = 4.dp).size(40.dp).clip(CircleShape)
                         .background(Color(0xFF17303A)).border(1.dp, Accent, CircleShape)
                         .clickable(role = Role.Button) { scope.launch { scroll.animateScrollBy(step) } }
-                        .semantics { contentDescription = "Altro più in basso" },
+                        .semantics { contentDescription = tr("Altro più in basso") },
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(Modifier.size(18.dp)) {

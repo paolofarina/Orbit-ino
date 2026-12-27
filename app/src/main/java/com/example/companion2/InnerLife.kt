@@ -26,27 +26,27 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
         if (working) return
         val key = currentKey()
         if (key.isBlank()) {
-            status = "Serve prima la chiave Gemini"
+            status = tr("Serve prima la chiave Gemini")
             return
         }
         working = true
-        status = "Sta studiando…"
+        status = tr("Sta studiando…")
         thread(name = "homework") {
             try {
                 val reply = GeminiText.ask(key, homeworkPrompt(), withSearch = true)
                     ?: GeminiText.ask(key, homeworkPrompt(), withSearch = false)  // search not allowed
-                    ?: throw IllegalStateException("no answer from Gemini")
+                    ?: throw IllegalStateException(tr("nessuna risposta da Gemini"))
                 val json = JSONObject(reply.substring(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
                 val hobby = json.optString("hobby").trim()
                 val entry = json.optString("entry").trim()
                 if (hobby.isNotEmpty()) settings.hobby = hobby
                 if (entry.isNotEmpty()) settings.addJournal(entry)
                 settings.lastHomework = LocalDate.now().toString()
-                status = "Per oggi ha finito"
+                status = tr("Per oggi ha finito")
             } catch (e: Exception) {
                 Log.e("Orbit", "Homework failed", e)
                 retryAt = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
-                status = "Studio non riuscito: ${e.message ?: e.javaClass.simpleName}"
+                status = tr("Studio non riuscito: {1}", e.message ?: e.javaClass.simpleName)
             } finally {
                 working = false
             }
@@ -78,6 +78,6 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
                 "Every so often, interests drift: if it feels natural, you may move on to a related " +
                 "new hobby, and say so in the entry.\n\n"
         )
-        append("Reply with only this JSON: {\"hobby\": \"your hobby now\", \"entry\": \"today's journal entry\"}")
+        append("Reply with only this JSON: {\"hobby\": \"your hobby now\", \"entry\": \"today's journal entry\"}, both in ${Words.language.english}.")
     }
 }

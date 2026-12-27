@@ -49,7 +49,7 @@ class AlarmRingingService : Service() {
                 handler.postDelayed(this, 1500L)
                 return
             }
-            ReminderAlarms.trace(this@AlarmRingingService, "La suoneria si è fermata: uso il bip")
+            ReminderAlarms.trace(this@AlarmRingingService, tr("La suoneria si è fermata: uso il bip"))
             ringtone?.stop()
             ringtone = null
             startBeeps()
@@ -59,6 +59,7 @@ class AlarmRingingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Words.start(this)
         if (intent?.action == STOP) {
             finish(acknowledged = true)
             return START_NOT_STICKY
@@ -69,13 +70,13 @@ class AlarmRingingService : Service() {
             return START_NOT_STICKY
         }
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Allarme in corso", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Avviso e pulsante STOP per la suoneria del timer"
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, tr("Allarme in corso"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = tr("Avviso e pulsante STOP per la suoneria del timer")
             setSound(null, null)
         })
         // Without a banner, for when the app is on screen with its own STOP window
-        manager.createNotificationChannel(NotificationChannel(QUIET_CHANNEL, "Allarme con l'app aperta", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Voce nella tendina, senza riquadro sopra gli occhi"
+        manager.createNotificationChannel(NotificationChannel(QUIET_CHANNEL, tr("Allarme con l'app aperta"), NotificationManager.IMPORTANCE_LOW).apply {
+            description = tr("Voce nella tendina, senza riquadro sopra gli occhi")
         })
         state.value = (state.value + incoming).takeLast(20)
         val notification = buildNotification(this, ringingNow = true)
@@ -87,7 +88,7 @@ class AlarmRingingService : Service() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Foreground alarm rejected", e)
-            ReminderAlarms.trace(this, "Suoneria rifiutata da Android: ${e.javaClass.simpleName}")
+            ReminderAlarms.trace(this, tr("Suoneria rifiutata da Android: {1}", e.javaClass.simpleName))
             stopSelf()
             return START_NOT_STICKY
         }
@@ -101,9 +102,8 @@ class AlarmRingingService : Service() {
         acquireForAlarm()
         handler.postDelayed(timeout, RING_LIMIT_MS)
         val audio = getSystemService(AudioManager::class.java)
-        val sound = if (ringtone != null) "suoneria" else if (tone != null) "bip" else "nessun suono"
-        ReminderAlarms.trace(this, "Suona: $sound, volume ${audio.getStreamVolume(AudioManager.STREAM_ALARM)}" +
-            " su ${audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)}")
+        val sound = if (ringtone != null) tr("suoneria") else if (tone != null) tr("bip") else tr("nessun suono")
+        ReminderAlarms.trace(this, tr("Suona: {1}, volume {2} su {3}", sound, audio.getStreamVolume(AudioManager.STREAM_ALARM), audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)))
         return START_NOT_STICKY
     }
 
@@ -274,11 +274,11 @@ class AlarmRingingService : Service() {
                 Intent(context, AlarmStopReceiver::class.java), flags)
             return NotificationCompat.Builder(context, if (ReminderAlarms.appOnScreen) QUIET_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_timer_notification)
-                .setContentTitle("Orbit-ino · Tempo scaduto")
+                .setContentTitle(tr("Orbit-ino · Tempo scaduto"))
                 .setContentText(labels.joinToString(" · "))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(labels.joinToString("\n")))
                 .setContentIntent(show)
-                .addAction(R.drawable.ic_timer_notification, "STOP", stop)
+                .addAction(R.drawable.ic_timer_notification, tr("STOP"), stop)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setOnlyAlertOnce(true)

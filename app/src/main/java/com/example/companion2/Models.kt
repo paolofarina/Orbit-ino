@@ -20,8 +20,8 @@ object Models {
         dir.mkdirs()
         val part = File(dir, "$name.part")
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("download failed (error ${response.code})")
-            val body = response.body ?: throw IOException("download was empty")
+            if (!response.isSuccessful) throw IOException(tr("scaricamento non riuscito (errore {1})", response.code))
+            val body = response.body ?: throw IOException(tr("il file scaricato è vuoto"))
             val total = body.contentLength()
             body.byteStream().use { input ->
                 part.outputStream().use { output ->
@@ -37,7 +37,7 @@ object Models {
                 }
             }
         }
-        if (!part.renameTo(file)) throw IOException("couldn't save the model")
+        if (!part.renameTo(file)) throw IOException(tr("non riesco a salvare il modello"))
         return file
     }
 

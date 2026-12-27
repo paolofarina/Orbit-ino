@@ -113,7 +113,7 @@ class Visits(
         if (System.currentTimeMillis() < sounds.hushedUntil || Random.nextInt(30) != 0) return
         gemini.showExpression("daydream", 5000)
         sounds.play(Sound.THINK, 0.4f)
-        val thought = "…penso a: ${settings.hobby}"
+        val thought = tr("…penso a: {1}", settings.hobby)
         gemini.status = thought
         scope.launch {
             delay(6000)
@@ -128,7 +128,7 @@ class Visits(
             if (event.allDay || event.id in eventsWarned) continue
             val until = event.start - now
             if (until in 1..10 * 60_000L) {
-                if (settings.addReminder(event.start, "${event.title} (inizia ora)", isEvent = true) == null) {
+                if (settings.addReminder(event.start, tr("{1} (inizia ora)", event.title), isEvent = true) == null) {
                     eventsWarned.add(event.id)
                 }
             }

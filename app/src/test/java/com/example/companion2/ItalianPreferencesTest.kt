@@ -7,9 +7,9 @@ import org.junit.Test
 class ItalianPreferencesTest {
     @Test
     fun italianIsDefaultForEveryConversation() {
-        assertTrue(LANGUAGE_RULE.contains("Always speak Italian"))
-        assertTrue(LANGUAGE_RULE.contains("conversation in Italian again"))
-        assertEquals(listOf("Sì?", "Dimmi.", "Ti ascolto."), VoiceSamples.REPLY_LINES)
+        assertTrue(languageRule().contains("Always speak Italian"))
+        assertTrue(languageRule().contains("conversation in Italian"))
+        assertEquals(listOf("Sì?", "Dimmi.", "Ti ascolto."), VoiceSamples.replyLines())
     }
 
     @Test

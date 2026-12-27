@@ -19,7 +19,7 @@ const val GESTURE_MODEL_URL =
     "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task"
 
 class Gestures(private val context: Context, private val settings: Settings) {
-    @Volatile var status = "Spento"
+    @Volatile var status = tr("Spento")
     @Volatile private var recognizer: GestureRecognizer? = null
     @Volatile private var preparing = false
     // A gesture has to show up in two checks in a row (so a passing hand doesn't count)
@@ -34,9 +34,9 @@ class Gestures(private val context: Context, private val settings: Settings) {
         preparing = true
         thread(name = "gestures-setup") {
             try {
-                status = "Scarico il modello dei gesti (circa 8 MB)…"
+                status = tr("Scarico il modello dei gesti (circa 8 MB)…")
                 val file = Models.get(File(context.filesDir, "models"), "gesture_recognizer.task", GESTURE_MODEL_URL) {
-                    status = "Scarico il modello dei gesti… $it%"
+                    status = tr("Scarico il modello dei gesti… {1}%", it)
                 }
                 val options = GestureRecognizer.GestureRecognizerOptions.builder()
                     .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(Models.map(file)).build())
@@ -44,10 +44,10 @@ class Gestures(private val context: Context, private val settings: Settings) {
                     .setMinHandDetectionConfidence(0.5f)
                     .build()
                 recognizer = GestureRecognizer.createFromOptions(context, options)
-                status = "Pronto · prova a salutare con la mano"
+                status = tr("Pronto · prova a salutare con la mano")
             } catch (e: Exception) {
                 Log.e("Orbit", "Gesture setup failed", e)
-                status = "Gesti non disponibili: ${e.message ?: e.javaClass.simpleName}"
+                status = tr("Gesti non disponibili: {1}", e.message ?: e.javaClass.simpleName)
             } finally {
                 preparing = false
             }

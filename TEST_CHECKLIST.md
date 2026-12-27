@@ -26,6 +26,14 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Languages (0.2.18, not yet tested on a phone)
+- [ ] After the update everything is still in Italian, and it still speaks Italian
+- [ ] Voce e carattere → Lingua → English: the settings change at once, then the hints on the eyes
+- [ ] In English: a conversation, a 10 second timer (its STOP window and notification), "Yes?" when called by name
+- [ ] Back to Italiano: everything is Italian again, also after closing and reopening the app
+- [ ] English texts fit their rows and buttons (settings menu on the left, choices, tiles)
+- [ ] A new installation on an English phone starts in English
+
 ## Updates (0.2.17, not yet tested on a phone)
 - [ ] With a new version already announced, Ricontrolla finds a later one; if there's none it says so
 - [ ] Scarica e installa gets the latest version, even if an older one was announced

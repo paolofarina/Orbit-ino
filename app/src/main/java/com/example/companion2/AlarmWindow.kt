@@ -43,7 +43,7 @@ fun AlarmWindow(labels: List<String>, ringing: Boolean, onStop: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Tempo scaduto", fontSize = 26.sp, color = if (ringing) Warn else Muted, fontWeight = FontWeight.Medium)
+            Text(tr("Tempo scaduto"), fontSize = 26.sp, color = if (ringing) Warn else Muted, fontWeight = FontWeight.Medium)
             // Several at once: smaller, so they still fit
             val size = if (labels.size > 1) 34.sp else 52.sp
             labels.take(4).forEach {
@@ -52,15 +52,15 @@ fun AlarmWindow(labels: List<String>, ringing: Boolean, onStop: () -> Unit) {
                     maxLines = if (labels.size > 1) 1 else 3, overflow = TextOverflow.Ellipsis
                 )
             }
-            if (labels.size > 4) Text("e altri ${labels.size - 4}", fontSize = 22.sp, color = Muted)
+            if (labels.size > 4) Text(tr("e altri {1}", labels.size - 4), fontSize = 22.sp, color = Muted)
         }
         Box(
             Modifier.size(if (ringing) 200.dp else 120.dp).clip(CircleShape)
                 .background(if (ringing) Accent else Panel).clickable(role = Role.Button, onClick = onStop),
             contentAlignment = Alignment.Center
         ) {
-            if (ringing) Text("STOP", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color(0xFF06222A))
-            else Text("OK", fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Ink)
+            if (ringing) Text(tr("STOP"), fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color(0xFF06222A))
+            else Text(tr("OK"), fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Ink)
         }
     }
 }

@@ -121,42 +121,44 @@ val SettingsColors = darkColorScheme(
 )
 
 // Every page, with the one its back arrow goes to (null = a section on the left)
-enum class Page(val title: String, val parent: Page? = null) {
-    BRIEF("In breve"),
-    VOICE("Voce e carattere"),
-    ALARMS("Sveglie e timer"),
-    POWER("Schermo e batteria"),
-    HOME("Casa e musica"),
-    PRIVACY("Privacy e memoria"),
-    ADVANCED("Avanzate"),
+enum class Page(private val italianTitle: String, val parent: Page? = null) {
+    BRIEF(later("In breve")),
+    VOICE(later("Voce e carattere")),
+    ALARMS(later("Sveglie e timer")),
+    POWER(later("Schermo e batteria")),
+    HOME(later("Casa e musica")),
+    PRIVACY(later("Privacy e memoria")),
+    ADVANCED(later("Avanzate")),
 
-    NAME("Nome", VOICE),
-    VOICES("Voce", VOICE),
-    CHARACTER("Carattere su misura", VOICE),
-    ALARM_LOG("Ultimi allarmi", ALARMS),
-    NIGHT_HOURS("Orario notturno", POWER),
-    TOWN("Città per il meteo", HOME),
-    MUSIC_APPS("App per la musica", HOME),
-    MEMORY("Cosa ricorda di me", PRIVACY),
+    NAME(later("Nome"), VOICE),
+    VOICES(later("Voce"), VOICE),
+    CHARACTER(later("Carattere su misura"), VOICE),
+    ALARM_LOG(later("Ultimi allarmi"), ALARMS),
+    NIGHT_HOURS(later("Orario notturno"), POWER),
+    TOWN(later("Città per il meteo"), HOME),
+    MUSIC_APPS(later("App per la musica"), HOME),
+    MEMORY(later("Cosa ricorda di me"), PRIVACY),
 
-    CONVERSATION("Conversazione", ADVANCED),
-    WAKE("Attivazione vocale", ADVANCED),
-    EYES("Occhi", ADVANCED),
-    BEHAVIOR("Comportamento", ADVANCED),
-    MORE_PRIVACY("Privacy avanzata", ADVANCED),
-    PHONE("Avvio e telefono", ADVANCED),
-    ACCESSORIES("Accessori", ADVANCED),
-    INFO("Aggiornamenti e informazioni", ADVANCED),
+    CONVERSATION(later("Conversazione"), ADVANCED),
+    WAKE(later("Attivazione vocale"), ADVANCED),
+    EYES(later("Occhi"), ADVANCED),
+    BEHAVIOR(later("Comportamento"), ADVANCED),
+    MORE_PRIVACY(later("Privacy avanzata"), ADVANCED),
+    PHONE(later("Avvio e telefono"), ADVANCED),
+    ACCESSORIES(later("Accessori"), ADVANCED),
+    INFO(later("Aggiornamenti e informazioni"), ADVANCED),
 
-    WAKE_WORDS("Parole di attivazione", WAKE),
-    TEACH("Insegnagli la tua voce", WAKE),
-    HOBBY("Un suo hobby", BEHAVIOR),
-    LOG("Conversazioni recenti", MORE_PRIVACY),
-    KEY("Chiave Gemini", PHONE),
-    NECK("Collo motorizzato", ACCESSORIES),
-    COMPUTER("Computer", ACCESSORIES),
-    PEERS("Altri Orbit in casa", ACCESSORIES),
-    GUIDE("Guida ai gesti e ai comandi", INFO);
+    WAKE_WORDS(later("Parole di attivazione"), WAKE),
+    TEACH(later("Insegnagli la tua voce"), WAKE),
+    HOBBY(later("Un suo hobby"), BEHAVIOR),
+    LOG(later("Conversazioni recenti"), MORE_PRIVACY),
+    KEY(later("Chiave Gemini"), PHONE),
+    NECK(later("Collo motorizzato"), ACCESSORIES),
+    COMPUTER(later("Computer"), ACCESSORIES),
+    PEERS(later("Altri Orbit in casa"), ACCESSORIES),
+    GUIDE(later("Guida ai gesti e ai comandi"), INFO);
+
+    val title get() = tr(italianTitle)
 
     // The section it belongs to, lit up on the left
     val section: Page get() = parent?.section ?: this
@@ -278,7 +280,7 @@ private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () ->
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
-            Text("Torna agli occhi", fontSize = textSp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(tr("Torna agli occhi"), fontSize = textSp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Ink)
         }
     }
 }
@@ -347,14 +349,14 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
     }
     VOICE_KINDS.forEach { kind ->
         // Grouped: female, male, in between
-        Text(kind.uppercase(), fontSize = 13.sp, color = Muted, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(tr(kind).uppercase(), fontSize = 13.sp, color = Muted, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 4.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             VOICES.filter { it.kind == kind }.forEach { voice ->
                 val name = voice.name
-                val sound = voice.sound
+                val sound = tr(voice.sound)
                 val chosen = settings.voice == name
                 Row(
                     Modifier
@@ -407,7 +409,7 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
     }
     when {
         problem.isNotEmpty() -> Text(problem, color = Accent, fontSize = 15.sp)
-        loading != null -> Text("Preparo la voce $loading (la prima volta ci vuole qualche secondo)…", color = Muted, fontSize = 15.sp)
+        loading != null -> Text(tr("Preparo la voce {1} (la prima volta ci vuole qualche secondo)…", loading), color = Muted, fontSize = 15.sp)
     }
 }
 
@@ -419,23 +421,23 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
     var showKey by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf("") }
     if (!gemini.hasKey()) {
-        Text("Aggiungi una chiave per iniziare a parlare.", color = Accent, fontSize = 17.sp)
+        Text(tr("Aggiungi una chiave per iniziare a parlare."), color = Accent, fontSize = 17.sp)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = settings.apiKey,
             onValueChange = { settings.apiKey = it.trim() },
             singleLine = true,
-            placeholder = { Text("Incolla la chiave API qui (inizia con AIza)") },
+            placeholder = { Text(tr("Incolla la chiave API qui (inizia con AIza)")) },
             visualTransformation =
                 if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Nascondi" else "Mostra") }
+        TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) tr("Nascondi") else tr("Mostra")) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { links.openUri("https://aistudio.google.com/apikey") }) {
-            Text("Ottieni una chiave")
+            Text(tr("Ottieni una chiave"))
         }
         OutlinedButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -444,20 +446,20 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
                 settings.apiKey = pasted
                 testResult = ""
             }
-        }) { Text("Incolla") }
+        }) { Text(tr("Incolla")) }
         Button(
             onClick = {
-                testResult = "Verifica in corso…"
+                testResult = tr("Verifica in corso…")
                 testKey(settings.apiKey.ifBlank { BuildConfig.GEMINI_API_KEY }) { testResult = it }
             },
             enabled = gemini.hasKey()
-        ) { Text("Verifica") }
+        ) { Text(tr("Verifica")) }
         Text(testResult, color = if (testResult.startsWith("✓")) Accent else Color.Gray)
     }
     if (settings.apiKey.isBlank() && gemini.hasKey()) {
         Text(
-            "Nessuna chiave inserita: questa versione di prova usa quella di local.properties. " +
-                "Le versioni pubblicate non ce l'hanno.",
+            tr("Nessuna chiave inserita: questa versione di prova usa quella di local.properties. " +
+                "Le versioni pubblicate non ce l'hanno."),
             color = Muted
         )
     }
@@ -608,18 +610,18 @@ fun ApplianceSettings(settings: Settings, more: SettingsRows.() -> Unit = {}) {
     }
 
     SettingsGroup {
-        switch("Si apre all'accensione del telefono", settings.autoStart) { on ->
+        switch(tr("Si apre all'accensione del telefono"), settings.autoStart) { on ->
             settings.autoStart = on
             if (on && !canOpenItself) askToOpenItself()
         }
         if (settings.autoStart && !canOpenItself) {
-            button("Manca un permesso di Android", "Consenti", "Attiva «Mostra sopra altre app», o non può aprirsi da solo") {
+            button(tr("Manca un permesso di Android"), tr("Consenti"), tr("Attiva «Mostra sopra altre app», o non può aprirsi da solo")) {
                 askToOpenItself()
             }
         }
         switch(
-            "Blocca lo schermo su Orbit-ino", settings.pinned,
-            "Per uscire tieni premuti insieme Indietro e Recenti"
+            tr("Blocca lo schermo su Orbit-ino"), settings.pinned,
+            tr("Per uscire tieni premuti insieme Indietro e Recenti")
         ) { on ->
             settings.pinned = on
             try {
@@ -628,7 +630,7 @@ fun ApplianceSettings(settings: Settings, more: SettingsRows.() -> Unit = {}) {
                 Log.w("Orbit", "Pinning failed", e)
             }
         }
-        switch("Riparte da solo dopo un errore", settings.comeBack) { settings.comeBack = it }
+        switch(tr("Riparte da solo dopo un errore"), settings.comeBack) { settings.comeBack = it }
         more()
     }
 }

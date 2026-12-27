@@ -208,7 +208,7 @@ fun BackArrow(onClick: () -> Unit) {
         Modifier.width(48.dp).height(44.dp).clip(RoundedCornerShape(22.dp))
             .border(1.dp, Color(0xFF39404D), RoundedCornerShape(22.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Indietro" },
+            .semantics { contentDescription = tr("Indietro") },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(18.dp)) {
