@@ -46,7 +46,7 @@ val MUSIC_APPS = listOf(
 // Orbit plays your music: sees what's playing in any music app on the phone (Spotify, YouTube
 // Music…), controls it, starts music by search, lowers it while you talk, fades it out on a
 // sleep timer, and keeps a small memory of what you play.
-class MusicControl(private val context: Context, private val settings: Settings) {
+class MusicControl(private val context: Context, private val settings: Settings) : MusicPlayer {
     private val handler = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
     private val sessions = context.getSystemService(MediaSessionManager::class.java)
@@ -196,7 +196,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
     // ---- Controls ----
 
     // "pause", "resume", "next", "previous", "louder", "quieter", "like"; returns what happened
-    fun control(action: String): String {
+    override fun control(action: String): String {
         if (ownAudio() && action in listOf("pause", "resume", "next", "previous", "like")) {
             when (action) {
                 "pause" -> orbit.pause()
@@ -257,7 +257,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
     }
 
     // "Play some jazz": plays music matching the search. Returns what happened, for Gemini to say.
-    fun play(query: String): String {
+    override fun play(query: String): String {
         makeAudible()
         val wanted = MUSIC_APPS.firstOrNull { it.first == settings.musicApp }?.third
         // An app that's already open can be asked directly (Orbit stays on screen)
@@ -307,17 +307,17 @@ class MusicControl(private val context: Context, private val settings: Settings)
 
     // What's on, in words (for Gemini)
     // Internet radio ("play some jazz") and soundscapes ("play rain"), straight from Orbit
-    fun playRadio(what: String): String {
+    override fun playRadio(what: String): String {
         makeAudible()
         return orbit.playRadio(what)
     }
 
-    fun playSounds(kind: String): String {
+    override fun playSounds(kind: String): String {
         makeAudible()
         return orbit.playSoundscape(kind)
     }
 
-    fun describe(): String = when {
+    override fun describe(): String = when {
         ownAudio() && orbit.playing -> "Playing ${if (orbit.kind == "radio") "internet radio" else "Orbit's soundscape"}: ${orbit.title}"
         ownAudio() -> "Paused: ${orbit.title}"
         phonePlaying && title.isNotBlank() -> "Playing on the phone ($appName): \"$title\" by $artist"
@@ -375,7 +375,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
 
     // ---- Sleep timer ----
 
-    fun sleepTimer(minutes: Double): String {
+    override fun sleepTimer(minutes: Double): String {
         if (minutes <= 0) {
             cancelSleepTimer()
             return "Sleep timer off"

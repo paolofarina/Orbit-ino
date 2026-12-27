@@ -272,19 +272,13 @@ class MainActivity : ComponentActivity() {
         player = MusicControl(this, settings)
         player.start()
         player.onSongChanged = { title, artist -> runOnUiThread { songChanged(title, artist) } }
-        gemini.onMusic = { name, args -> musicTool(name, args) }
+        gemini.musicPlayer = player
+        gemini.onMusicStarted = { runOnUiThread { endAfterReply() } }
         // The voice direction test records in stereo, so the usual microphone pauses meanwhile
         neck.voice.onStart = { mic.stop() }
         neck.voice.onStop = { if (!asleep && allowed(Manifest.permission.RECORD_AUDIO)) mic.start() }
         // Weather in words when asked (and in the eyes while it says it); its town is remembered
-        gemini.onWeather = { name, args ->
-            if (name == "set_location") {
-                weather.setTown(args.optString("town"))
-            } else {
-                // (the eyes zoom in and show it while Orbit talks: see Face)
-                weather.report(args.optString("when", "now"))
-            }
-        }
+        gemini.forecasts = weather
         lifecycleScope.launch {
             var last = System.nanoTime()
             while (true) {
@@ -556,7 +550,6 @@ class MainActivity : ComponentActivity() {
             }
             "end_conversation" -> afterSpeaking { gemini.stop() }
             "change_volume" -> changeVolume(louder = args.optString("direction") != "down")
-            "set_greeting" -> settings.greet = args.optBoolean("on", true)
         }
     }
 
@@ -1690,30 +1683,6 @@ class MainActivity : ComponentActivity() {
                 gemini.showExpression("love", 2600)
             }
         }
-    }
-
-    // Gemini asked for music
-    private fun musicTool(name: String, args: JSONObject): String {
-        val result = when (name) {
-            "play_music" -> player.play(args.optString("query"))
-            "play_radio" -> player.playRadio(args.optString("what"))
-            "play_sounds" -> player.playSounds(args.optString("kind"))
-            "music" -> player.control(args.optString("action"))
-            "now_playing" -> player.describe()
-            "music_sleep_timer" -> player.sleepTimer(args.optDouble("minutes", 0.0))
-            else -> "Unknown"
-        }
-        // Music started: close the conversation once Orbit's had its word, so the music comes
-        // back up to full (it's kept low while you talk, and the music itself would keep the
-        // conversation open). "Orby" opens a new one any time.
-        val starting = name in listOf("play_music", "play_radio", "play_sounds") ||
-            (name == "music" && args.optString("action") == "resume")
-        val failed = listOf("Couldn't", "None", "Orbit is locked", "Unknown", "No ").any { result.startsWith(it) }
-        if (starting && !failed) {
-            runOnUiThread { endAfterReply() }
-            return "$result. The conversation closes after your reply so they can listen."
-        }
-        return result
     }
 
     // Waits for Orbit's short reply to start and finish (or for it to say nothing), then ends the conversation

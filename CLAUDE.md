@@ -39,12 +39,14 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 
 | File | What it holds |
 |---|---|
-| `MainActivity.kt` | Activity, permissions, camera + ML Kit face detection, sleep/doze, greetings, reminders loop, tool routing (`voiceCommand`, `musicTool`), message delivery |
+| `MainActivity.kt` | Activity, permissions, camera + ML Kit face detection, sleep/doze, greetings, reminders loop, actions asked for by voice (`voiceCommand`), message delivery |
 | `Settings.kt` | Constants and the `Settings` class (every option, Compose-state backed, SharedPreferences) |
 | `Face.kt` | `Mood`, `FaceTracker`, the `Face` composable (moods, expressions, looking, weather zoom view, hints) and the start-up `Intro` |
 | `EyeDrawing.kt` | Eye drawing (holographic and classic), weather icons and tints, state border, music bars, small corner icons |
 | `Expressions.kt` | Every expression and idle move as data (`Pose`, `MOVES`, `IDLE_MOVES`), read by both the eyes and the neck |
 | `GeminiLive.kt` | The conversation: WebSocket, setup, system instructions, function tools, transcripts, diary, reconnects |
+| `VoiceTools.kt` | What a voice command is (`VoiceTool`: its description for Gemini and what it does) and `ToolBox`, all of them |
+| `TimerTools.kt`, `MusicTools.kt`, `WeatherTools.kt`, `MemoryTools.kt`, `CharacterTools.kt`, `BodyTools.kt` | The voice commands, by area. To add one, add a `VoiceTool` to its file and a test to `VoiceToolsTest.kt` |
 | `GeminiText.kt` | One-off Gemini text/photo requests (model picking, `ask`, `askAboutPhotos`) |
 | `Audio.kt` | `Microphone` (16 kHz, echo cancelling) and `Speaker` (24 kHz, call mode for interrupting) |
 | `WakeWord.kt` | Offline wake word with Vosk (model downloaded on first use) |
@@ -92,7 +94,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
   session resumption; reconnects on `goAway`; transient errors retry automatically.
 * Ends after a quiet spell (default 30 s). After starting music it closes itself so the music
   comes back to full volume (the music would otherwise keep the conversation open, ducked).
-* Function tools (most answered in `GeminiLive.answerTools`): expressions, memory
+* Function tools (in the `*Tools.kt` files; the looks, which send a photo, are in `GeminiLive`): expressions, memory
   (`remember`, `forget`, `set_user_name`), `search_diary`, reminders/timers, focus sessions,
   moments, hobby, birthday, `look` (one photo, only when asked), screen looks, `find_screen` /
   `aim_screen`, `turn_head`, `check_view` (can it see you, from face tracking), messages
