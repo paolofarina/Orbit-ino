@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.17
+
+- Aggiornamenti: «Ricontrolla» c'è sempre, anche quando è già segnalata una versione nuova, e «Scarica e installa» prende sempre l'ultima uscita.
+
 ## Orbit-ino 0.2.16
 
 - Voce e carattere → Intelligenza: scegli tra Veloce (Gemini 3.8 Live, risponde subito) e Riflessivo (Gemini 3.8 Live Extended Thinking, ragiona di più ma è più lento). Riflessivo è in prova: alcuni comandi a voce potrebbero non partire.

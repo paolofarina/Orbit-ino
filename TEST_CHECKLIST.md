@@ -26,6 +26,11 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Updates (0.2.17, not yet tested on a phone)
+- [ ] With a new version already announced, Ricontrolla finds a later one; if there's none it says so
+- [ ] Scarica e installa gets the latest version, even if an older one was announced
+- [ ] The two buttons and the version fit on one row in landscape
+
 ## Two models and 30 voices (0.2.16, not yet tested on a phone)
 - [ ] Veloce (the usual): a timer, the weather, "what do you see?" and music work as before; it waits for the
       weather before it answers
