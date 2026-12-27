@@ -39,7 +39,11 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 
 | File | What it holds |
 |---|---|
-| `MainActivity.kt` | Activity, permissions, camera + ML Kit face detection, sleep/doze, greetings, reminders loop, actions asked for by voice (`voiceCommand`), message delivery |
+| `MainActivity.kt` | Activity: sets everything up and connects it, permissions, falling asleep and waking, taps, actions asked for by voice (`voiceCommand`), music reactions |
+| `Cameras.kt` | The cameras: ML Kit face detection, movement, a covered camera, photos when asked |
+| `Sleep.kt` | Whether it's asleep and why (you, the night, the heat), and when a face means you're back |
+| `PhoneScreen.kt` | The phone's screen: full screen, staying on, dimming beside a timer, upside down |
+| `Visits.kt` | When it speaks first: greetings, messages, nudges, calendar heads-ups, daydreams |
 | `Settings.kt` | Constants and the `Settings` class (every option, Compose-state backed, SharedPreferences) |
 | `Face.kt` | `Mood`, `FaceTracker`, the `Face` composable (moods, expressions, looking, weather zoom view, hints) and the start-up `Intro` |
 | `EyeDrawing.kt` | Eye drawing (holographic and classic), weather icons and tints, state border, music bars, small corner icons |
