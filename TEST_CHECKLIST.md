@@ -26,6 +26,10 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Four more languages (0.2.19, not yet tested on a phone; translations not read by native speakers)
+- [ ] Español, Français, Deutsch and Português: settings, hints on the eyes, a conversation, a timer
+- [ ] Their longest texts fit: the settings menu on the left, choices, tiles, the STOP window (German first)
+
 ## Languages (0.2.18, not yet tested on a phone)
 - [ ] After the update everything is still in Italian, and it still speaks Italian
 - [ ] Voce e carattere → Lingua → English: the settings change at once, then the hints on the eyes

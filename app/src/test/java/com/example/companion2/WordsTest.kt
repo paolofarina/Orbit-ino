@@ -63,6 +63,8 @@ class WordsTest {
     @Test fun aNewPhoneSpeaksItsOwnLanguageOrEnglish() {
         assertEquals(Language.ITALIAN, Language.ofPhone(Locale.ITALY))
         assertEquals(Language.ENGLISH, Language.ofPhone(Locale.US))
+        assertEquals(Language.GERMAN, Language.ofPhone(Locale("de", "AT")))
+        assertEquals(Language.PORTUGUESE, Language.ofPhone(Locale("pt", "BR")))
         assertEquals(Language.ENGLISH, Language.ofPhone(Locale.JAPAN))
     }
 
