@@ -1,32 +1,24 @@
 package com.example.companion2
 
-// What it means when Google closes or refuses a connection: what to tell you, and whether web
-// search is worth leaving out for a while. Codes are WebSocket close codes (1000 and up) or HTTP
+// What it means when Google closes or refuses a connection: what to tell you, and whether
+// it's worth trying again. Codes are WebSocket close codes (1000 and up) or HTTP
 // errors; 0 means the network failed before Google answered.
 
 private fun aboutTheKey(text: String) = "api key" in text || "permission" in text
 // ("rate limit", not "rate": Google's own method names contain "generate")
 private fun aboutTheAllowance(text: String) = "quota" in text || "exhausted" in text || "rate limit" in text
 
-// Google says an allowance is used up. It doesn't say which one: talking and web search have
-// separate ones, and people on the free plan report that the one for search can be zero. Asking for
-// search then closes the whole conversation, even with plenty of talking left.
+// Google says the free allowance is used up
 internal fun allowanceSpent(code: Int, detail: String) = code == 429 || aboutTheAllowance(detail.lowercase())
 
 private fun aboutTheModel(text: String) = "model" in text && ("not found" in text || "not supported" in text)
 
-// Google refused the conversation. Web search could be why (its allowance is used up, or it doesn't
-// combine with the other tools): how long to go without it (ms), 0 = that's not the reason. Never
-// for good: this phone stays on for weeks, and it would have no web search all along.
-internal fun pauseSearchFor(code: Int, detail: String): Long {
+// Google didn't accept the setup (or gave no reason, 1011). While carrying on an earlier
+// conversation, that may simply have expired: a fresh one can still work.
+internal fun setupRefused(code: Int, detail: String): Boolean {
     val text = detail.lowercase()
-    return when {
-        allowanceSpent(code, detail) -> 6 * 3_600_000L
-        code == 0 || aboutTheKey(text) || aboutTheModel(text) -> 0L
-        code == 400 || code == 1007 || code == 1008 -> 6 * 3_600_000L  // "I don't accept this setup"
-        code == 1011 -> 10 * 60_000L                                   // no reason given: maybe
-        else -> 0L
-    }
+    return code in listOf(400, 1007, 1008, 1011) &&
+        !allowanceSpent(code, detail) && !aboutTheKey(text) && !aboutTheModel(text)
 }
 
 // Worth quietly trying again as it was: the network, or a hiccup on Google's side. Not a used-up

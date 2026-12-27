@@ -14,7 +14,7 @@ import org.json.JSONObject
 // homework, and picking out which photo shows your computer screen. Call from a background thread.
 object GeminiText {
     private val client = OkHttpClient.Builder()
-        .readTimeout(90, TimeUnit.SECONDS)  // searching and writing can take a while
+        .readTimeout(90, TimeUnit.SECONDS)  // thinking and writing can take a while
         .build()
     @Volatile private var model: String? = null
 
@@ -53,8 +53,8 @@ object GeminiText {
     }
 
     // A text question; returns the answer, or null if Google refused the request
-    fun ask(key: String, prompt: String, withSearch: Boolean = false): String? =
-        generate(key, JSONArray().put(JSONObject().put("text", prompt)), withSearch)
+    fun ask(key: String, prompt: String): String? =
+        generate(key, JSONArray().put(JSONObject().put("text", prompt)))
 
     // A question about some photos (JPEGs, shown to the model numbered in order)
     fun askAboutPhotos(key: String, prompt: String, photos: List<ByteArray>): String? {
@@ -70,14 +70,13 @@ object GeminiText {
             )
         }
         parts.put(JSONObject().put("text", prompt))
-        return generate(key, parts, withSearch = false)
+        return generate(key, parts)
     }
 
-    private fun generate(key: String, parts: JSONArray, withSearch: Boolean): String? {
+    private fun generate(key: String, parts: JSONArray): String? {
         val body = JSONObject().put(
             "contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))
         )
-        if (withSearch) body.put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject())))
         val request = Request.Builder()
             .url("https://generativelanguage.googleapis.com/v1beta/${model(key)}:generateContent")
             .header("x-goog-api-key", key)
@@ -85,7 +84,7 @@ object GeminiText {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                Log.w("Orbit", "Gemini request refused (${response.code}), search=$withSearch")
+                Log.w("Orbit", "Gemini request refused (${response.code})")
                 return null
             }
             val answer = JSONObject(response.body?.string().orEmpty())

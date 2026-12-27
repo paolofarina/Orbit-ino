@@ -174,7 +174,6 @@ class Settings(context: Context) : Reminders, Memories, Character, Abilities {
     var quietTimeout by number("quietTimeout", 30f)   // seconds of quiet before a conversation ends
     var dozeAfter by number("dozeAfter", 3f)          // minutes with nobody around before dozing
     var allowInterrupt by switch("allowInterrupt", true)  // talk over Orbit mid-sentence
-    var webSearch by switch("webSearch", true)        // Gemini may search the web
     var expressions by switch("expressions", true)    // Gemini shows feelings with the eyes
     override var greet by switch("greet", false)                // say hello when you sit down
     var greetAfter by number("greetAfter", 10f)       // minutes away before it greets you

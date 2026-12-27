@@ -6,7 +6,7 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 // Orbit's own life between conversations. Once a day, while idle, it "does homework" on its
-// hobby: it asks Gemini (with web search, so the facts are real) to learn one new thing and
+// hobby: it asks Gemini to learn one new thing and
 // write a short journal entry about it. Its hobby and journal are kept on the phone and
 // shared with it at the start of each conversation, so it can tell you what it's been up to.
 // Interests can drift over time, and you can suggest a new hobby in conversation.
@@ -33,8 +33,7 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
         status = tr("Sta studiando…")
         thread(name = "homework") {
             try {
-                val reply = GeminiText.ask(key, homeworkPrompt(), withSearch = true)
-                    ?: GeminiText.ask(key, homeworkPrompt(), withSearch = false)  // search not allowed
+                val reply = GeminiText.ask(key, homeworkPrompt())
                     ?: throw IllegalStateException(tr("nessuna risposta da Gemini"))
                 val json = JSONObject(reply.substring(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
                 val hobby = json.optString("hobby").trim()
@@ -60,7 +59,7 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
         if (settings.hobby.isBlank()) {
             append(
                 "You don't have a hobby yet. Pick one that suits a curious little desk companion " +
-                    "and that you can learn about online (for example astronomy, bird calls, " +
+                    "and that there's a lot to learn about (for example astronomy, bird calls, " +
                     "origami, the history of clocks, cooking around the world).\n"
             )
         } else {
@@ -72,7 +71,7 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
             recent.forEach { append("- $it\n") }
         }
         append(
-            "\nToday, learn one real, interesting new thing about your hobby (search the web) that " +
+            "\nToday, learn one real, interesting new thing about your hobby (a fact you're sure of) that " +
                 "isn't already in your journal. Then write a journal entry of 2 or 3 short, casual " +
                 "sentences, in the first person, about what you learned and how you feel about it. " +
                 "Every so often, interests drift: if it feels natural, you may move on to a related " +

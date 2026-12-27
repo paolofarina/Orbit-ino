@@ -646,7 +646,6 @@ private fun AdvancedPage(open: (Page) -> Unit) {
 private fun ConversationPage(settings: Settings, mic: Microphone) {
     SettingsGroup {
         switch(tr("Posso interromperlo mentre parla"), settings.allowInterrupt) { settings.allowInterrupt = it }
-        switch(tr("Cerca sul web"), settings.webSearch) { settings.webSearch = it }
         switch(tr("Sottotitoli"), settings.captions) { settings.captions = it }
         switch(tr("Suggerimenti in basso sullo schermo"), settings.showHints) { settings.showHints = it }
         slider(

@@ -88,11 +88,6 @@ class GeminiLive(
     // Something for Orbit to say as soon as it's connected (the arrival greeting)
     @Volatile private var greeting: String? = null
 
-    // Web search can make Google refuse the whole conversation (its own allowance is used up, or it
-    // doesn't combine with other tools). Then we connect again without search, and leave it out
-    // until this time (see pauseSearchFor).
-    @Volatile private var noSearchUntil = 0L
-    @Volatile private var usingSearch = false
     // The model of the current connection (see Brain)
     @Volatile private var brain = Brain.FAST
     // The slower model said something ("let me think…") and is still working on the real answer:
@@ -300,7 +295,6 @@ class GeminiLive(
     private fun connect(apiKey: String): WebSocket {
         brain = Brain.of(settings.brain)
         ponderingSince = 0L
-        usingSearch = settings.webSearch && System.currentTimeMillis() >= noSearchUntil
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         // The key goes in a header (like Google's own libraries do), not in the web address
@@ -334,19 +328,13 @@ class GeminiLive(
     // The connection closed or failed. Only connected early: nobody needs to know.
     private fun lost(webSocket: WebSocket, code: Int, detail: String) {
         if (webSocket != socket) return
-        val pauseSearch = pauseSearchFor(code, detail)
         if (warm) {
-            // Its name may be next: be ready to connect without what Google just refused
-            if (usingSearch && pauseSearch > 0) noSearchUntil = System.currentTimeMillis() + pauseSearch
             dropWarm(webSocket)
             return
         }
         // Google's own words, for "Conversazioni recenti": the message on screen is a summary
         if (code != 1000) ConvoLog.note("Google closed the connection: $code ${detail.take(300)}")
-        ended(
-            webSocket, friendlyReason(code, detail), worthRetrying(code, detail), pauseSearch,
-            allowanceSpent(code, detail)
-        )
+        ended(webSocket, friendlyReason(code, detail), worthRetrying(code, detail), setupRefused(code, detail))
     }
 
     // Google can accept the connection and then never finish setting it up. Without this it would
@@ -589,7 +577,8 @@ class GeminiLive(
 
         for (i in 0 until functions.length()) brain.adapt(functions.getJSONObject(i))
         if (functions.length() > 0) tools.put(JSONObject().put("functionDeclarations", functions))
-        if (usingSearch) tools.put(JSONObject().put("googleSearch", JSONObject()))
+        // (No Google Search here: on the free plan its allowance can be zero, and then asking for it makes
+        // Google refuse the whole conversation)
 
         val setup = JSONObject()
             .put("model", "models/${brain.model}")
@@ -665,7 +654,10 @@ class GeminiLive(
             "\n\nYour tools work silently in the background. Never say a tool's name, its settings or " +
                 "its result word for word; just carry on talking naturally."
         )
-        if (usingSearch) append("\n\nYou can search the web for current information like news and scores.")
+        append(
+            "\n\nYou can't search the web. If they ask for something current that your tools don't give you " +
+                "(news, scores, prices, opening hours), say simply that you can't look it up."
+        )
         append(
             "\n\nFor the weather, always use get_weather (never search, and never guess temperatures or " +
                 "conditions if get_weather fails). " + if (settings.weatherTown.isBlank()) {
@@ -1093,30 +1085,16 @@ class GeminiLive(
         sendAnswers(webSocket, JSONArray().put(toolAnswer(call, result)))
     }
 
-    // pauseSearch: how long to go without web search, if that may be what Google refused (ms)
-    // spent: Google said an allowance is used up
-    private fun ended(
-        webSocket: WebSocket, why: String, transient: Boolean = false, pauseSearch: Long = 0L, spent: Boolean = false
-    ) {
+    // refused: Google didn't accept the setup (see setupRefused)
+    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false, refused: Boolean = false) {
         if (webSocket != socket) return
         socket = null
         // Refused before it got going, while carrying on an earlier conversation: that may simply have
         // expired, so start a fresh one
-        if (!ready && resumeHandle != null && pauseSearch > 0 && !spent) {
+        if (!ready && resumeHandle != null && refused) {
             resumeHandle = null
             continuing = true
             start()
-            return
-        }
-        // Refused before it got going, or a used-up allowance at any point (that can also come once
-        // it starts to answer): try straight away without web search
-        if ((!ready || spent) && usingSearch && pauseSearch > 0) {
-            noSearchUntil = System.currentTimeMillis() + pauseSearch
-            ready = false
-            speaker.stop()
-            continuing = true
-            start()
-            status = tr("Mi collego senza ricerca web…")
             return
         }
         // A hiccup on Google's side or the network: quietly try again (twice at most), carrying

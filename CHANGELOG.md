@@ -2,8 +2,8 @@
 
 ## Orbit-ino 0.2.20
 
-- Se Google dice che l'uso gratuito è finito mentre è attiva la ricerca web, Orbit riprova subito senza ricerca invece di arrendersi: sul piano gratuito la ricerca può avere un limite a parte, anche zero. Per 6 ore conversa senza cercare sul web, poi ci riprova.
-- Se il limite è finito davvero, lo dice subito invece di ricollegarsi altre due volte.
+- Orbit torna a rispondere con la chiave gratuita: tolta la ricerca sul web, che Google rifiuta nel piano gratuito chiudendo tutta la conversazione. Se gli chiedi notizie o risultati, dice che non può cercarli. Meteo, musica, timer e memoria restano uguali.
+- Se l'uso gratuito è finito davvero, lo dice subito invece di ricollegarsi altre due volte.
 - In Conversazioni recenti c'è anche il motivo esatto scritto da Google quando chiude la connessione.
 
 ## Orbit-ino 0.2.19
