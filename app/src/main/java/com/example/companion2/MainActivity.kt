@@ -903,6 +903,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // One face detector for as long as the app runs: the camera restarts often (the screen turns,
+    // it wakes up, the back camera was used), and each new detector would keep its memory
+    private val faceDetector = lazy {
+        FaceDetection.getClient(
+            FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)  // smiles
+                .build()
+        )
+    }
+
     // Turns on the front camera and sends each frame to the face detector
     private fun startCamera() {
         val providerFuture = ProcessCameraProvider.getInstance(this)
@@ -913,16 +924,10 @@ class MainActivity : ComponentActivity() {
             frontCapture = null
             cameraRotation = null
             if (asleep && privacy) return@addListener
-            val detector = FaceDetection.getClient(
-                FaceDetectorOptions.Builder()
-                    .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-                    .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)  // smiles
-                    .build()
-            )
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
-            analysis.setAnalyzer(cameraExecutor) { frame -> findFace(frame, detector) }
+            analysis.setAnalyzer(cameraExecutor) { frame -> findFace(frame, faceDetector.value) }
 
             provider.unbindAll()
             // Face tracking plus real photos when asked; if this phone can't do both at once,
@@ -955,13 +960,9 @@ class MainActivity : ComponentActivity() {
             photoWanted = null
             deliver(if (image != null) takePhoto(frame) else null)
         }
-        // Asleep: look for a face once a second. Dozing or warm: twice a second (keeps it cool).
+        // Only as often as it helps right now (keeps the phone cool): see faceCheckGap
         val now = System.currentTimeMillis()
-        val gap = when {
-            asleep -> 1000
-            dozing() || heat.level >= 1 -> 500
-            else -> 0
-        }
+        val gap = faceCheckGap(asleep, dozing() || heat.level >= 1, tracker.seesFace(), settings.neckOn)
         if (image == null || now - lastFaceCheck < gap) {
             frame.close()
             return
@@ -976,9 +977,11 @@ class MainActivity : ComponentActivity() {
         if (!asleep) checkCovered(frame)
         if (settings.habits && !asleep && !tracker.seesFace() && !dozing()) noticeMovement(frame) else lastGrid = null
 
-        // An upright picture for hand gestures (3 times a second) and recognizing faces (once a
-        // second, only while it needs to), made only when one of them wants it
-        val gestureDue = settings.gesturesOn && gestures.ready && !asleep && now - lastGestureCheck > 330
+        // An upright picture for hand gestures (3 times a second, while someone's
+        // there: a hand may hide the face for a moment) and recognizing faces (once a second, only
+        // while it needs to), made only when one of them wants it
+        val gestureDue = settings.gesturesOn && gestures.ready && !asleep &&
+            now - tracker.lastAround < 5000 && now - lastGestureCheck > 330
         val peopleDue = settings.peopleOn && !asleep && now - lastPeopleCheck > 1000 && people.wantsLook(now)
         val picture = if (gestureDue || peopleDue) uprightPicture(frame) else null
         if (gestureDue && picture != null) {
@@ -1591,6 +1594,8 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         agents.stop()
         peers.stop()
+        // (on the camera's thread, so it can't close in the middle of a look)
+        cameraExecutor.execute { if (faceDetector.isInitialized()) faceDetector.value.close() }
         cameraExecutor.shutdown()
         peopleExecutor.shutdown()
         neck.link.stop()

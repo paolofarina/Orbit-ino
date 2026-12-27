@@ -58,6 +58,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `DayCalendar.kt` | Today's calendar events |
 | `ScreenFinder.kt`, `DeskLink.kt` | Finding and looking at the computer screen (camera + neck, or Orbit Desk) |
 | `Heat.kt` | Thermal watchdog |
+| `Pace.kt` | How often the eyes are drawn and the camera looks for a face: slower when nobody is there |
 | `SettingsScreen.kt` | Settings frame: `Page` (every page and its section), the section list, shared pickers |
 | `SettingsPages.kt` | The settings pages, in Italian: seven sections; rarely used ones under Avanzate |
 | `SettingsRows.kt` | The rows every settings page is built from (`SettingsGroup`: switch, slider, choices, link, button) |

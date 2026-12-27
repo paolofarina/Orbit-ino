@@ -65,6 +65,7 @@ import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -228,11 +229,9 @@ fun Face(
     var expressionLook by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var expressionShake by remember { mutableStateOf(0f to 0f) }  // nod / head-shake wobble
 
-    LaunchedEffect(Unit) {
-        // Share the intro's clock, so the shimmer carries on smoothly from the intro
-        if (animationStart == 0L) animationStart = withFrameNanos { it }
-        while (true) withFrameNanos { time = (it - animationStart) / 1_000_000_000f }
-    }
+    // Each picture's time, passed on from the easing loop to the looking loop. One loop sets the
+    // pace for both, so resting eyes really are drawn less often (see eyesRest).
+    val frames = remember { Channel<Long>(Channel.CONFLATED) }
 
     // Blink every 2-6 seconds (not while asleep)
     LaunchedEffect(Unit) {
@@ -517,8 +516,8 @@ fun Face(
         }
     }
 
-    // Every screen frame (60 or 120 a second), ease the eyes toward where the mood loop wants
-    // them. Done per frame rather than in the mood loop so motion is smooth, not steppy.
+    // Every screen frame (60 or 120 a second; fewer while resting with nobody there), ease the
+    // eyes toward where the mood loop wants them. Done per frame rather than in the mood loop so motion is smooth, not steppy.
     // The smile and wink are quick on purpose: a snappy change reads as a new expression,
     // a slow one as the ring draining.
     LaunchedEffect(Unit) {
@@ -529,7 +528,20 @@ fun Face(
         var lastSyllable = 0L
         var zoomProgress = 0f  // linear 0..1; the eyes use a smoothed copy (slow start, slow finish)
         while (true) {
+            val clock = System.currentTimeMillis()
+            val rest = eyesRest(
+                mood,
+                eyesShut = shut.value > 0.98f && goalShut == 1f,
+                someoneHere = clock - tracker.lastAround < 10_000,
+                busy = gemini.expression() != null || zoomGoal > 0f || zoom > 0f ||
+                    player.playing || music.playing || clock - tracker.motionAt < 2500
+            )
+            if (rest > 0) delay(rest)
             val now = withFrameNanos { it }
+            // Shares the intro's clock, so the shimmer carries on smoothly from the intro
+            if (animationStart == 0L) animationStart = now
+            time = (now - animationStart) / 1_000_000_000f
+            frames.trySend(now)
             val ms = if (last == 0L) 16f else ((now - last) / 1_000_000f).coerceIn(1f, 100f)
             last = now
             grow.snapTo(grow.value + (goalGrow - grow.value) * easing(0.3f, ms))
@@ -641,7 +653,7 @@ fun Face(
             if (target != null) {
                 // Follow the target on a spring, every frame: quick to start, a tiny overshoot,
                 // then it settles, like real eyes landing on something
-                val now = withFrameNanos { it }
+                val now = frames.receive()
                 val dt = if (lastFrame == 0L) 0.016f else ((now - lastFrame) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
                 lastFrame = now
                 speedX += (LOOK_SPRING * (target.first - lookX.value) - LOOK_DAMPING * speedX) * dt
