@@ -1,5 +1,10 @@
 # Changelog
 
+## Orbit-ino 0.2.13
+
+- Impostazioni: tutte e sette le sezioni, "Avanzate" compresa, sono visibili senza scorrere, perché si dividono l'altezza dello schermo. Prima l'ultima poteva restare nascosta sotto il bordo.
+- Quando una pagina continua più in basso, il bordo sfuma e compare una freccia: toccandola si scende.
+
 ## Orbit-ino 0.2.12
 
 - Riordino interno: fotocamere, sonno, schermo e saluti hanno ciascuno il proprio file. Le regole su quando dormire e svegliarsi ora hanno i loro test. Nell'uso non cambia nulla; correggere i problemi di risveglio è più semplice.

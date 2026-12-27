@@ -16,7 +16,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -28,11 +30,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -213,12 +213,10 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
                     )
                 }
                 Crossfade(targetState = page, animationSpec = tween(150), label = "page") { shown ->
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = if (shown.parent != null) 8.dp else 0.dp, bottom = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ScrollArea(
+                        Modifier.fillMaxSize(), Backdrop,
+                        PaddingValues(top = if (shown.parent != null) 8.dp else 0.dp, bottom = 6.dp),
+                        Arrangement.spacedBy(12.dp)
                     ) { PageContent(shown, parts) { page = it } }
                 }
             }
@@ -226,37 +224,46 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
     }
 }
 
-// The sections down the left side, and the way back to the eyes under them. On a very short screen
-// the list scrolls rather than hiding anything; the button always stays.
+// The sections down the left side, and the way back to the eyes under them. All seven must be in
+// sight without scrolling, so they share the height there is: phones differ, and so does Android's
+// "display size". Larger Android text makes the names (and the list) grow, up to where they still
+// fit. Only on an extremely short screen does the list scroll, with an arrow that says so.
 @Composable
 private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () -> Unit) {
+    val textSize = with(LocalDensity.current) { minOf(17.sp.toDp(), 20.dp) }
+    val textSp = with(LocalDensity.current) { textSize.toSp() }
     Column(
         Modifier
-            .width(212.dp)
+            .width(212.dp * (textSize / 17.dp).coerceAtLeast(1f))
             .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(Panel)
             .border(1.dp, Hairline, RoundedCornerShape(22.dp))
             .padding(8.dp)
     ) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SECTIONS.forEach { section ->
-                val on = section == selected
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (on) Accent.copy(alpha = 0.16f) else Color.Transparent)
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(section) })
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Text(
-                        section.title, fontSize = 17.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                        color = if (on) Ink else Muted,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
-                    )
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // Whole pixels, rounded down: seven rows rounded up would be a hair too tall, and scroll
+            val share = with(LocalDensity.current) { (constraints.maxHeight / SECTIONS.size).toDp() }
+            val rowHeight = share.coerceIn(SHORTEST_SECTION, 44.dp)
+            ScrollArea(Modifier.fillMaxSize(), Panel) {
+                SECTIONS.forEach { section ->
+                    val on = section == selected
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(rowHeight)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (on) Accent.copy(alpha = 0.16f) else Color.Transparent)
+                            .selectable(selected = on, role = Role.Tab, onClick = { onSelect(section) })
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            section.title, fontSize = textSp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            color = if (on) Ink else Muted,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
                 }
             }
         }
@@ -264,17 +271,20 @@ private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () ->
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(44.dp)
                 .clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.22f), AccentSoft.copy(alpha = 0.22f))))
                 .border(1.dp, Brush.horizontalGradient(listOf(Accent, AccentSoft)), CircleShape)
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
-            Text("Torna agli occhi", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Torna agli occhi", fontSize = textSp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Ink)
         }
     }
 }
+
+// Any lower and the sections would be hard to hit with a finger
+private val SHORTEST_SECTION = 34.dp
 
 // The start of a setting: its name, and a short explanation in plain words
 @Composable
