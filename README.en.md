@@ -1,4 +1,4 @@
-> This is the original English README of [Orbit](https://github.com/dinosaurmike/Orbit), kept for reference. Orbit-ino is its Italian version: [README in italiano](README.md).
+> This is the original English README of [Orbit](https://github.com/dinosaurmike/Orbit), kept for reference. Orbit-ino is its Italian version: [guide in English](https://paolofarina.github.io/Orbit-ino/?lang=en), [README in italiano](README.md).
 
 # Orbit
 

@@ -57,7 +57,7 @@ Dettagli in inglese: [docs/PRIVACY.md](docs/PRIVACY.md).
 - [docs-orbitino.md](docs-orbitino.md): compilazione, firma e collaudo.
 - [README originale in inglese](README.en.md): funzioni complete, collo motorizzato e Orbit Desk.
 
-La guida è in [`docs/index.html`](docs/index.html), senza strumenti di compilazione: basta aprirla nel browser.
+La guida è in [`docs/index.html`](docs/index.html), senza strumenti di compilazione. È in sei lingue: i testi italiani sono nella pagina, le traduzioni in [`docs/sito/lingue`](docs/sito/lingue). Per provarla in locale: `python3 -m http.server -d docs`.
 
 ## Licenza
 

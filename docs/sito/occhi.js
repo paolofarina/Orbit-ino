@@ -1,6 +1,7 @@
 // The guide's eyes: a small copy of the app's holographic eyes (EyeDrawing.kt), and what they do
-// when you tap them or pick a phrase. Nothing here talks to Gemini: the replies are examples.
-{
+// when you tap them or pick a phrase. Its words go through lingua.js. Nothing here talks to Gemini: the replies are examples.
+lingua.ready.then(() => {
+const { t } = lingua
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const REST = { open: 1, wide: 1, arch: 0, lookX: 0, lookY: 0, light: 1, bob: 0, zoom: 1, wink: 0 }
 
@@ -168,7 +169,7 @@ const ASLEEP = { open: 0.22, arch: 1, light: 0.5, lookY: 0.5 }
   const box = document.getElementById('face'), eyes = new Eyes(box), say = box.querySelector('.say')
   let state = 'idle', back = 0
   const set = (next, words) => {
-    state = next; say.textContent = words
+    state = next; say.textContent = t(words)
     if (next === 'idle') eyes.show({}); else if (next === 'talk') eyes.show({ wide: 1.1, light: 1.1, lookY: -0.1 })
     else if (next === 'sleep') eyes.show(ASLEEP, 'z')
   }
@@ -240,15 +241,15 @@ const ASLEEP = { open: 0.22, arch: 1, light: 0.5, lookY: 0.5 }
     list.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button))
     eyes.show(look, extra)
     const small = document.createElement('small')
-    small.textContent = what
-    reply.replaceChildren(says, small)
+    small.textContent = t(what)
+    reply.replaceChildren(t(says), small)
   }
   for (const [title, phrases] of GROUPS) {
     const group = document.createElement('div'), h = document.createElement('h3'), chips = document.createElement('div')
-    group.className = 'group'; chips.className = 'chips'; h.textContent = title
+    group.className = 'group'; chips.className = 'chips'; h.textContent = t(title)
     for (const p of phrases) {
       const b = document.createElement('button')
-      b.type = 'button'; b.textContent = `«${p[0]}»`; b.setAttribute('aria-pressed', false)
+      b.type = 'button'; b.textContent = t(p[0]); b.setAttribute('aria-pressed', false)
       b.addEventListener('click', () => pick(b, p))
       chips.append(b)
     }
@@ -256,4 +257,4 @@ const ASLEEP = { open: 0.22, arch: 1, light: 0.5, lookY: 0.5 }
   }
   pick(list.querySelector('button'), GROUPS[0][1][0])
 }
-}
+})

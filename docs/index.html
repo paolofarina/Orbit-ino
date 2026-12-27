@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" class="wait">
 <head>
 <meta charset="utf-8">
 <title>Guida di Orbit-ino</title>
@@ -11,6 +11,7 @@
 <meta property="og:description" content="Un telefono Android diventa un assistente che ti guarda e ti risponde in italiano.">
 <meta property="og:image" content="https://paolofarina.github.io/Orbit-ino/sito/anteprima.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090c'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6'%3E%3Ccircle cx='10' cy='16' r='4.6'/%3E%3Ccircle cx='22' cy='16' r='4.6'/%3E%3C/g%3E%3C/svg%3E">
+<noscript><style>.wait body{visibility:visible!important}</style></noscript>
 <style>
 @font-face{font-family:Outfit;src:url(sito/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* The app's own colours (SettingsScreen.kt) and the two fringes of its eyes (EyeDrawing.kt) */
@@ -33,6 +34,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 nav{display:flex;gap:6px 26px;flex-wrap:wrap;justify-content:flex-end;padding:20px max(5vw,20px)}
 nav a{color:var(--muted);text-decoration:none;font-size:16px;padding:8px 0}
 nav a:hover{color:var(--ink)}
+nav select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:6px 12px;min-height:40px;cursor:pointer}
+/* Until the chosen language is in, rather than a flash of Italian */
+.wait body{visibility:hidden}
 
 .hero{position:relative;min-height:min(100svh,900px);display:grid;grid-template-rows:auto minmax(280px,1fr) auto;background:radial-gradient(60% 55% at 50% 34%,#101c26,transparent)}
 .eyes{position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
@@ -130,6 +134,7 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
 <header class="hero">
   <nav aria-label="Sezioni">
     <a href="#frasi">Cosa dirgli</a><a href="#installa">Installa</a><a href="#batteria">Batteria</a><a href="#privacy">Privacy</a><a href="#problemi">Problemi</a>
+    <select id="lingua" aria-label="Lingua del sito"></select>
   </nav>
   <div class="eyes" id="face"><canvas aria-hidden="true"></canvas><p class="say" aria-live="polite">Tocca gli occhi, come faresti sul telefono</p></div>
   <div class="foot"><div class="in">
@@ -246,6 +251,7 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
     <li><a href="https://github.com/paolofarina/Orbit-ino/blob/main/LICENSE">Licenza MIT</a></li>
   </ul>
 </div></footer>
+<script src="sito/lingua.js"></script>
 <script src="sito/occhi.js"></script>
 </body>
 </html>
