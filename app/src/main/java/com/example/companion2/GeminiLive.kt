@@ -186,6 +186,11 @@ class GeminiLive(
     @Volatile var musicPlayer: MusicPlayer? = null
     @Volatile var onMusicStarted: (() -> Unit)? = null
     @Volatile var forecasts: Forecasts? = null
+    // They asked to stop the music (heard in their words, not left to Gemini). Set by MainActivity.
+    @Volatile var onStopMusic: (() -> Unit)? = null
+    private var theirWords = ""         // what they've said since the last reply
+    private var spokeThisTurn = false   // it has said something in the turn that's going on
+    private val heldAnswers = mutableListOf<JSONObject>()  // sent at the end of the turn (see Brain)
     // The voice commands of the current conversation
     @Volatile private var voiceTools = ToolBox(emptyList())
 
@@ -247,6 +252,12 @@ class GeminiLive(
         speaker.play(pcm, speechRate(settings.speechSpeed))
     }
 
+    // Music is starting in the middle of a conversation: the microphone would pass the singing on as
+    // if it were you, and Gemini would answer it. The conversation closes in a moment anyway.
+    private fun ignoreMusic(starting: Boolean) {
+        muteUntil = if (starting) System.currentTimeMillis() + 20_000 else 0L
+    }
+
     // "Shh": stop talking right now (the conversation stays open)
     fun hush() {
         speaker.stop()
@@ -294,6 +305,9 @@ class GeminiLive(
     // Opens a connection to Google, for a conversation or early (see `warm`)
     private fun connect(apiKey: String): WebSocket {
         brain = Brain.of(settings.brain)
+        synchronized(heldAnswers) { heldAnswers.clear() }
+        theirWords = ""
+        spokeThisTurn = false
         ponderingSince = 0L
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -795,7 +809,7 @@ class GeminiLive(
             } +
             memoryTools(settings) { notesAtStart } +
             weatherTools { forecasts } +
-            musicTools({ musicPlayer }) { onMusicStarted?.invoke() } +
+            musicTools({ musicPlayer }, onStarting = ::ignoreMusic) { onMusicStarted?.invoke() } +
             timerTools(settings) +
             bodyTools(
                 settings,
@@ -825,6 +839,24 @@ class GeminiLive(
         )
         .put("behavior", "NON_BLOCKING")
 
+    // Gemini has started on its reply, so they've finished: if it was "stop the music", stop it now,
+    // whether or not Gemini goes on to use the music command
+    private fun checkStopMusic() {
+        if (!asksToStopMusic(theirWords)) return
+        theirWords = ""
+        ConvoLog.note("Heard them ask to stop the music")
+        onStopMusic?.invoke()
+    }
+
+    private fun sendHeldAnswers(webSocket: WebSocket) {
+        val answers = JSONArray()
+        synchronized(heldAnswers) {
+            heldAnswers.forEach { answers.put(brain.release(it, spokeThisTurn)) }
+            heldAnswers.clear()
+        }
+        if (answers.length() > 0) sendAnswers(webSocket, answers)
+    }
+
     private fun handle(webSocket: WebSocket, text: String) {
         if (webSocket != socket) return  // message from an old conversation
         val message = JSONObject(text)
@@ -852,7 +884,10 @@ class GeminiLive(
             reconnect(webSocket)
             return
         }
-        message.optJSONObject("toolCall")?.let { answerTools(webSocket, it) }
+        message.optJSONObject("toolCall")?.let {
+            checkStopMusic()
+            answerTools(webSocket, it)
+        }
 
         val content = message.optJSONObject("serverContent") ?: return
         // You talked over it: stop its voice right away
@@ -863,6 +898,7 @@ class GeminiLive(
         content.optJSONObject("inputTranscription")?.optString("text")?.let { words ->
             addToTranscript("Them", words)
             ConvoLog.heard(words)
+            theirWords = (theirWords + words).takeLast(200)
             if (words.isNotBlank()) {  // real words, not just a noise: now it waits for the reply
                 lastActivity = System.currentTimeMillis()
                 if (!speaker.busy()) waitingForReply = true
@@ -871,6 +907,8 @@ class GeminiLive(
         content.optJSONObject("outputTranscription")?.optString("text")?.let { words ->
             addToTranscript("Orbit", words)
             ConvoLog.said(words)
+            checkStopMusic()
+            if (words.isNotBlank()) spokeThisTurn = true
             if (replyFinished) caption = ""
             replyFinished = false
             caption = (caption + words).takeLast(160)
@@ -878,6 +916,10 @@ class GeminiLive(
         }
         if (content.optBoolean("turnComplete")) {
             replyFinished = true
+            checkStopMusic()
+            theirWords = ""
+            sendHeldAnswers(webSocket)
+            spokeThisTurn = false
             val working = content.optString("interactionStatus") == "IN_PROGRESS"
             if (!working && ponderingSince != 0L) lastActivity = System.currentTimeMillis()
             ponderingSince = if (working) System.currentTimeMillis() else 0L
@@ -886,6 +928,7 @@ class GeminiLive(
         for (i in 0 until parts.length()) {
             val audio = parts.getJSONObject(i).optJSONObject("inlineData") ?: continue
             waitingForReply = false
+            spokeThisTurn = true
             lastActivity = System.currentTimeMillis()
             speaker.play(Base64.decode(audio.getString("data"), Base64.DEFAULT), speechRate(settings.speechSpeed))
         }
@@ -932,7 +975,12 @@ class GeminiLive(
                 }
                 continue
             }
-            answers.put(toolAnswer(call, tool?.answer(args)))
+            val result = tool?.answer(args)
+            if (result == null && brain.holdsQuietAnswers) {
+                synchronized(heldAnswers) { heldAnswers.add(toolAnswer(call, null)) }
+            } else {
+                answers.put(toolAnswer(call, result))
+            }
         }
         if (answers.length() > 0) sendAnswers(webSocket, answers)
     }

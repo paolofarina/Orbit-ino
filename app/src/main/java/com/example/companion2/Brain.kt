@@ -32,6 +32,20 @@ enum class Brain(val key: String, private val italianLabel: String, val model: S
         else -> JSONObject().put("result", "ok").put("scheduling", "SILENT")
     }
 
+    // Whether a "nothing to say" answer has to wait for the end of Gemini's turn. Sent in the middle of
+    // it, FAST starts another turn by itself: it says the same thing twice, or answers itself. Reported
+    // for this model on Google's forum (thread 208817), with this as what stopped it.
+    val holdsQuietAnswers get() = this == FAST
+
+    // How a held answer is sent. If Gemini has spoken, that's all; if the turn was only the command, it
+    // still owes a reply. (Google's page puts "scheduling" inside the response, its staff say beside
+    // it: it's in both places.)
+    fun release(answer: JSONObject, spoke: Boolean): JSONObject {
+        val timing = if (spoke) "SILENT" else "WHEN_IDLE"
+        answer.getJSONObject("response").put("scheduling", timing)
+        return answer.put("scheduling", timing)
+    }
+
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: FAST
     }

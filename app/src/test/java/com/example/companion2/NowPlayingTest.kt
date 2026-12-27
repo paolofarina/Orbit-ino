@@ -17,6 +17,13 @@ class NowPlayingTest {
         assertEquals("Nothing is playing", describeMusic(null, access = true))
     }
 
+    @Test fun stopTheMusicIsUnderstoodWithoutGemini() {
+        for (said in listOf("Ferma la musica.", "Orby, stop musica", "metti in pausa la canzone", "Spegni la radio per favore",
+            "stop the music", "para la música", "arrête la musique", "Mach die Musik aus", "desliga a música")) assertTrue(said, asksToStopMusic(said))
+        for (said in listOf("", "ferma la musica tra 30 minuti", "ferma la musica fra mezz'ora", "non fermare la musica", "metti la musica",
+            "stop the music in half an hour", "ferma il timer", "che musica è?", "basta questa musica, metti un'altra canzone")) assertFalse(said, asksToStopMusic(said))
+    }
+
     @Test fun itNamesTheSong() {
         val song = NowPlaying("It's Tricky", "Run-DMC", "Metrolist", playing = true)
         assertEquals("Playing (Metrolist): \"It's Tricky\" by Run-DMC", describeMusic(song, access = true))

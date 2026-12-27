@@ -14,15 +14,17 @@ interface MusicPlayer {
 
 // Music by voice. Gemini waits for the answer, so it can say what's playing.
 // onStarted: music has just started, so the conversation should make way for it.
-internal fun musicTools(player: () -> MusicPlayer?, onStarted: () -> Unit): List<VoiceTool> {
+// onStarting: true just before it tries to play something, false if nothing began after all.
+internal fun musicTools(player: () -> MusicPlayer?, onStarting: (Boolean) -> Unit = {}, onStarted: () -> Unit): List<VoiceTool> {
     fun tool(declaration: JSONObject, starts: (JSONObject) -> Boolean = { false }, reply: String = SHORT_REPLY, run: MusicPlayer.(JSONObject) -> String) =
         VoiceTool(declaration, slow = true) { args ->
+            if (starts(args)) onStarting(true)
             val result = player()?.run(args) ?: "Music isn't available"
             // Music started: close the conversation once Orbit's had its word, so the music comes
             // back up to full (it's kept low while you talk, and the music itself would keep the
             // conversation open). "Orby" opens a new one any time.
             val worked = PLAY_FAILURES.none { result.startsWith(it) }
-            if (starts(args) && worked) onStarted()
+            if (starts(args)) if (worked) onStarted() else onStarting(false)
             result + (if (starts(args) && worked) ". The conversation closes after your reply so they can listen." else "") +
                 " ($reply)"
         }
@@ -35,12 +37,13 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarted: () -> Unit): List
                     "Swift\", \"play my Discover Weekly\"). For a genre or mood with no particular artist, " +
                     "use play_radio instead. Turn what they want into a short search. Foreign names may sound the " +
                     "way their own language reads them (Italian \"ran di em si\" is Run-DMC): work out who they " +
-                    "mean and spell it the usual way. If you really can't tell, ask before playing anything.",
+                    "mean and spell it the usual way. If you really can't tell, ask before playing anything. Otherwise don't announce it: use this straight away and speak once, after.",
                 "query" to input("string", "What to search for, e.g. \"lofi focus\" or \"Shake It Off\"."),
                 waits = true
             ),
             starts = { true },
-            reply = "Say in a few words what you're putting on, by name, so they hear whether you understood."
+            reply = "If you haven't said yet what you're putting on, say it once, in a few words, by name. " +
+                "If you already have, say nothing more, unless something else is playing."
         ) { play(it.optString("query")) },
         tool(
             declare(
@@ -88,6 +91,35 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarted: () -> Unit): List
         ) { sleepTimer(it.optDouble("minutes", 0.0)) }
     )
 }
+
+// "Stop the music" in their own words, once they've finished the sentence. Short and plain only:
+// "stop it in 30 minutes" (the sleep timer) and "don't stop it" are for Gemini to understand.
+internal fun asksToStopMusic(said: String): Boolean {
+    val words = said.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    if (words.isEmpty() || words.size > 9) return false
+    if (words.any { word -> word in NOT_NOW || word.any { it.isDigit() } }) return false
+    // "Stop this and put on…" is for Gemini too, but "put it on pause" (metti in pausa) is a stop
+    if (words.any { it in PUT_ON } && words.none { it in setOf("pausa", "pause") }) return false
+    return words.any { it in STOP_WORDS } && words.any { it in MUSIC_WORDS }
+}
+
+private val STOP_WORDS = setOf(
+    "ferma", "fermare", "fermi", "stop", "stoppa", "spegni", "basta", "interrompi", "pausa", "chiudi",
+    "pause", "para", "apaga", "detén", "pausar", "arrête", "coupe", "éteins", "stoppe", "stopp",
+    "anhalten", "ausschalten", "aus", "pausiere", "desliga", "parar"
+)
+private val MUSIC_WORDS = setOf(
+    "musica", "canzone", "brano", "radio", "music", "song", "música", "canción", "musique", "chanson",
+    "musik", "lied", "rádio", "metrolist", "spotify"
+)
+private val PUT_ON = setOf("metti", "put", "play", "pon", "mets", "spiel", "põe")
+// Not now, not at all, or not only that
+private val NOT_NOW = setOf(
+    "non", "tra", "fra", "dopo", "quando", "minuti", "minuto", "ore", "mezz", "mezzora", "altra", "cambia",
+    "don", "not", "in", "after", "when", "minutes", "another", "cuando", "después", "minutos", "otra",
+    "ne", "pas", "dans", "après", "quand", "autre", "nicht", "nach", "wenn", "minuten", "andere",
+    "não", "daqui", "depois", "outra"
+)
 
 private const val SHORT_REPLY = "Reply in a couple of words at most, or not at all."
 

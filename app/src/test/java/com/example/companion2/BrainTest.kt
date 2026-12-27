@@ -32,6 +32,17 @@ class BrainTest {
     }
 
     @Test
+    fun quietAnswersWaitForTheEndOfTheTurn() {
+        fun held() = JSONObject().put("name", "express").put("response", Brain.FAST.response(null))
+        assertEquals(listOf(true, false), listOf(Brain.FAST, Brain.DEEP).map { it.holdsQuietAnswers })
+        for ((spoke, timing) in listOf(true to "SILENT", false to "WHEN_IDLE")) {
+            val sent = Brain.FAST.release(held(), spoke)
+            assertEquals(timing, sent.getString("scheduling"))
+            assertEquals(timing, sent.getJSONObject("response").getString("scheduling"))
+        }
+    }
+
+    @Test
     fun anUnknownChoiceIsTheFastModel() {
         assertEquals(Brain.DEEP, Brain.of("deep"))
         assertEquals(Brain.FAST, Brain.of("something else"))

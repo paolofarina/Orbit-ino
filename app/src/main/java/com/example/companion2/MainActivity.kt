@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import java.time.LocalDate
-import kotlin.random.Random
 import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -234,6 +233,7 @@ class MainActivity : ComponentActivity() {
         player.start()
         player.onSongChanged = { title, artist -> runOnUiThread { songChanged(title, artist) } }
         gemini.musicPlayer = player
+        gemini.onStopMusic = { player.controlSoon("pause") }
         gemini.onMusicStarted = { runOnUiThread { endAfterReply() } }
         // The voice direction test records in stereo, so the usual microphone pauses meanwhile
         neck.voice.onStart = { mic.stop() }
@@ -1043,17 +1043,11 @@ class MainActivity : ComponentActivity() {
         if (settings.musicTitle) player.showPanel()
         if (!settings.musicReact || sleep.asleep || artist == "radio" || artist == "Orbit sounds") return
         val now = System.currentTimeMillis()
-        when {
-            // Mid-conversation: very occasionally, a word about it
-            gemini.active && now - lastSongReaction > 30 * 60_000 && Random.nextInt(3) == 0 -> {
-                lastSongReaction = now
-                gemini.tell("(Now playing: \"$title\" by $artist. If you know it, react in a few words. If not, say nothing.)")
-            }
-            // Otherwise: a happy look when one of their favourites comes on (no words, no Gemini)
-            !gemini.active && now - lastSongReaction > 60 * 60_000 && player.isFavourite(artist) -> {
-                lastSongReaction = now
-                gemini.showExpression("love", 2600)
-            }
+        // A happy look when one of their favourites comes on. Never words: in a conversation it was
+        // already saying what it put on, and this made it speak twice.
+        if (!gemini.active && now - lastSongReaction > 60 * 60_000 && player.isFavourite(artist)) {
+            lastSongReaction = now
+            gemini.showExpression("love", 2600)
         }
     }
 
