@@ -14,7 +14,11 @@ import org.json.JSONObject
 // WordsTest fails if any language lacks one, so nothing can be published half translated.
 enum class Language(val code: String, val label: String, val english: String, val locale: Locale) {
     ITALIAN("it", "Italiano", "Italian (Italiano, it-IT)", Locale.ITALY),
-    ENGLISH("en", "English", "English", Locale.UK);
+    ENGLISH("en", "English", "English", Locale.UK),
+    SPANISH("es", "Español", "Spanish (Español, es-ES)", Locale("es", "ES")),
+    FRENCH("fr", "Français", "French (Français, fr-FR)", Locale.FRANCE),
+    GERMAN("de", "Deutsch", "German (Deutsch, de-DE)", Locale.GERMANY),
+    PORTUGUESE("pt", "Português", "European Portuguese (Português, pt-PT)", Locale("pt", "PT"));
 
     companion object {
         fun of(code: String) = entries.firstOrNull { it.code == code }

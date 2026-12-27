@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.19
+
+- Quattro lingue in più: spagnolo, francese, tedesco e portoghese (europeo), nei testi e nelle conversazioni. Si scelgono in Voce e carattere → Lingua.
+
 ## Orbit-ino 0.2.18
 
 - Orbit-ino parla anche inglese. Voce e carattere → Lingua: italiano, inglese o quella del telefono. Cambiano impostazioni, messaggi, sveglie, risposte rapide e conversazioni.
