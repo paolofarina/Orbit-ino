@@ -1,7 +1,7 @@
 // The guide in six languages. The Italian text in index.html and occhi.js is the original, and also
 // the key to look up a translation in lingue/<code>.json. Menu names in {braces} are the app's own:
-// they stay in Italian until the app itself is translated, then `menu` in each file says what
-// they're called there. A missing translation shows the Italian and warns in the console.
+// `menu` in each file says what they're called there, as in app/src/main/assets/lang/. A missing
+// translation shows the Italian and warns in the console.
 const lingua = (() => {
   const NAMES = { it: 'Italiano', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português' }
   const saved = () => { try { return localStorage.getItem('lingua') } catch { return null } }

@@ -26,6 +26,15 @@ class SiteLanguages(unittest.TestCase):
             for italian, text in words.items():
                 self.assertEqual(tags(italian), tags(text), f"{language}: {italian}")
 
+    # A reader looks for these names in the app, so they must be the ones it shows
+    def test_menu_names_are_the_ones_in_the_app(self):
+        for language, words in self.words.items():
+            menu = json.loads((DOCS / f"sito/lingue/{language}.json").read_text("utf-8"))["menu"]
+            app = json.loads((DOCS.parent / f"app/src/main/assets/lang/{language}.json").read_text("utf-8"))
+            for name in set(re.findall(r"\{([^}]+)\}", " ".join(words.values()))):
+                self.assertIn(name, menu, language)
+                self.assertEqual(menu[name], app.get(name, menu[name]), language)
+
     def test_no_translation_is_left_behind_when_the_italian_changes(self):
         everything = self.page + self.eyes + self.picker
         for italian in self.words["en"]:

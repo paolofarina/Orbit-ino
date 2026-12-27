@@ -5,7 +5,7 @@
 [![Ultima versione](https://img.shields.io/github/v/release/paolofarina/Orbit-ino?label=ultima%20versione)](https://github.com/paolofarina/Orbit-ino/releases/latest)
 [![Licenza: MIT](https://img.shields.io/badge/licenza-MIT-blue)](LICENSE)
 
-**Un telefono Android diventa un assistente con due occhi: ti guarda, ti ascolta e ti risponde in italiano.**
+**Un telefono Android diventa un assistente con due occhi: ti guarda, ti ascolta e ti risponde nella tua lingua.**
 
 ### [Apri la guida](https://paolofarina.github.io/Orbit-ino/) · [Scarica l'app](https://github.com/paolofarina/Orbit-ino/releases/latest)
 
@@ -17,7 +17,7 @@ collaboratori. Gli occhi, la conversazione, la musica, la memoria e il collo mot
 
 Questa versione aggiunge soprattutto:
 
-- l'italiano, nelle conversazioni e nelle impostazioni;
+- sei lingue, nelle conversazioni e nelle impostazioni: italiano, inglese, spagnolo, francese, tedesco e portoghese;
 - sveglie e timer affidati ad Android, con uno STOP a tutto schermo;
 - impostazioni riorganizzate, più leggibili in orizzontale;
 - la scelta tra due modelli di Gemini e tutte le 30 voci;
