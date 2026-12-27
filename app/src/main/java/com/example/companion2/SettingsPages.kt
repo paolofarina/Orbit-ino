@@ -408,6 +408,7 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         settings.calendarOn = ok
     }
+    val musicApps = remember { parts.player.installedApps() }  // only one: no need to say "automatic"
     SettingsGroup {
         link(tr("Città per il meteo"), settings.weatherTown.ifBlank { tr("Scegli") }) { open(Page.TOWN) }
         switch(
@@ -422,7 +423,6 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
             else if (parts.calendar.allowed()) settings.calendarOn = true
             else askCalendar.launch(Manifest.permission.READ_CALENDAR)
         }
-        val musicApps = remember { parts.player.installedApps() }  // only one: no need to say "automatic"
         link(
             tr("App per la musica"),
             MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second
