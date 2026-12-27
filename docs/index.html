@@ -49,6 +49,7 @@ nav select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);
 .go a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:26px;text-decoration:none;font-weight:600;border:1.5px solid var(--line)}
 .go a:first-child{background:var(--cyan);border-color:var(--cyan);color:#06222b}
 .go a:hover{filter:brightness(1.1)}
+@media(max-width:480px){.go{gap:10px}.go a{padding:0 17px}}
 .from{color:var(--muted);font-size:16px;margin-top:22px}.from a{color:var(--ink)}
 .tap button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:center;width:100%;min-height:64px;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left}
 .tap button:hover b{color:var(--cyan)}
@@ -141,7 +142,7 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
     <div>
       <h1>Orbit-ino</h1>
       <p class="lead">Un telefono Android diventa un assistente con due occhi: ti guarda, ti ascolta e ti risponde nella tua lingua.</p>
-      <p class="go"><a id="get" href="https://github.com/paolofarina/Orbit-ino/releases/latest">Scarica l'app</a><a href="#installa">Come si installa</a></p>
+      <p class="go"><a id="get" data-apk="" href="https://github.com/paolofarina/Orbit-ino/releases/latest">Scarica l'app</a><a href="https://github.com/paolofarina/Orbit-ino/releases/latest">Vedi su GitHub</a><a href="#installa">Come si installa</a></p>
       <p class="from">Costruito sull'ottimo lavoro di <a href="https://github.com/dinosaurmike/Orbit">Orbit</a>, il progetto originale di Mike Warren. <a href="#differenze">Cosa cambia</a></p>
     </div>
     <div class="tap">
@@ -169,7 +170,7 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
   <h2>Si installa in cinque passi</h2>
   <p class="lead">Fai tutto dal telefono che userai. Serve Android 9 o successivo, un telefono a 64 bit (quasi tutti quelli recenti) e il Wi-Fi.</p>
   <ol class="steps">
-    <li><h3>Scarica l'app</h3><p>Apri la <a href="https://github.com/paolofarina/Orbit-ino/releases/latest">pagina delle versioni</a> e tocca il file che finisce in <b>.apk</b>. Pesa circa 40 MB.</p></li>
+    <li><h3>Scarica l'app</h3><p>Tocca <a data-apk="" href="https://github.com/paolofarina/Orbit-ino/releases/latest">Scarica l'app</a>: arriva un file <b>.apk</b> di circa 40 MB. Se non parte, prendilo dalla <a href="https://github.com/paolofarina/Orbit-ino/releases/latest">pagina di download su GitHub</a>.</p></li>
     <li><h3>Autorizza l'installazione</h3><p>L'app non è sul Play Store, quindi Android chiede conferma. Consenti l'installazione dal browser o dall'app File che stai usando.</p></li>
     <li><h3>Dai i permessi</h3><p>Fotocamera e microfono gli servono per vederti e ascoltarti. Le notifiche servono per fermare una sveglia da fuori dall'app.</p></li>
     <li><h3>Crea la tua chiave</h3><p>Tocca <b>Ottieni una chiave</b>: si apre <a href="https://aistudio.google.com/apikey">Google AI Studio</a>. Accedi con un account Google, crea la chiave e copiala. Poi tocca <b>Incolla</b> e <b>Verifica</b>. Il piano gratuito basta per iniziare. La chiave è personale: non condividerla.</p></li>
@@ -253,5 +254,6 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
 </div></footer>
 <script src="sito/lingua.js"></script>
 <script src="sito/occhi.js"></script>
+<script src="sito/scarica.js"></script>
 </body>
 </html>
