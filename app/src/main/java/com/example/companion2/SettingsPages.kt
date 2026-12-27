@@ -422,9 +422,11 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
             else if (parts.calendar.allowed()) settings.calendarOn = true
             else askCalendar.launch(Manifest.permission.READ_CALENDAR)
         }
+        val musicApps = remember { parts.player.installedApps() }  // only one: no need to say "automatic"
         link(
             tr("App per la musica"),
-            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second ?: tr("Automatica")
+            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second
+                ?: musicApps.singleOrNull() ?: tr("Automatica")
         ) { open(Page.MUSIC_APPS) }
         switch(
             tr("Gli occhi seguono la musica"), settings.followsMusic, tr("Colori, movimento e titolo del brano")
@@ -479,9 +481,11 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
     ChoiceRow {
         MUSIC_APPS.filter { it.third != null }.forEach { (_, label, pkg) ->
             val has = label in installed
-            Choice(if (has) "$label ✓" else label, has) { player.openOrGet(pkg!!) }
+            Choice(if (has) "$label ✓" else label, false) { player.openOrGet(pkg!!) }
         }
     }
+    // (not highlighted: that would look like the app that's chosen, which is a separate thing)
+    if (installed.size > 1) SettingsNote(tr("✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina."))
     SettingsNote(tr("2.  Fai partire un brano per un momento, così la trova."), Ink)
     SettingsNote(tr("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche."), Ink)
     if (access) SettingsNote(tr("✓ Fatto: chiedi un brano, un artista o una playlist."), Accent)
@@ -505,6 +509,9 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
                 tr("App da usare"), listOf("" to tr("Automatica")) + MUSIC_APPS.filter { it.second in installed }.map { it.first to it.second },
                 settings.musicApp, wide = true
             ) { settings.musicApp = it }
+        }
+        if (settings.musicApp.isEmpty()) {
+            SettingsNote(tr("Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.", installed.first()))
         }
     }
 }

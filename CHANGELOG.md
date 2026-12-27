@@ -9,6 +9,8 @@
 - "Ferma la musica" funziona anche quando Orbit-ino non vede l'app della musica: prima rispondeva che non c'era niente in riproduzione. Se gli manca l'accesso, ora lo dice.
 - Quando parte un brano compare un riquadro grande con titolo e artista e i pulsanti Pausa, Avanti e Chiudi. Sparisce dopo 20 secondi; torna toccando le barrette della musica in alto a destra, o toccando gli occhi.
 - Chiudi ferma il brano e il lettore. Android non permette di spegnere del tutto un'altra app.
+- Generi, atmosfere e playlist ("una playlist rock") partono dall'app di musica. Prima finivano sulla radio su Internet, che ha la pubblicità. La radio parte solo se la chiedi, o se non c'è un'app; Orbit-ino dice da dove suona.
+- App per la musica: l'app installata non sembra più quella scelta, e la pagina spiega che cosa fa "Automatica".
 - Con i nomi stranieri prova a capire l'artista anche detto all'italiana, chiede se non è sicuro e dice che cosa sta mettendo.
 - App per la musica: se manca l'accesso ti guida passo per passo, nell'ordine giusto, anche quando Android lo blocca. Ogni passo ha il pulsante che apre la pagina giusta.
 

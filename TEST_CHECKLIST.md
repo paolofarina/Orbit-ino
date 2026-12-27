@@ -28,6 +28,8 @@ or say "Orby").
 
 ## Stopping music and seeing the song (0.2.21, not yet tested on a phone)
 - [ ] Ten ordinary questions in a row: it never answers twice or carries on by itself, and the voice stays the same
+- [ ] "Metti una playlist rock": it plays in the music app; "metti la radio": the radio
+- [ ] App per la musica: with two music apps installed, only the chosen one under "App da usare" is highlighted
 - [ ] With access and music playing: "Orby", then "ferma la musica": it stops within a second or two
 - [ ] "Ferma la musica tra 10 minuti" still sets the sleep timer instead of stopping at once
 - [ ] Without music access: "play Run DMC", then "stop the music": it stops; it never says nothing is playing

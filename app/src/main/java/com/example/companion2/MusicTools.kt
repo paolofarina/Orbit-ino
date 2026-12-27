@@ -33,16 +33,17 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarting: (Boolean) -> Uni
         tool(
             declare(
                 "play_music",
-                "Play a specific song, artist, album or playlist from their music app (\"put on Taylor " +
-                    "Swift\", \"play my Discover Weekly\"). For a genre or mood with no particular artist, " +
-                    "use play_radio instead. Turn what they want into a short search. Foreign names may sound the " +
+                "Play music from their music app: a song, artist, album or playlist (\"put on Taylor " +
+                    "Swift\", \"play my Discover Weekly\"), and also a genre or a mood (\"a rock playlist\", " +
+                    "\"some jazz\", \"something to cook to\"). This is the one to use whenever they ask for music, " +
+                    "unless they say radio. With no music app it plays the radio by itself. Turn what they want into a short search. Foreign names may sound the " +
                     "way their own language reads them (Italian \"ran di em si\" is Run-DMC): work out who they " +
                     "mean and spell it the usual way. If you really can't tell, ask before playing anything. Otherwise don't announce it: use this straight away and speak once, after.",
                 "query" to input("string", "What to search for, e.g. \"lofi focus\" or \"Shake It Off\"."),
                 waits = true
             ),
             starts = { true },
-            reply = "If you haven't said yet what you're putting on, say it once, in a few words, by name. " +
+            reply = "If you haven't said yet what you're putting on, say it once, in a few words: what it is and where it plays (the app, or the radio). " +
                 "If you already have, say nothing more, unless something else is playing."
         ) { play(it.optString("query")) },
         tool(
@@ -61,13 +62,14 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarting: (Boolean) -> Uni
         tool(
             declare(
                 "play_radio",
-                "Play internet radio for a genre, mood or station (\"play some jazz\", \"something to " +
-                    "focus to\", \"lofi\", \"80s\", \"BBC Radio 4\"). Works with no account or app. " +
-                    "It can't pick specific songs.",
+                "Play internet radio, ONLY when they say radio or name a station (\"put the radio on\", \"a jazz " +
+                    "station\", \"BBC Radio 4\"), or have no music app. Stations have adverts and can't play " +
+                    "specific songs. For any other music use play_music.",
                 "what" to input("string", "A genre, mood or station name."),
                 waits = true
             ),
-            starts = { true }
+            starts = { true },
+            reply = "Say once, in a few words, that it's the radio and which station."
         ) { playRadio(it.optString("what")) },
         tool(
             declare(

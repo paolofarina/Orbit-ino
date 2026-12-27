@@ -1081,7 +1081,8 @@ class MainActivity : ComponentActivity() {
             apps.isEmpty() -> "No music app is installed, so for anything use play_radio or play_sounds."
             !player.hasAccess() -> "Their music apps (${apps.joinToString()}) aren't connected yet; play_music " +
                 "can still open them. They can connect them in settings (Music)."
-            else -> "Music apps connected: ${apps.joinToString()}."
+            else -> "Music apps connected: ${apps.joinToString()}. Genres, moods and playlists go there too: the " +
+                "radio is only for when they say radio."
         }
         return "\n\nMusic as this conversation starts: $now. $connected You can play and control music with your music tools; when " +
             "they say stop or quiet, use the music tool to pause it at once, whatever you think is playing. " +

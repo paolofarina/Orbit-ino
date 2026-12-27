@@ -102,7 +102,7 @@ flowchart LR
   photos, sound or your screen.
 
 **Plays your music**
-- "Play some jazz", "something to focus to", "play rain": internet radio and its own soundscapes
+- "Put on a jazz station", "play rain": internet radio and its own soundscapes
   (rain, ocean, fire, brown noise, ambient…) work with no account at all.
 - Specific songs and your playlists from your own music service (Spotify, Metrolist, YouTube Music, Amazon
   Music, Apple Music, Deezer, Tidal, Pandora, SoundCloud): sign in to its app on the phone and

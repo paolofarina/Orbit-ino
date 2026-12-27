@@ -688,5 +688,7 @@
 "Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "If Android says access was denied, that's normal: close the message and do these two steps right away.",
 "4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Open Orbit-ino's page, tap ⋮ at the top right and choose “Allow restricted settings”. If it isn't there, try step 3 again and come back here.",
 "Apri la scheda di Orbit-ino": "Open Orbit-ino's page",
-"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Open the list again and turn on Orbit-ino's switch."
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Open the list again and turn on Orbit-ino's switch.",
+"✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ means installed. Choose which one to use at the bottom of the page.",
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatic uses the music app that's already open. If there isn't one, {1}."
 }

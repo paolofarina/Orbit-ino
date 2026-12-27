@@ -688,5 +688,7 @@
 "Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Wenn Android den Zugriff verweigert, ist das normal: Schließ die Meldung und mach gleich diese zwei Schritte.",
 "4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Öffne die App-Info von Orbit-ino, tippe oben rechts auf ⋮ und wähle „Eingeschränkte Einstellungen zulassen“. Fehlt der Eintrag, wiederhole Schritt 3 und komm hierher zurück.",
 "Apri la scheda di Orbit-ino": "App-Info von Orbit-ino öffnen",
-"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Öffne die Liste noch einmal und schalte Orbit-ino ein."
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Öffne die Liste noch einmal und schalte Orbit-ino ein.",
+"✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ heißt installiert. Welche benutzt wird, wählst du unten auf der Seite.",
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatisch nimmt die Musik-App, die schon offen ist. Gibt es keine, dann {1}."
 }
