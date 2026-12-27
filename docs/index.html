@@ -80,6 +80,14 @@ nav a:hover{color:var(--ink)}
 .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:28px 48px;margin-top:36px}
 .tips p{color:var(--muted);margin-top:4px}
 
+.diff{background:var(--panel)}
+.versus{margin:36px 0 32px}
+.versus li{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.5fr);gap:6px 40px;align-items:baseline;padding:18px 0;border-top:1px solid var(--line)}
+.versus p:nth-child(2){color:var(--muted)}
+.versus i{display:block;font-style:normal;font-size:15px;color:var(--muted)}
+.versus p:last-child i{color:var(--cyan)}
+.versus li+li i{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+
 .split{display:grid;grid-template-columns:1fr 1fr}
 .split section{color:#0b1217}
 .split>:first-child{background:var(--cyan);padding-left:max(5vw,20px,calc((100vw - 1160px)/2))}
@@ -98,7 +106,7 @@ details[open] summary::after{transform:rotate(225deg);top:28px}
 details p{color:var(--muted);max-width:44em;padding-bottom:20px}
 .faq{margin-top:32px}
 
-footer{background:var(--panel)}
+footer{background:var(--night)}
 footer .in{align-items:end;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px 64px}
 footer p{color:var(--muted);max-width:40em;margin-top:14px}
 footer li a{display:inline-block;padding:9px 0}
@@ -110,7 +118,8 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
 .stage{top:0;z-index:2;background:var(--night);padding-block:12px;margin-inline:-20px;padding-inline:20px}
 .phone{max-width:420px;margin-inline:auto;border-radius:26px;padding:7px}.phone .eyes{border-radius:20px}
 .talk .reply{min-height:4.4em;margin-top:12px;font-size:17px}
-.modes li{grid-template-columns:minmax(0,1fr)}
+.modes li,.versus li{grid-template-columns:minmax(0,1fr)}
+.versus li+li i{position:static;clip-path:none;width:auto;height:auto}
 .split>*{padding-inline:max(5vw,20px)!important}
 }
 @media(max-height:560px){.stage{position:static}}
@@ -128,7 +137,7 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
       <h1>Orbit-ino</h1>
       <p class="lead">Un telefono Android diventa un assistente con due occhi: ti guarda, ti ascolta e ti risponde in italiano.</p>
       <p class="go"><a id="get" href="https://github.com/paolofarina/Orbit-ino/releases/latest">Scarica l'app</a><a href="#installa">Come si installa</a></p>
-      <p class="from">Costruito sull'ottimo lavoro di <a href="https://github.com/dinosaurmike/Orbit">Orbit</a>, il progetto originale di Mike Warren.</p>
+      <p class="from">Costruito sull'ottimo lavoro di <a href="https://github.com/dinosaurmike/Orbit">Orbit</a>, il progetto originale di Mike Warren. <a href="#differenze">Cosa cambia</a></p>
     </div>
     <div class="tap">
       <button type="button" data-g="tap"><svg viewBox="0 0 52 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="#fff"/></svg><span><b>Un tocco</b>Inizia o chiude la conversazione</span></button>
@@ -204,12 +213,30 @@ nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15p
     <details><summary>Funziona senza Internet?</summary><p>Sveglie e timer già impostati suonano lo stesso, e gli occhi continuano a seguirti. Per conversare serve la rete.</p></details>
   </div>
 </div></section>
+
+<section class="band diff" id="differenze"><div class="in">
+  <h2>Cosa cambia rispetto a Orbit</h2>
+  <p class="lead">Il confronto è con Orbit 0.1.4, la versione da cui siamo partiti. Da allora Orbit può essere cambiato.</p>
+  <ul class="versus">
+    <li><h3>Lingua</h3><p><i>Orbit</i>Inglese</p><p><i>Orbit-ino</i>Italiano, nelle conversazioni, nei messaggi e nelle impostazioni</p></li>
+    <li><h3>Sveglie e timer</h3><p><i>Orbit</i>Suonano mentre l'app è in funzione</p><p><i>Orbit-ino</i>Affidati ad Android: suonano anche a schermo spento e senza Internet, con uno STOP a tutto schermo</p></li>
+    <li><h3>Timer brevi</h3><p><i>Orbit</i>In minuti, con un anello attorno all'occhio</p><p><i>Orbit-ino</i>Anche di pochi secondi, con il conto alla rovescia dentro l'occhio</p></li>
+    <li><h3>Voci</h3><p><i>Orbit</i>10</p><p><i>Orbit-ino</i>Tutte le 30 di Gemini, con tre velocità</p></li>
+    <li><h3>Intelligenza</h3><p><i>Orbit</i>Un solo modello</p><p><i>Orbit-ino</i>Due: Veloce per ogni giorno, Riflessivo (in prova) per le domande difficili</p></li>
+    <li><h3>Carattere</h3><p><i>Orbit</i>Alcuni già pronti</p><p><i>Orbit-ino</i>Anche descritto da te, con risposte brevi, equilibrate o dettagliate</p></li>
+    <li><h3>Impostazioni</h3><p><i>Orbit</i>Molte schede e regolazioni fini</p><p><i>Orbit-ino</i>Sette sezioni con pagine brevi, più leggibili in orizzontale</p></li>
+    <li><h3>Consumi</h3><p><i>Orbit</i>Gli occhi si ridisegnano sempre alla massima velocità</p><p><i>Orbit-ino</i>Occhi e fotocamera rallentano quando non c'è nessuno; tre modalità di consumo</p></li>
+    <li><h3>Affidabilità</h3><p><i>Orbit</i>Il microfono poteva bloccarsi fino al riavvio</p><p><i>Orbit-ino</i>Riparte da solo, e la ricerca sul web non resta più spenta dopo un errore di rete</p></li>
+    <li><h3>Download</h3><p><i>Orbit</i>Circa 120 MB prima di alleggerirla</p><p><i>Orbit-ino</i>Circa 39 MB</p></li>
+  </ul>
+  <p class="lead">Abbiamo aggiunto anche Metrolist tra le app di musica e l'ascolto quando riaccendi lo schermo, se lo attivi. Abbiamo tolto la versione per telefoni a 32 bit e il vecchio collegamento a Spotify sul computer.</p>
+</div></section>
 </main>
 
 <footer class="band" id="origine"><div class="in">
   <div>
     <h2>Tutto parte da Orbit</h2>
-    <p>Orbit-ino sfrutta l'ottimo lavoro di Orbit, il progetto aperto creato da Mike Warren (dinosaurmike) e dai suoi collaboratori. Gli occhi, la conversazione e gran parte delle funzioni vengono da lì. Questa versione aggiunge l'italiano, sveglie e impostazioni riviste e un'app più leggera.</p>
+    <p>Orbit-ino sfrutta l'ottimo lavoro di Orbit, il progetto aperto creato da Mike Warren (dinosaurmike) e dai suoi collaboratori. Gli occhi, la conversazione e gran parte delle funzioni vengono da lì.</p>
     <p class="go"><a href="https://github.com/dinosaurmike/Orbit">Vai al progetto originale</a></p>
   </div>
   <ul>

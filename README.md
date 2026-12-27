@@ -23,6 +23,8 @@ Questa versione aggiunge soprattutto:
 - la scelta tra due modelli di Gemini e tutte le 30 voci;
 - un'app più piccola, che lavora meno quando non c'è nessuno.
 
+Il confronto completo è nella [guida](https://paolofarina.github.io/Orbit-ino/#differenze).
+
 ## Cosa sa fare
 
 - Conversa a voce, cerca sul web e si lascia interrompere.
