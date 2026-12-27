@@ -26,6 +26,16 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Voice commands in their own files (0.2.11, not yet tested on a phone)
+Nothing should behave differently. One command from each file, by voice:
+- [ ] Timers: "set a timer for one minute", "what timers are there?", "cancel it"
+- [ ] Weather: "what's the weather tomorrow?"
+- [ ] Music: "play the radio": it starts and the conversation closes by itself; then "stop the music"
+- [ ] Memory: "remember that I like tea", then "forget it"
+- [ ] Character: "talk a bit faster"
+- [ ] Body: "louder", "can you see me?", "goodnight"
+- [ ] "What do you see?" still takes one photo and answers
+
 ## Cooler and lighter on the battery (0.2.10, not yet tested on a phone)
 - [ ] Note the temperature in In breve after an hour on 0.2.8 or 0.2.9, then after an hour on this version, same spot and Consumo
 - [ ] Nobody in front: the eyes still drift and glance without visible jerks

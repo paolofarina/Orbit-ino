@@ -45,12 +45,6 @@ fun speechRate(value: String): Float = when (value) {
 const val MAX_MEMORY_NOTES = 80
 
 // Shown at the bottom of the eyes: tap (•) to talk, double-tap (••) to sleep, long-press (—) for settings
-// The music tools Gemini can use (handled by MusicControl through MainActivity)
-// Weather tools (handled by Weather through MainActivity)
-val WEATHER_TOOLS = setOf("get_weather", "set_location")
-
-val MUSIC_TOOLS = setOf("play_music", "play_radio", "play_sounds", "music", "now_playing", "music_sleep_timer")
-
 const val TAP_HINT = "•  parla      ••  riposo      —  impostazioni"
 
 // Feelings and gestures Gemini can show with the eyes (it picks them while talking)
@@ -148,15 +142,15 @@ const val TIMER_SCREEN_MINUTES = 15f
 
 // Everything the user can change on the settings screen. Saved on the phone so it
 // survives restarts. Values are Compose state, so the screen and eyes update instantly.
-class Settings(context: Context) {
+class Settings(context: Context) : Reminders, Memories, Character, Abilities {
     private val prefs = context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
     private val alarmContext = context.applicationContext
 
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
     var voice by text("voice", "Puck")
-    var personality by text("personality", DEFAULT_PERSONALITY)
-    var verbosity by text("verbosity", "balanced")
-    var speechSpeed by text("speechSpeed", "normal")
+    override var personality by text("personality", DEFAULT_PERSONALITY)
+    override var verbosity by text("verbosity", "balanced")
+    override var speechSpeed by text("speechSpeed", "normal")
     var keepScreenOn by switch("keepScreenOn", false)
     var wakeOnDisplay by switch("wakeOnDisplay", false)
     var timerDisplayMinutes by number("timerDisplayMinutes", 15f)
@@ -170,7 +164,7 @@ class Settings(context: Context) {
     var allowInterrupt by switch("allowInterrupt", true)  // talk over Orbit mid-sentence
     var webSearch by switch("webSearch", true)        // Gemini may search the web
     var expressions by switch("expressions", true)    // Gemini shows feelings with the eyes
-    var greet by switch("greet", false)                // say hello when you sit down
+    override var greet by switch("greet", false)                // say hello when you sit down
     var greetAfter by number("greetAfter", 10f)       // minutes away before it greets you
     var wakeWordOn by switch("wakeWordOn", false)     // start talking by saying the wake phrase
     var vision by switch("vision", true)              // may take a photo when you ask it to look
@@ -197,13 +191,13 @@ class Settings(context: Context) {
     }
 
     // Memory (Privacy page): what Orbit knows about you, kept only on this phone
-    var memoryOn by switch("memoryOn", true)
-    var userName by text("userName", "")
+    override var memoryOn by switch("memoryOn", true)
+    override var userName by text("userName", "")
     var memory by text("memory", "")                  // one note per line, newest last
 
     // Its own life (Privacy page): a hobby it does a little homework on each day, and a journal
-    var innerLifeOn by switch("innerLifeOn", false)
-    var hobby by text("hobby", "")                    // blank = it picks one on its first homework
+    override var innerLifeOn by switch("innerLifeOn", false)
+    override var hobby by text("hobby", "")                    // blank = it picks one on its first homework
     var journal by text("journal", "")                // dated entries, one per line, newest last
     var lastHomework by text("lastHomework", "")      // date of the last homework, e.g. 2026-10-28
     var gainX by number("gainX", 1.5f)                // how far the eyes follow you sideways
@@ -211,7 +205,7 @@ class Settings(context: Context) {
     var flipX by switch("flipX", false)               // eyes move the wrong way sideways
 
     // The neck (Device → Neck): a pan/tilt stand driven by an ESP32 over Bluetooth
-    var neckOn by switch("neckOn", false)
+    override var neckOn by switch("neckOn", false)
     var neckAddress by text("neckAddress", "")        // the ESP32 found last time
     var neckFollow by number("neckFollow", 1f)        // how eagerly the head turns toward you
     var watchZone by number("watchZone", 0.10f)       // how far off-centre you can be before the head re-centres you (0..1 of its view)
@@ -231,13 +225,13 @@ class Settings(context: Context) {
 
     // Device → Computer screen: looking at your computer screen when you ask. With the neck, Orbit turns
     // to the screen and looks with its own camera (the "screen spot" is where to turn).
-    var screenLookOn by switch("screenLookOn", true)
+    override var screenLookOn by switch("screenLookOn", true)
     var screenSpotSet by switch("screenSpotSet", false)
     var screenPan by number("screenPan", 0f)          // neck pose to face the screen, degrees
     var screenTilt by number("screenTilt", 0f)
     // The back camera looks at the screen (Orbit faces you, so the screen is usually behind it);
     // the front camera stays for you: faces, gestures, "what am I holding?"
-    var screenBackCamera by switch("screenBackCamera", true)
+    override var screenBackCamera by switch("screenBackCamera", true)
     var screenSpotBack by switch("screenSpotBack", false)  // the saved spot was found with the back camera
     // Optional extra: Orbit Desk on the computer, for sharp text (no neck needed)
     var deskOn by switch("deskOn", false)
@@ -296,7 +290,7 @@ class Settings(context: Context) {
     var smileBack by switch("smileBack", true)        // smiles when you smile at it
     var petting by switch("petting", true)            // stroke the eyes: it purrs
     var gesturesOn by switch("gesturesOn", true)      // hand gestures (downloads a small model)
-    var peopleOn by switch("peopleOn", false)         // knows who's who (downloads a small model)
+    override var peopleOn by switch("peopleOn", false)         // knows who's who (downloads a small model)
     var people by text("people", "")                  // JSON list of {name, vec}: faces it knows
     var calendarOn by switch("calendarOn", false)     // reads the phone's calendar
     var lastCalendarMorning by text("lastCalendarMorning", "")  // date it last went over the day
@@ -321,10 +315,10 @@ class Settings(context: Context) {
     var messages by text("messages", "")
     var receipts by text("receipts", "")
     var voiceFlip by switch("voiceFlip", false)       // voice direction: swap left and right
-    var diaryOn by switch("diaryOn", true)
+    override var diaryOn by switch("diaryOn", true)
     var diary by text("diary", "")
     var moments by text("moments", "")                // dated little moments, for "what did we do this week?"
-    var birthday by text("birthday", "")              // "MM-dd"
+    override var birthday by text("birthday", "")              // "MM-dd"
     var lastBirthdayWish by text("lastBirthdayWish", "")
 
     fun focusing() = (focusUntil.toLongOrNull() ?: 0L) > System.currentTimeMillis()
@@ -356,7 +350,7 @@ class Settings(context: Context) {
         }.filter { it.at > oldest }
     }
 
-    fun addMessage(to: String, from: String, text: String) {
+    override fun addMessage(to: String, from: String, text: String) {
         val clean = { s: String -> s.replace("|", "/").replace("\n", " ").trim() }
         val line = "${System.currentTimeMillis()}|${clean(to)}|${clean(from)}|${clean(text)}"
         messages = (messageList().map { "${it.at}|${it.to}|${it.from}|${it.text}" } + line).takeLast(50).joinToString("\n")
@@ -372,7 +366,7 @@ class Settings(context: Context) {
     fun messagesFor(name: String) = messageList().filter { isFor(it.to, name) }
 
     // Hands over `name`'s messages: removes them and leaves a receipt for each sender
-    fun takeMessages(name: String): List<Message> {
+    override fun takeMessages(name: String): List<Message> {
         val all = messageList()
         val mine = all.filter { isFor(it.to, name) }
         if (mine.isEmpty()) return mine
@@ -396,7 +390,7 @@ class Settings(context: Context) {
         return mine.map { it.second }
     }
 
-    fun diaryList() = diary.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    override fun diaryList() = diary.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
     fun addDiary(entry: String) {
         val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
@@ -406,7 +400,7 @@ class Settings(context: Context) {
     fun momentList() = moments.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
     // Adds a dated moment, keeping the newest 120
-    fun addMoment(note: String) {
+    override fun addMoment(note: String) {
         val line = "${LocalDate.now()}: ${note.trim().replace("\n", " ")}"
         moments = (momentList() + line).takeLast(120).joinToString("\n")
     }
@@ -431,31 +425,31 @@ class Settings(context: Context) {
     fun memoryNotes() = memory.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
     // Adds a dated note, keeping only the newest MAX_MEMORY_NOTES
-    fun addMemory(note: String) {
+    override fun addMemory(note: String) {
         val line = "${LocalDate.now()}: ${note.trim()}"
         memory = (memoryNotes() + line).takeLast(MAX_MEMORY_NOTES).joinToString("\n")
     }
 
-    fun removeMemory(note: String) {
+    override fun removeMemory(note: String) {
         memory = memoryNotes().filter { it != note }.joinToString("\n")
     }
 
     private fun reminderRecords() = ReminderAlarms.records(alarmContext)
 
     // Pending reminders, soonest first: (when due, in ms since 1970) to (what)
-    fun reminderList(): List<Pair<Long, String>> = reminderRecords().map { it.at to it.what }
+    override fun reminderList(): List<Pair<Long, String>> = reminderRecords().map { it.at to it.what }
 
     // Null means the alarm was persisted and scheduled. Otherwise explain the failure to the user.
-    fun addReminder(at: Long, what: String, isTimer: Boolean = false, isEvent: Boolean = false): String? =
+    override fun addReminder(at: Long, what: String, isTimer: Boolean, isEvent: Boolean): String? =
         ReminderAlarms.add(alarmContext, at, what, isTimer, isEvent)
 
     // Something that could keep a set alarm from being noticed, in words (null = all fine)
-    fun alarmWarning(): String? = ReminderAlarms.warning(alarmContext)
+    override fun alarmWarning(): String? = ReminderAlarms.warning(alarmContext)
 
     internal fun activeCountdown(now: Long) = nextCountdown(reminderRecords(), now)
     internal fun keepTimerVisible(now: Long) = shortTimerActive(reminderRecords(), now, timerDisplayMinutes.toInt())
 
-    fun removeReminder(reminder: Pair<Long, String>): Boolean = ReminderAlarms.remove(alarmContext, reminder)
+    override fun removeReminder(reminder: Pair<Long, String>): Boolean = ReminderAlarms.remove(alarmContext, reminder)
 
     // For the countdown ring: how much time is left (1 = just set, 0 = due now) on the soonest
     // reminder due within the hour, or null if there isn't one

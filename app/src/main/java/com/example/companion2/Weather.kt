@@ -18,7 +18,7 @@ import org.json.JSONObject
 // inside the rings), and in words when you ask ("what's the weather?", "will it rain
 // tomorrow?"). Uses Open-Meteo (free, no key, no account). Only your town's name is sent, and
 // only its rough position after that, never your phone's location.
-class Weather(private val settings: Settings) {
+class Weather(private val settings: Settings) : Forecasts {
     @Volatile var kind = ""        // clear, cloudy, fog, rain, snow, storm ("" = not known yet)
         private set
     @Volatile var isDay = true
@@ -92,7 +92,7 @@ class Weather(private val settings: Settings) {
 
     // "Where are you?": finds the town, saves it, and says what was found (for Gemini to
     // confirm). Waits on the internet, so call from a background thread.
-    fun setTown(town: String): String {
+    override fun setTown(town: String): String {
         val clean = town.trim()
         if (clean.isEmpty()) return "Ask them which town or city they're in."
         val place = try {
@@ -110,7 +110,7 @@ class Weather(private val settings: Settings) {
     // "today", "tomorrow", a day of the week ("saturday"), a date ("2026-11-01") or "week".
     // Whatever it says is exactly what the eyes show. Waits on the internet: call from a
     // background thread.
-    fun report(wanted: String): String {
+    override fun report(wanted: String): String {
         if (settings.weatherTown.isBlank()) {
             return "You don't know where they are yet. Ask which town or city they're in, then call set_location."
         }

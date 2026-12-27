@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.paolofarina.orbitino"
         minSdk = 28
         targetSdk = 37
-        versionCode = 16          // raise by 1 for every release
-        versionName = "0.2.10"    // what people see
+        versionCode = 17          // raise by 1 for every release
+        versionName = "0.2.11"    // what people see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -77,6 +77,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    // Unit tests run without a phone: calls to Android itself (such as Log) do nothing there
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
     // Lint fails the build on any error or warning, so problems get fixed when they appear.
     // A few checks are switched off on purpose: see lint.xml for which and why.

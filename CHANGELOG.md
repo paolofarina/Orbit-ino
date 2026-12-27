@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.11
+
+- Riordino interno dei comandi vocali: timer, meteo, musica, memoria, carattere e movimento hanno ciascuno il proprio file, con i suoi test. Nell'uso non cambia nulla; aggiungere comandi nuovi è più semplice.
+
 ## Orbit-ino 0.2.10
 
 - Meno calore e batteria: quando non c'è nessuno gli occhi si ridisegnano meno spesso, ancora meno quando dorme. Con qualcuno davanti restano fluidi come prima.

@@ -88,8 +88,8 @@ class OrbitSourceTest(unittest.TestCase):
     def test_model_voice_personality_expressions(self):
         self.assertRegex(self.src.model, r"^gemini-")
         self.assertTrue(self.src.voice)
-        self.assertIn("Friendly", self.src.personalities)
-        self.assertIn("desktop companion", self.src.default_personality)
+        self.assertIn("Amichevole", self.src.personalities)
+        self.assertIn("amichevole", self.src.default_personality)
         for e in ("happy", "nod", "wink", "shake_head"):
             self.assertIn(e, self.src.expressions)
 
