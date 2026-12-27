@@ -23,7 +23,9 @@
     "Tutto a posto": "Todo en orden",
     "Veloce": "Rápido",
     "Verifica": "Comprobar",
-    "Voce e carattere": "Voz y carácter"
+    "Voce e carattere": "Voz y carácter",
+    "Casa e musica": "Casa y música",
+    "App per la musica": "App de música"
   },
   "words": {
     "Cosa dirgli": "Qué decirle",
@@ -177,6 +179,8 @@
     "Microfono spento. Si sveglia quando ti rivede.": "Micrófono apagado. Se despierta cuando te vuelve a ver.",
     "Modalità privacy": "Modo privacidad",
     "«Va bene, chiudo gli occhi.»": "«Vale, cierro los ojos.»",
-    "Fotocamera e microfono spenti fino al doppio tocco.": "Cámara y micrófono apagados hasta el doble toque."
+    "Fotocamera e microfono spenti fino al doppio tocco.": "Cámara y micrófono apagados hasta el doble toque.",
+    "Non vede o non ferma la musica": "No ve o no para la música",
+    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "Necesita el acceso a las notificaciones, que solo usa para la música: actívalo en {Casa e musica} → {App per la musica}. Si Android dice que el acceso se ha denegado, abre los ajustes del teléfono → Aplicaciones → Orbit-ino, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos». Luego inténtalo otra vez."
   }
 }

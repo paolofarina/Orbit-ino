@@ -23,7 +23,9 @@
     "Tutto a posto": "All good",
     "Veloce": "Fast",
     "Verifica": "Check",
-    "Voce e carattere": "Voice and character"
+    "Voce e carattere": "Voice and character",
+    "Casa e musica": "Home and music",
+    "App per la musica": "Music app"
   },
   "words": {
     "Cosa dirgli": "What to say",
@@ -177,6 +179,8 @@
     "Microfono spento. Si sveglia quando ti rivede.": "Microphone off. It wakes when it sees you again.",
     "Modalità privacy": "Privacy mode",
     "«Va bene, chiudo gli occhi.»": "“All right, closing my eyes.”",
-    "Fotocamera e microfono spenti fino al doppio tocco.": "Camera and microphone off until you double-tap."
+    "Fotocamera e microfono spenti fino al doppio tocco.": "Camera and microphone off until you double-tap.",
+    "Non vede o non ferma la musica": "It can't see or stop the music",
+    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "It needs notification access, which it only uses for music: turn it on in {Casa e musica} → {App per la musica}. If Android says access was denied, open the phone settings → Apps → Orbit-ino, tap ⋮ at the top right and choose “Allow restricted settings”. Then try again."
   }
 }

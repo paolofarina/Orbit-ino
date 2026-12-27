@@ -488,7 +488,7 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
     else {
         Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
         // Android 13 and later block this switch for apps that didn't come from a store
-        SettingsNote(tr("Se Android dice che è un'impostazione con limitazioni: impostazioni del telefono → App → Orbit-ino → ⋮ → Consenti impostazioni con limitazioni. Poi torna qui."))
+        SettingsNote(tr("Se Android lo impedisce o dice che l'accesso è negato: impostazioni del telefono → App → Orbit-ino → ⋮ in alto a destra → Consenti impostazioni con limitazioni. Poi riprova da qui."))
     }
     if (installed.size > 1) {
         SettingsGroup {

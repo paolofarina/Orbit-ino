@@ -23,7 +23,9 @@
     "Tutto a posto": "Alles in Ordnung",
     "Veloce": "Schnell",
     "Verifica": "Prüfen",
-    "Voce e carattere": "Stimme, Charakter"
+    "Voce e carattere": "Stimme, Charakter",
+    "Casa e musica": "Zuhause und Musik",
+    "App per la musica": "Musik-App"
   },
   "words": {
     "Cosa dirgli": "Was du sagen kannst",
@@ -177,6 +179,8 @@
     "Microfono spento. Si sveglia quando ti rivede.": "Mikrofon aus. Es wacht auf, wenn es dich wieder sieht.",
     "Modalità privacy": "Privatmodus",
     "«Va bene, chiudo gli occhi.»": "„Gut, ich mache die Augen zu.“",
-    "Fotocamera e microfono spenti fino al doppio tocco.": "Kamera und Mikrofon aus, bis du doppelt tippst."
+    "Fotocamera e microfono spenti fino al doppio tocco.": "Kamera und Mikrofon aus, bis du doppelt tippst.",
+    "Non vede o non ferma la musica": "Er sieht oder stoppt die Musik nicht",
+    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "Er braucht den Benachrichtigungszugriff, den er nur für Musik nutzt: Schalte ihn unter {Casa e musica} → {App per la musica} ein. Wenn Android den Zugriff verweigert, öffne die Telefoneinstellungen → Apps → Orbit-ino, tippe oben rechts auf ⋮ und wähle „Eingeschränkte Einstellungen zulassen“. Dann versuch es noch einmal."
   }
 }
