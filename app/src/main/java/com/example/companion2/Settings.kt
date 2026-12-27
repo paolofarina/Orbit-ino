@@ -297,7 +297,7 @@ class Settings(context: Context) : Reminders, Memories, Character, Abilities {
     var musicOn by switch("musicOn", true)            // bobs along to music it hears
 
     // Orbit plays your music (Music tab)
-    var musicApp by text("musicApp", "")              // "spotify", "youtube", or "" for whichever is around
+    var musicApp by text("musicApp", "")              // "spotify", "metrolist"…, or "" for whichever is around
     var musicColors by switch("musicColors", true)    // the eyes take on the album art's colours
     var musicTitle by switch("musicTitle", true)      // the song's name fades in when it changes
     var musicDuck by switch("musicDuck", true)        // music goes quieter while you talk to Orbit

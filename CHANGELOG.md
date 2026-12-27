@@ -1,5 +1,9 @@
 # Changelog
 
+## Orbit-ino 0.2.14
+
+- Metrolist è tra le app per la musica (Casa e musica → App per la musica): Orbit-ino può aprirla da solo quando chiedi un brano. Se non è installata, il pulsante apre la sua pagina di download, perché non è sul Play Store.
+
 ## Orbit-ino 0.2.13
 
 - Impostazioni: tutte e sette le sezioni, "Avanzate" compresa, sono visibili senza scorrere, perché si dividono l'altezza dello schermo. Prima l'ultima poteva restare nascosta sotto il bordo.

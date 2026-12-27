@@ -53,6 +53,12 @@ Nothing should behave differently. One command from each file, by voice:
 - [ ] Hand gestures work with your face in view, and just after a hand covers it
 - [ ] Cover the camera with a hand while music plays: the music still pauses
 
+## Metrolist for music (0.2.14, not yet tested on a phone)
+- [ ] Casa e musica → App per la musica: "Metrolist" is there; not installed, a tap opens its download page
+- [ ] Installed: "Metrolist ✓", and with a second music app it can be picked under "App da usare"
+- [ ] Metrolist open: "play …" starts the song there; "pause", "next" and "what's playing?" work
+- [ ] Metrolist closed: "play …" opens it and starts the song, then the eyes come back
+
 ## Finding everything in the settings (0.2.13, not yet tested on a phone)
 - [ ] All seven sections on the left are in sight, "Avanzate" included, also with Android's larger text
       and display size
