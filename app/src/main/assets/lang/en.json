@@ -677,5 +677,13 @@
 "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.": "Tip: turn on the battery charge limit if the phone stays plugged in.",
 "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.": "Without a key I can't talk. Add one in the settings at any time.",
 "Dopo": "Later",
-"fotocamera e microfono spenti": "camera and microphone off"
+"fotocamera e microfono spenti": "camera and microphone off",
+"Pausa": "Pause",
+"Riprendi": "Play",
+"Chiudi": "Close",
+"Radio": "Radio",
+"Suoni di Orbit": "Orbit's sounds",
+"in pausa: tocca gli occhi per parlare": "paused: tap the eyes to talk",
+"Tocca qui per farmi vedere il titolo": "Tap here to let me see the title",
+"Se Android dice che è un'impostazione con limitazioni: impostazioni del telefono → App → Orbit-ino → ⋮ → Consenti impostazioni con limitazioni. Poi torna qui.": "If Android says it's a restricted setting: phone settings → Apps → Orbit-ino → ⋮ → Allow restricted settings. Then come back here."
 }

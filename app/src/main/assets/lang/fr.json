@@ -677,5 +677,13 @@
 "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.": "Conseil : active la limite de charge de la batterie si le téléphone reste branché.",
 "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.": "Sans clé, je ne peux pas parler. Ajoute-la dans les réglages quand tu veux.",
 "Dopo": "Plus tard",
-"fotocamera e microfono spenti": "caméra et micro coupés"
+"fotocamera e microfono spenti": "caméra et micro coupés",
+"Pausa": "Pause",
+"Riprendi": "Reprendre",
+"Chiudi": "Fermer",
+"Radio": "Radio",
+"Suoni di Orbit": "Sons d'Orbit",
+"in pausa: tocca gli occhi per parlare": "en pause : touche les yeux pour parler",
+"Tocca qui per farmi vedere il titolo": "Touche ici pour que je voie le titre",
+"Se Android dice che è un'impostazione con limitazioni: impostazioni del telefono → App → Orbit-ino → ⋮ → Consenti impostazioni con limitazioni. Poi torna qui.": "Si Android indique que c'est un paramètre restreint : paramètres du téléphone → Applis → Orbit-ino → ⋮ → Autoriser les paramètres restreints. Puis reviens ici."
 }

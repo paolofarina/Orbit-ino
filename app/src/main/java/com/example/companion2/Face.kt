@@ -6,9 +6,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -716,6 +719,16 @@ fun Face(
         }
     }
 
+    // The song and its buttons, for a while when it changes or someone taps (not over a conversation)
+    var nowPlaying by remember { mutableStateOf<NowPlaying?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val wanted = System.currentTimeMillis() < player.panelUntil && !gemini.active && !isAsleep()
+            nowPlaying = if (wanted) player.now() else null
+            delay(250)
+        }
+    }
+
     val textMeasurer = rememberTextMeasurer()
     Box(
         Modifier
@@ -917,7 +930,7 @@ fun Face(
 
         // The tap hints ("•  parla", "••  riposo", "—  impostazioni") stand big and bold, stacked on the
         // left; any other message stays small at the bottom. Both fade 6 seconds after a change.
-        val (hints, message) = splitHints(status)
+        val (hints, message) = if (nowPlaying != null) splitHints("") else splitHints(status)
         if (hints.isNotEmpty()) {
             Column(
                 Modifier.align(Alignment.CenterStart).padding(start = 36.dp),
@@ -944,6 +957,14 @@ fun Face(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
             )
         }
+        // The dancing bars in the corner: a tap there brings up the song and its buttons, music still on
+        if (musicIconGoal > 0f) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(96.dp)
+                    .clickable(remember { MutableInteractionSource() }, indication = null) { player.showPanel() }
+            )
+        }
+        MusicPanel(nowPlaying, player, Modifier.align(Alignment.BottomCenter))
     }
 }
 

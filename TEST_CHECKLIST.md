@@ -26,6 +26,15 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Stopping music and seeing the song (0.2.21, not yet tested on a phone)
+- [ ] Without music access: "play Run DMC", then "stop the music": it stops; it never says nothing is playing
+- [ ] Without access, the panel shows the app's name; a tap on it opens Android's list
+- [ ] With access: the panel shows title and artist at each new song, and goes away after 20 seconds
+- [ ] Its buttons work: Pausa, Riprendi, Avanti, Chiudi; also with the radio and the soundscapes
+- [ ] A tap on the dancing bars (top right) brings the panel back without stopping the music
+- [ ] A tap on the eyes pauses and shows the panel; another tap on the eyes starts a conversation
+- [ ] With Metrolist already open: it says which song it's putting on
+
 ## Google's free allowance (0.2.20, not yet tested on a phone)
 - [ ] Free plan key: conversations start and Orbit answers, with no "uso gratuito" message
 - [ ] Ask for today's news: it says it can't look it up instead of inventing an answer; the weather still works

@@ -63,6 +63,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `Neck.kt` | `Neck` (where the head points: watching, scanning, gestures) and `NeckLink` (BLE, firmware updates) |
 | `Sounds.kt` | All sounds, synthesized at start-up |
 | `Weather.kt` | Open-Meteo forecasts in words and in the eyes |
+| `MusicPanel.kt` | The panel over the eyes with the song and its buttons (pause, next, close) |
 | `MusicControl.kt`, `OrbitAudio.kt`, `MusicSense.kt` | Music apps via media sessions, built-in radio + soundscapes, beat detection |
 | `People.kt`, `Gestures.kt`, `Models.kt` | On-device MediaPipe face fingerprints and hand gestures, model downloads |
 | `InnerLife.kt` | Its hobby: a daily "homework" request and journal |

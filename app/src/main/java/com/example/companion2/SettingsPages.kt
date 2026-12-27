@@ -485,7 +485,11 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
     SettingsNote(tr("2.  Fai partire un brano per un momento, così la trova."), Ink)
     SettingsNote(tr("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche."), Ink)
     if (access) SettingsNote(tr("✓ Fatto: chiedi un brano, un artista o una playlist."), Accent)
-    else Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+    else {
+        Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+        // Android 13 and later block this switch for apps that didn't come from a store
+        SettingsNote(tr("Se Android dice che è un'impostazione con limitazioni: impostazioni del telefono → App → Orbit-ino → ⋮ → Consenti impostazioni con limitazioni. Poi torna qui."))
+    }
     if (installed.size > 1) {
         SettingsGroup {
             choices(

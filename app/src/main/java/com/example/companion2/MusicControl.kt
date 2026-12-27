@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -51,6 +53,28 @@ fun downloadPage(pkg: String) =
     if (pkg == "com.metrolist.music") "https://github.com/MetrolistGroup/Metrolist/releases/latest"
     else "https://play.google.com/store/apps/details?id=$pkg"
 
+// What's on (or paused), for the panel on the screen and for the conversation. `hidden`: a music app
+// is playing but Orbit can't see the song, because it hasn't been given music access.
+data class NowPlaying(
+    val title: String, val artist: String, val app: String, val playing: Boolean, val hidden: Boolean = false
+)
+
+// The same in words, for Gemini. Without music access it must never claim that nothing is playing:
+// it can't know, and someone standing next to loud music would only hear that it's wrong.
+internal fun describeMusic(now: NowPlaying?, access: Boolean): String {
+    val noAccess = "Orbit hasn't been given music access, which they can turn on in the settings under " +
+        "\"${tr("App per la musica")}\""
+    return when {
+        now == null && access -> "Nothing is playing"
+        now == null -> "You can't tell whether a music app is playing: $noAccess"
+        now.hidden && now.playing -> "Music is playing in ${now.app}, but you can't see which song: $noAccess"
+        now.hidden -> "${now.app} was opened for music; you can't see whether it's playing: $noAccess"
+        else -> (if (now.playing) "Playing" else "Paused") + " (${now.app}): " +
+            (if (now.title.isBlank()) "a song without a name" else "\"${now.title}\"") +
+            (if (now.artist.isBlank()) "" else " by ${now.artist}")
+    }
+}
+
 // Orbit plays your music: sees what's playing in any music app on the phone (Spotify, YouTube
 // Music…), controls it, starts music by search, lowers it while you talk, fades it out on a
 // sleep timer, and keeps a small memory of what you play.
@@ -72,13 +96,24 @@ class MusicControl(private val context: Context, private val settings: Settings)
     @Volatile var appName = ""
         private set
     @Volatile private var phonePlaying = false
+    // Without music access: the app Orbit opened itself, and whether sound is coming from the phone since
+    @Volatile private var launched: String? = null
+    @Volatile private var heardPlaying = false
+    private var heardFor = 0        // seconds of sound (or silence) in a row, so a chime isn't music
+    @Volatile private var talking = false  // a conversation is open: that sound may be Orbit's own voice
+    private var announced = ""      // the last song passed on, so each is announced once
+    private var ticks = 0
+    // Until when the panel with the song and its buttons is on the screen
+    @Volatile var panelUntil = 0L
+        private set
     @Volatile private var phoneColor: Int? = null
     private var controller: MediaController? = null
     // Called when a new song starts: (title, artist)
     @Volatile var onSongChanged: ((String, String) -> Unit)? = null
 
+    private val appPlaying get() = phonePlaying || heardPlaying
     // Music is playing: a music app's, or Orbit's own radio and sounds
-    val playing get() = phonePlaying || orbit.playing
+    val playing get() = appPlaying || orbit.playing
     // The album art's main colour, for the eyes (null = none, or too grey to use)
     val color: Int? get() = when {
         phonePlaying -> phoneColor
@@ -87,7 +122,26 @@ class MusicControl(private val context: Context, private val settings: Settings)
     }
 
     // Orbit's own radio or soundscape is what's on (or paused), not a music app
-    private fun ownAudio() = orbit.kind.isNotEmpty() && !phonePlaying
+    private fun ownAudio() = orbit.kind.isNotEmpty() && !appPlaying
+
+    fun showPanel() {
+        panelUntil = System.currentTimeMillis() + PANEL_MS
+    }
+
+    fun hidePanel() {
+        panelUntil = 0L
+    }
+
+    // What's on, or paused; null when there's nothing
+    fun now(): NowPlaying? {
+        val opened = launched
+        return when {
+            ownAudio() -> NowPlaying(orbit.title, "", if (orbit.kind == "radio") tr("Radio") else tr("Suoni di Orbit"), orbit.playing)
+            !watching && opened != null -> NowPlaying("", "", label(opened), heardPlaying, hidden = true)
+            title.isNotBlank() || phonePlaying -> NowPlaying(title, artist, appName, phonePlaying)
+            else -> null
+        }
+    }
 
     // The music apps on this phone that Orbit knows by name
     fun installedApps(): List<String> = MUSIC_APPS.filter { (_, _, pkg) -> pkg != null && isInstalled(pkg) }.map { it.second }
@@ -120,11 +174,16 @@ class MusicControl(private val context: Context, private val settings: Settings)
     }
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> pick(list) }
-    private var watching = false
+    @Volatile private var watching = false
 
     // Starts following the music apps (call again after access is granted)
     fun start() {
-        if (watching || !hasAccess()) return
+        if (!hasAccess()) {
+            watching = false
+            return
+        }
+        if (watching) return
+        heardPlaying = false  // from now on it sees the music apps themselves
         try {
             sessions.addOnActiveSessionsChangedListener(sessionsChanged, listener, handler)
             watching = true
@@ -151,9 +210,23 @@ class MusicControl(private val context: Context, private val settings: Settings)
         }
     }
 
+    // Looks again: Android doesn't always say when a different app starts playing
+    private fun refresh() {
+        if (!watching) return
+        try {
+            pick(sessions.getActiveSessions(listener))
+        } catch (e: SecurityException) {
+            Log.w("Orbit", "Music access was taken away", e)
+        }
+    }
+
+    private fun isOn(c: MediaController?) =
+        c?.playbackState?.state.let { it == PlaybackState.STATE_PLAYING || it == PlaybackState.STATE_BUFFERING }
+
     // Follows the music app that's playing (or the most recent one)
+    @Synchronized
     private fun pick(list: List<MediaController>?) {
-        val best = list?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list?.firstOrNull()
+        val best = list?.firstOrNull { isOn(it) } ?: list?.firstOrNull()
         if (best?.sessionToken != controller?.sessionToken) {
             controller?.unregisterCallback(callback)
             controller = best
@@ -162,9 +235,10 @@ class MusicControl(private val context: Context, private val settings: Settings)
         read()
     }
 
+    @Synchronized
     private fun read() {
         val c = controller
-        phonePlaying = c?.playbackState?.state == PlaybackState.STATE_PLAYING
+        phonePlaying = isOn(c)
         val meta = c?.metadata ?: return
         val newTitle = meta.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
         val newArtist = (meta.getString(MediaMetadata.METADATA_KEY_ARTIST)
@@ -177,7 +251,12 @@ class MusicControl(private val context: Context, private val settings: Settings)
                 ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
                 ?: meta.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             phoneColor = art?.let { mainColor(it) }
-            if (phonePlaying) songStarted(newTitle, newArtist)
+        }
+        // (the name often arrives before the sound: announce it once it really plays)
+        val song = "$newTitle|$newArtist"
+        if (phonePlaying && newTitle.isNotBlank() && song != announced) {
+            announced = song
+            songStarted(newTitle, newArtist)
         }
     }
 
@@ -203,11 +282,16 @@ class MusicControl(private val context: Context, private val settings: Settings)
 
     // ---- Controls ----
 
-    // "pause", "resume", "next", "previous", "louder", "quieter", "like"; returns what happened
+    // "pause", "resume", "next", "previous", "louder", "quieter", "like", "close"; returns what happened
     override fun control(action: String): String {
-        if (ownAudio() && action in listOf("pause", "resume", "next", "previous", "like")) {
+        if (ownAudio() && action in listOf("pause", "resume", "next", "previous", "like", "close")) {
             when (action) {
                 "pause" -> orbit.pause()
+                "close" -> {
+                    orbit.stop()
+                    hidePanel()
+                    return "Done: stopped and closed"
+                }
                 "resume" -> orbit.resume()
                 "next" -> orbit.next()
                 "previous" -> orbit.next(back = true)
@@ -215,11 +299,25 @@ class MusicControl(private val context: Context, private val settings: Settings)
             }
             return "Done: $action (${orbit.title})"
         }
+        refresh()
         val c = controller
         val t = c?.transportControls
         when (action) {
-            "pause" -> if (t != null) t.pause() else key(KeyEvent.KEYCODE_MEDIA_PAUSE)
-            "resume" -> if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
+            "pause" -> silenceApp(close = false)
+            // Android doesn't let one app shut another down. Stopping its player is the nearest
+            // thing: it lets go of the sound, and Android puts the app away by itself later.
+            "close" -> {
+                hidePanel()
+                silenceApp(close = true)
+                launched = null
+            }
+            "resume" -> {
+                if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
+                if (!watching && launched != null) {
+                    heardFor = HEARD_SECONDS
+                    heardPlaying = true
+                }
+            }
             "next" -> if (t != null) t.skipToNext() else key(KeyEvent.KEYCODE_MEDIA_NEXT)
             "previous" -> if (t != null) t.skipToPrevious() else key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "louder", "quieter" -> {
@@ -240,13 +338,42 @@ class MusicControl(private val context: Context, private val settings: Settings)
     // Pauses whatever's playing, right away (the quick "quiet!")
     fun pauseNow() {
         if (orbit.playing) orbit.pause()
-        if (phonePlaying) {
-            val c = controller
-            if (c != null) c.transportControls.pause() else key(KeyEvent.KEYCODE_MEDIA_PAUSE)
+        if (appPlaying) {
+            // (the eyes and the panel show it at once; the app may take a moment)
             phonePlaying = false
+            heardPlaying = false
+            heardFor = 0
+            thread(name = "music-pause") { silenceApp(close = false) }
         }
         cancelSleepTimer()
     }
+
+    // Stops a music app's sound, whether or not Orbit can see that app. Waits, so not on the screen's thread.
+    private fun silenceApp(close: Boolean) {
+        val c = controller
+        if (c != null) {
+            c.transportControls.pause()
+            if (close) c.transportControls.stop()
+        } else {
+            key(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            if (close) key(KeyEvent.KEYCODE_MEDIA_STOP)
+        }
+        phonePlaying = false
+        heardPlaying = false
+        heardFor = 0
+        Thread.sleep(800)
+        // Still going: ask Android for the speaker, which makes a music app pause by itself
+        val stillOn = if (c != null) isOn(c) else audio.isMusicActive
+        if (stillOn && !orbit.playing) {
+            audio.requestAudioFocus(quiet)
+            audio.abandonAudioFocusRequest(quiet)
+        }
+    }
+
+    private val quiet = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+        .setOnAudioFocusChangeListener { }
+        .build()
 
     private fun key(code: Int) {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
@@ -273,9 +400,23 @@ class MusicControl(private val context: Context, private val settings: Settings)
             if (hasAccess()) sessions.getActiveSessions(listener) else emptyList()
         } catch (e: SecurityException) {
             emptyList()
-        }.firstOrNull { wanted == null || it.packageName == wanted }
+        }.let { list ->
+            // (with no app chosen, one Orbit knows is for music comes before, say, a browser)
+            if (wanted != null) list.firstOrNull { it.packageName == wanted }
+            else list.firstOrNull { app -> MUSIC_APPS.any { it.third == app.packageName } } ?: list.firstOrNull()
+        }
         if (open != null && query.isNotBlank()) {
+            val before = "$title|$artist"
             open.transportControls.playFromSearch(query, Bundle())
+            // Wait a moment for what it really found, so Orbit can say it (and a wrong one is noticed)
+            repeat(20) {
+                Thread.sleep(200)
+                refresh()
+                if (phonePlaying && title.isNotBlank() && "$title|$artist" != before) {
+                    return "Playing \"$title\" by $artist in ${label(open.packageName)}, found with \"$query\". " +
+                        "If that isn't what they asked for, say so"
+                }
+            }
             return "Asked ${label(open.packageName)} to play \"$query\""
         }
         // Otherwise open the music app with the search; it comes to the front for a moment
@@ -297,6 +438,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
         if (settings.pinned) return "Orbit is locked on screen, so it can't open the music app. Open it once first."
         return try {
             context.startActivity(intent)
+            launched = target
             // ...then come back to the eyes (Android allows this when "Display over other apps" is on)
             handler.postDelayed({
                 try {
@@ -307,7 +449,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
                 } catch (_: Exception) {
                 }
             }, 4000)
-            "Opening the music app to play \"$query\""
+            "Opening ${label(target)} to play \"$query\""
         } catch (e: Exception) {
             "Couldn't open the music app: ${e.message}"
         }
@@ -325,21 +467,16 @@ class MusicControl(private val context: Context, private val settings: Settings)
         return orbit.playSoundscape(kind)
     }
 
-    override fun describe(): String = when {
-        ownAudio() && orbit.playing -> "Playing ${if (orbit.kind == "radio") "internet radio" else "Orbit's soundscape"}: ${orbit.title}"
-        ownAudio() -> "Paused: ${orbit.title}"
-        phonePlaying && title.isNotBlank() -> "Playing on the phone ($appName): \"$title\" by $artist"
-        title.isNotBlank() -> "Paused: \"$title\" by $artist ($appName)"
-        else -> "Nothing is playing"
-    }
+    override fun describe(): String = describeMusic(now(), hasAccess())
 
     // ---- Quieter while you talk ----
 
     fun duck() {
+        talking = true
         if (!settings.musicDuck) return
         orbit.duck(true)
         if (volumeBeforeDuck >= 0) return
-        if (!phonePlaying) return
+        if (!appPlaying) return
         // (if it was still coming back up from the last time, remember where it was heading)
         val now = if (rampTo >= 0) rampTo else audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         rampTo = -1
@@ -349,6 +486,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
     }
 
     fun unduck() {
+        talking = false
         orbit.duck(false)
         if (volumeBeforeDuck < 0) return
         // Back up a step at a time over about a second (not a sudden blast), and only if nobody
@@ -407,8 +545,11 @@ class MusicControl(private val context: Context, private val settings: Settings)
         return 0.4f + 0.6f * (left / 300_000f).coerceIn(0f, 1f)
     }
 
-    // Called every second: fades the music over the last 30 seconds, then stops it
+    // Called every second: keeps up with what's playing, and with the sleep timer fades the music
+    // over the last 30 seconds, then stops it
     fun tick(now: Long) {
+        start()
+        if (!watching) listenForApp() else if (!phonePlaying && ++ticks % 5 == 0) refresh()
         if (stopAt == 0L) return
         val left = stopAt - now
         if (left <= 0) {
@@ -416,9 +557,21 @@ class MusicControl(private val context: Context, private val settings: Settings)
             return
         }
         if (left < 30_000 && orbit.playing) orbit.fade(left / 30_000f)
-        if (left < 30_000 && phonePlaying) {
+        if (left < 30_000 && appPlaying) {
             if (volumeBeforeFade < 0) volumeBeforeFade = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, (volumeBeforeFade * left / 30_000f).toInt(), 0)
+        }
+    }
+
+    // Without music access: is there sound from the music app Orbit opened?
+    private fun listenForApp() {
+        if (launched == null || talking) return
+        val sound = audio.isMusicActive && !orbit.playing
+        heardFor = (heardFor + if (sound) 1 else -1).coerceIn(0, HEARD_SECONDS)
+        if (heardFor == 0) heardPlaying = false
+        if (heardFor == HEARD_SECONDS && !heardPlaying) {
+            heardPlaying = true
+            showPanel()
         }
     }
 
@@ -460,6 +613,9 @@ class MusicControl(private val context: Context, private val settings: Settings)
         settings.musicLog = ""
     }
 }
+
+private const val PANEL_MS = 20_000L
+private const val HEARD_SECONDS = 3
 
 // The album art's main colour: the most common strong colour, at full brightness.
 // Null if the art is mostly grey (black-and-white covers keep the eyes' own colours).

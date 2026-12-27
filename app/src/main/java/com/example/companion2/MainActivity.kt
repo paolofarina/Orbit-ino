@@ -1013,6 +1013,7 @@ class MainActivity : ComponentActivity() {
 
     // Stops everything at once: music paused, Orbit stops talking (tap, ✋, 🤫, or covering its eyes)
     private fun quietNow(message: String) {
+        if (player.playing) player.showPanel()  // its buttons can start it again, or close it
         player.pauseNow()
         gemini.hush()
         gemini.showExpression("shh", 1500)
@@ -1033,9 +1034,7 @@ class MainActivity : ComponentActivity() {
 
     // A new song started
     private fun songChanged(title: String, artist: String) {
-        if (settings.musicTitle && !gemini.active) {
-            gemini.status = if (artist.isBlank()) "♪  $title" else "♪  $title  ·  $artist"
-        }
+        if (settings.musicTitle) player.showPanel()
         if (!settings.musicReact || sleep.asleep || artist == "radio" || artist == "Orbit sounds") return
         val now = System.currentTimeMillis()
         when {
@@ -1074,8 +1073,8 @@ class MainActivity : ComponentActivity() {
                 "can still open them. They can connect them in settings (Music)."
             else -> "Music apps connected: ${apps.joinToString()}."
         }
-        return "\n\nMusic: $now. $connected You can play and control music with your music tools; when " +
-            "they say stop or quiet, pause it at once. When you start or change music, say a couple of " +
-            "words at most (\"Here you go\") or nothing; don't wish them well or add their name." + (if (memory.isNotEmpty()) " $memory" else "")
+        return "\n\nMusic as this conversation starts: $now. $connected You can play and control music with your music tools; when " +
+            "they say stop or quiet, use the music tool to pause it at once, whatever you think is playing. " +
+            "When you start or change music, say only what it is, in a few words, or nothing; don't wish them well or add their name." + (if (memory.isNotEmpty()) " $memory" else "")
     }
 }
