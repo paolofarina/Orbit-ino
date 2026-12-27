@@ -31,7 +31,7 @@ app/src/main/assets/orbit_neck.bin          neck firmware shipped inside the app
 neck/orbit_neck/orbit_neck.ino              ESP32 neck firmware (Arduino)
 neck/NECK_SETUP.md, neck/ENCLOSURE.md       parts, wiring, flashing, enclosure notes
 desk/                                       Orbit Desk: optional Python helper for screen pictures
-docs/                                       build guide, privacy, neck protocol, launch kit, appliance mode
+docs/                                       the Italian guide site (index.html, sito/), build guide, privacy, neck protocol, launch kit
 TEST_CHECKLIST.md                           everything built but not yet tested on a device
 ```
 

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Guida di Orbit-ino</title>
+<meta name="claude:search" content="Guida in italiano a Orbit-ino, un'app che trasforma un telefono Android in un assistente vocale con due occhi luminosi. Si provano i gesti e le frasi sugli occhi animati, poi si leggono installazione, batteria, privacy e problemi comuni. Pagina scura con anelli bianchi, ciano e magenta. Manuale, istruzioni, minisito.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Un telefono Android diventa un assistente con due occhi che ti guardano e una voce italiana. Come installarlo, cosa dirgli, cosa resta sul telefono.">
+<meta name="theme-color" content="#08090c">
+<meta property="og:title" content="Orbit-ino, l'assistente con gli occhi">
+<meta property="og:description" content="Un telefono Android diventa un assistente che ti guarda e ti risponde in italiano.">
+<meta property="og:image" content="https://paolofarina.github.io/Orbit-ino/sito/anteprima.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090c'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6'%3E%3Ccircle cx='10' cy='16' r='4.6'/%3E%3Ccircle cx='22' cy='16' r='4.6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Outfit;src:url(sito/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+/* The app's own colours (SettingsScreen.kt) and the two fringes of its eyes (EyeDrawing.kt) */
+:root{color-scheme:dark;--night:#08090c;--panel:#111319;--line:#2a2f3b;--ink:#f2f4f7;--muted:#a3acbb;--cyan:#5ce1ff;--pink:#ff8fe4;--paper:#f2f4f7;--dark:#12141a}
+*,::before,::after{box-sizing:border-box}*{min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:400 17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+h1{font-size:clamp(38px,6vw,60px);line-height:1.02;font-weight:600;letter-spacing:-.02em}
+h2{font-size:clamp(30px,4.2vw,44px);line-height:1.08;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:20px;line-height:1.25;font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(48px,7vw,96px) max(5vw,20px)}
+.in{max-width:1160px;margin-inline:auto}
+.lead{color:var(--muted);font-size:19px;max-width:36em;margin-top:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+
+nav{display:flex;gap:6px 26px;flex-wrap:wrap;justify-content:flex-end;padding:20px max(5vw,20px)}
+nav a{color:var(--muted);text-decoration:none;font-size:16px;padding:8px 0}
+nav a:hover{color:var(--ink)}
+
+.hero{position:relative;min-height:min(100svh,900px);display:grid;grid-template-rows:auto minmax(280px,1fr) auto;background:radial-gradient(60% 55% at 50% 34%,#101c26,transparent)}
+.eyes{position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.eyes canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.eyes::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0007 2px 3px)}
+.say{position:absolute;inset:auto 0 10px;text-align:center;color:var(--muted);font-size:17px;padding-inline:20px;z-index:1}
+.foot{padding:8px max(5vw,20px) clamp(32px,5vw,56px)}
+.foot .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px 64px;align-items:end}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.go a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:26px;text-decoration:none;font-weight:600;border:1.5px solid var(--line)}
+.go a:first-child{background:var(--cyan);border-color:var(--cyan);color:#06222b}
+.go a:hover{filter:brightness(1.1)}
+.from{color:var(--muted);font-size:16px;margin-top:22px}.from a{color:var(--ink)}
+.tap button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:center;width:100%;min-height:64px;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left}
+.tap button:hover b{color:var(--cyan)}
+.tap svg{width:52px;height:26px}
+.tap b{color:var(--ink);font-weight:600;display:block;line-height:1.25}
+.tap span{color:var(--muted);font-size:16px}
+
+.talk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px 64px;margin-top:40px;align-items:start}
+.stage{position:sticky;top:32px}
+.phone{position:relative;aspect-ratio:2.05;border-radius:34px;padding:9px;background:linear-gradient(160deg,#5b6372,#22262f 30%,#171a21 70%,#3d4452);box-shadow:0 34px 60px -24px #000}
+.phone::before{content:"";position:absolute;left:15px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#0b0d12;box-shadow:0 0 0 2px #1c2029;z-index:2}
+.phone .eyes{height:100%;border-radius:26px;overflow:hidden;background:#000;cursor:default}
+.talk .reply{min-height:4.8em;margin-top:20px;font-size:19px;line-height:1.45}
+.talk .reply small{display:block;color:var(--muted);font-size:15px;margin-top:4px}
+.group+.group{margin-top:26px}
+.group h3{margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips button{min-height:46px;padding:8px 18px;border-radius:23px;border:1.5px solid var(--line);background:var(--panel);text-align:left;line-height:1.25}
+.chips button:hover{border-color:var(--cyan)}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--dark)}
+
+.paper{background:var(--paper);color:var(--dark)}
+.paper .lead{color:#4a5160}
+.paper :focus-visible{outline-color:#0a7f9c}
+.steps{counter-reset:s;margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:36px 48px}
+.steps li{counter-increment:s;padding-left:64px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-4px;width:44px;height:44px;border-radius:50%;border:7px solid var(--dark);display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1}
+.steps p{margin-top:6px;color:#3b4150}
+
+.modes{margin-top:36px;display:grid;gap:0}
+.modes li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 32px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
+.modes p{color:var(--muted)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:28px 48px;margin-top:36px}
+.tips p{color:var(--muted);margin-top:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr}
+.split section{color:#0b1217}
+.split>:first-child{background:var(--cyan);padding-left:max(5vw,20px,calc((100vw - 1160px)/2))}
+.split>:last-child{background:var(--pink);padding-right:max(5vw,20px,calc((100vw - 1160px)/2))}
+.split li{padding:14px 0;border-top:1.5px solid #0b121740}
+.split ul{margin-top:26px}
+.split b{font-weight:600}
+.split :focus-visible{outline-color:#0b1217}
+
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:18px 40px 18px 0;font-size:20px;font-weight:500;position:relative;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:22px;width:11px;height:11px;border:solid var(--cyan);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg);top:28px}
+details p{color:var(--muted);max-width:44em;padding-bottom:20px}
+.faq{margin-top:32px}
+
+footer{background:var(--panel)}
+footer .in{align-items:end;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px 64px}
+footer p{color:var(--muted);max-width:40em;margin-top:14px}
+footer li a{display:inline-block;padding:9px 0}
+
+@media(max-width:820px){
+.foot .in,.talk,.split,footer .in{grid-template-columns:minmax(0,1fr)}
+.hero{min-height:0;grid-template-rows:auto clamp(250px,40svh,360px) auto}
+nav{justify-content:flex-start;padding-block:10px;gap:0 14px}nav a{font-size:15px}
+.stage{top:0;z-index:2;background:var(--night);padding-block:12px;margin-inline:-20px;padding-inline:20px}
+.phone{max-width:420px;margin-inline:auto;border-radius:26px;padding:7px}.phone .eyes{border-radius:20px}
+.talk .reply{min-height:4.4em;margin-top:12px;font-size:17px}
+.modes li{grid-template-columns:minmax(0,1fr)}
+.split>*{padding-inline:max(5vw,20px)!important}
+}
+@media(max-height:560px){.stage{position:static}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <nav aria-label="Sezioni">
+    <a href="#frasi">Cosa dirgli</a><a href="#installa">Installa</a><a href="#batteria">Batteria</a><a href="#privacy">Privacy</a><a href="#problemi">Problemi</a>
+  </nav>
+  <div class="eyes" id="face"><canvas aria-hidden="true"></canvas><p class="say" aria-live="polite">Tocca gli occhi, come faresti sul telefono</p></div>
+  <div class="foot"><div class="in">
+    <div>
+      <h1>Orbit-ino</h1>
+      <p class="lead">Un telefono Android diventa un assistente con due occhi: ti guarda, ti ascolta e ti risponde in italiano.</p>
+      <p class="go"><a id="get" href="https://github.com/paolofarina/Orbit-ino/releases/latest">Scarica l'app</a><a href="#installa">Come si installa</a></p>
+      <p class="from">Costruito sull'ottimo lavoro di <a href="https://github.com/dinosaurmike/Orbit">Orbit</a>, il progetto originale di Mike Warren.</p>
+    </div>
+    <div class="tap">
+      <button type="button" data-g="tap"><svg viewBox="0 0 52 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="#fff"/></svg><span><b>Un tocco</b>Inizia o chiude la conversazione</span></button>
+      <button type="button" data-g="double"><svg viewBox="0 0 52 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="#fff"/><circle cx="33" cy="13" r="6" fill="#fff"/></svg><span><b>Doppio tocco</b>Lo fa riposare o lo sveglia</span></button>
+      <button type="button" data-g="hold"><svg viewBox="0 0 52 26" aria-hidden="true"><path d="M13 13h26" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg><span><b>Tieni premuto</b>Apre le impostazioni</span></button>
+    </div>
+  </div></div>
+</header>
+
+<main>
+<section class="band" id="frasi"><div class="in">
+  <h2>Parlagli come a una persona</h2>
+  <p class="lead">Non ci sono formule da imparare. Tocca una frase per vedere come reagisce; le risposte qui sono esempi.</p>
+  <div class="talk">
+    <div class="stage">
+      <div class="phone"><div class="eyes" id="demo"><canvas aria-hidden="true"></canvas></div></div>
+      <p class="reply" aria-live="polite"></p>
+    </div>
+    <div id="list"></div>
+  </div>
+</div></section>
+
+<section class="band paper" id="installa"><div class="in">
+  <h2>Si installa in cinque passi</h2>
+  <p class="lead">Fai tutto dal telefono che userai. Serve Android 9 o successivo, un telefono a 64 bit (quasi tutti quelli recenti) e il Wi-Fi.</p>
+  <ol class="steps">
+    <li><h3>Scarica l'app</h3><p>Apri la <a href="https://github.com/paolofarina/Orbit-ino/releases/latest">pagina delle versioni</a> e tocca il file che finisce in <b>.apk</b>. Pesa circa 40 MB.</p></li>
+    <li><h3>Autorizza l'installazione</h3><p>L'app non è sul Play Store, quindi Android chiede conferma. Consenti l'installazione dal browser o dall'app File che stai usando.</p></li>
+    <li><h3>Dai i permessi</h3><p>Fotocamera e microfono gli servono per vederti e ascoltarti. Le notifiche servono per fermare una sveglia da fuori dall'app.</p></li>
+    <li><h3>Crea la tua chiave</h3><p>Tocca <b>Ottieni una chiave</b>: si apre <a href="https://aistudio.google.com/apikey">Google AI Studio</a>. Accedi con un account Google, crea la chiave e copiala. Poi tocca <b>Incolla</b> e <b>Verifica</b>. Il piano gratuito basta per iniziare. La chiave è personale: non condividerla.</p></li>
+    <li><h3>Scegli nome e voce</h3><p>Tocca una voce per ascoltarla e digli come ti chiami. Poi tocca gli occhi e comincia a parlare. Potrai cambiare tutto dalle impostazioni.</p></li>
+  </ol>
+</div></section>
+
+<section class="band" id="batteria"><div class="in">
+  <h2>Decidi tu quanto deve restare sveglio</h2>
+  <p class="lead">Lo scegli in Impostazioni → Schermo e batteria → Consumo.</p>
+  <ul class="modes">
+    <li><h3>Risparmio</h3><p>Lo schermo si spegne da solo. Per parlare tocca il telefono: a schermo spento non sente «Orby».</p></li>
+    <li><h3>Equilibrato</h3><p>Lo schermo resta acceso ma si attenua se non c'è nessuno, poi dorme. Si sveglia quando ti vede.</p></li>
+    <li><h3>Sempre pronto</h3><p>Lo schermo resta acceso e sente sempre «Orby», se l'attivazione vocale è accesa. Consuma e scalda di più.</p></li>
+  </ul>
+  <div class="tips">
+    <div><h3>Dove metterlo</h3><p>In orizzontale, all'altezza degli occhi e vicino a una presa. Lontano da fornelli, vapore e sole diretto.</p></div>
+    <div><h3>Se resta in carica</h3><p>Attiva il limite di carica del telefono, se c'è. Ogni tanto controlla che la batteria non si sia gonfiata.</p></div>
+    <div><h3>Se si scalda</h3><p>Orbit-ino rallenta da solo e, se serve, spegne fotocamera e microfono finché il telefono si raffredda.</p></div>
+  </div>
+</div></section>
+
+<div class="split" id="privacy">
+  <section class="band"><h2>Resta sul telefono</h2><ul>
+    <li><b>Il video della fotocamera.</b> Volti e gesti si riconoscono sul telefono.</li>
+    <li><b>L'ascolto di «Orby».</b> Finché non lo chiami, l'audio non esce dal telefono.</li>
+    <li><b>Ricordi, sveglie e impostazioni.</b> Li vedi e li cancelli da Privacy e memoria.</li>
+    <li><b>Modalità privacy.</b> Dillo a voce: fotocamera e microfono si spengono fino al doppio tocco.</li>
+  </ul></section>
+  <section class="band"><h2>Va a Google</h2><ul>
+    <li><b>La tua voce,</b> solo durante una conversazione.</li>
+    <li><b>Una foto,</b> quando gli chiedi di guardare qualcosa. C'è anche una foto al giorno, ma solo se la accendi tu.</li>
+    <li><b>Ricordi e promemoria,</b> all'inizio di ogni conversazione, per sapere con chi parla.</li>
+    <li><b>Con il piano gratuito</b> Google può usare ciò che invii per migliorare i suoi prodotti, e può farlo leggere a persone. Con quello a pagamento no. <a href="https://ai.google.dev/gemini-api/terms">Leggi le condizioni</a>.</li>
+  </ul></section>
+</div>
+
+<section class="band" id="problemi"><div class="in">
+  <h2>Se qualcosa non va</h2>
+  <div class="faq">
+    <details open><summary>La sveglia o il timer non suona</summary><p>Apri Impostazioni → Sveglie e timer. Controlla che le autorizzazioni dicano «Tutto a posto», poi usa «Prova la sveglia»: suona dopo 5 secondi. Alcuni telefoni chiudono le app in background: nelle impostazioni di Android togli a Orbit-ino le limitazioni della batteria. A telefono spento o in silenzio totale può non suonare.</p></details>
+    <details><summary>Non mi sente quando dico «Orby»</summary><p>L'attivazione vocale è spenta finché non la accendi in Impostazioni → In breve. Non funziona a schermo spento né mentre dorme. Se ti sente male, prova Avanzate → Attivazione vocale → Insegnagli la tua voce.</p></details>
+    <details><summary>Dice che manca la chiave o che Google la rifiuta</summary><p>Apri Avanzate → Avvio e telefono → Chiave Gemini, incolla di nuovo la chiave e tocca «Verifica». Se è valida ma non risponde, può essere finita la quota gratuita: riprova più tardi.</p></details>
+    <details><summary>Con «Riflessivo» i comandi non partono</summary><p>Riflessivo usa un modello di Google che ragiona di più, ma è in prova e può ignorare timer, musica o foto. Per l'uso di ogni giorno scegli «Veloce» in Voce e carattere → Intelligenza.</p></details>
+    <details><summary>Come lo aggiorno?</summary><p>Apri Avanzate → Aggiornamenti e informazioni. Impostazioni e ricordi restano. Se disinstalli l'app, invece, si cancella tutto.</p></details>
+    <details><summary>Funziona senza Internet?</summary><p>Sveglie e timer già impostati suonano lo stesso, e gli occhi continuano a seguirti. Per conversare serve la rete.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer class="band" id="origine"><div class="in">
+  <div>
+    <h2>Tutto parte da Orbit</h2>
+    <p>Orbit-ino sfrutta l'ottimo lavoro di Orbit, il progetto aperto creato da Mike Warren (dinosaurmike) e dai suoi collaboratori. Gli occhi, la conversazione e gran parte delle funzioni vengono da lì. Questa versione aggiunge l'italiano, sveglie e impostazioni riviste e un'app più leggera.</p>
+    <p class="go"><a href="https://github.com/dinosaurmike/Orbit">Vai al progetto originale</a></p>
+  </div>
+  <ul>
+    <li><a href="https://github.com/paolofarina/Orbit-ino">Codice del progetto</a></li>
+    <li><a href="https://github.com/paolofarina/Orbit-ino/blob/main/CHANGELOG.md">Novità di ogni versione</a></li>
+    <li><a href="https://github.com/paolofarina/Orbit-ino/blob/main/docs/PRIVACY.md">Privacy in dettaglio (in inglese)</a></li>
+    <li><a href="https://github.com/paolofarina/Orbit-ino/blob/main/LICENSE">Licenza MIT</a></li>
+  </ul>
+</div></footer>
+<script src="sito/occhi.js"></script>
+</body>
+</html>
