@@ -685,5 +685,9 @@
 "Suoni di Orbit": "Sons d'Orbit",
 "in pausa: tocca gli occhi per parlare": "en pause : touche les yeux pour parler",
 "Tocca qui per farmi vedere il titolo": "Touche ici pour que je voie le titre",
-"Se Android lo impedisce o dice che l'accesso è negato: impostazioni del telefono → App → Orbit-ino → ⋮ in alto a destra → Consenti impostazioni con limitazioni. Poi riprova da qui.": "Si Android l'empêche ou dit que l'accès est refusé : paramètres du téléphone → Applis → Orbit-ino → ⋮ en haut à droite → Autoriser les paramètres restreints. Puis réessaie d'ici."
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "C'est « Accès aux notifications » : ce n'est pas l'autorisation d'envoyer des notifications, que tu as peut-être déjà donnée.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Si Android répond que l'accès est refusé, c'est normal : ferme le message et fais tout de suite ces deux étapes.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Ouvre la fiche d'Orbit-ino, touche ⋮ en haut à droite et choisis « Autoriser les paramètres restreints ». Si l'option n'y est pas, refais l'étape 3 et reviens ici.",
+"Apri la scheda di Orbit-ino": "Ouvrir la fiche d'Orbit-ino",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Rouvre la liste et active l'interrupteur d'Orbit-ino."
 }

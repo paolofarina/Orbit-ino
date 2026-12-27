@@ -6,7 +6,7 @@
 - Quando parte un brano compare un riquadro grande con titolo e artista e i pulsanti Pausa, Avanti e Chiudi. Sparisce dopo 20 secondi; torna toccando le barrette della musica in alto a destra, o quando metti in pausa toccando gli occhi.
 - Chiudi ferma il brano e il lettore. Android non permette di spegnere del tutto un'altra app.
 - Con i nomi stranieri prova a capire l'artista anche detto all'italiana, chiede se non è sicuro e dice che cosa sta mettendo.
-- App per la musica: spiegato come fare se Android blocca l'accesso.
+- App per la musica: se manca l'accesso ti guida passo per passo, nell'ordine giusto, anche quando Android lo blocca. Ogni passo ha il pulsante che apre la pagina giusta.
 
 ## Orbit-ino 0.2.20
 

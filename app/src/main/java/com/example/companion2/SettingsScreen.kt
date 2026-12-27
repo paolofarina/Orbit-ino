@@ -187,9 +187,9 @@ class SettingsParts(
 )
 
 @Composable
-fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
-    // Opens on the summary, or straight on the key if there isn't one yet
-    var page by remember { mutableStateOf(if (parts.gemini.hasKey()) Page.BRIEF else Page.KEY) }
+fun SettingsScreen(parts: SettingsParts, start: Page? = null, onClose: () -> Unit) {
+    // Opens where it was asked to, else on the summary, or straight on the key if there isn't one yet
+    var page by remember { mutableStateOf(start ?: if (parts.gemini.hasKey()) Page.BRIEF else Page.KEY) }
     val back = { page = page.parent ?: page }
     // The phone's Back gesture goes up one page before it leaves settings
     BackHandler(enabled = page.parent != null) { back() }

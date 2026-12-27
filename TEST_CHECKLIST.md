@@ -28,7 +28,8 @@ or say "Orby").
 
 ## Stopping music and seeing the song (0.2.21, not yet tested on a phone)
 - [ ] Without music access: "play Run DMC", then "stop the music": it stops; it never says nothing is playing
-- [ ] Without access, the panel shows the app's name; a tap on it opens Android's list
+- [ ] Without access, the panel shows the app's name; a tap on it opens App per la musica
+- [ ] There, without access: the steps are clear, each button opens the right Android page, and once done it says "✓ Fatto"
 - [ ] With access: the panel shows title and artist at each new song, and goes away after 20 seconds
 - [ ] Its buttons work: Pausa, Riprendi, Avanti, Chiudi; also with the radio and the soundscapes
 - [ ] A tap on the dancing bars (top right) brings the panel back without stopping the music

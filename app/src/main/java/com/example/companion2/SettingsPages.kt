@@ -486,9 +486,18 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
     SettingsNote(tr("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche."), Ink)
     if (access) SettingsNote(tr("✓ Fatto: chiedi un brano, un artista o una playlist."), Accent)
     else {
+        // Two permissions with almost the same name: people have often given the other one already
+        SettingsNote(tr("È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato."))
         Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
-        // Android 13 and later block this switch for apps that didn't come from a store
-        SettingsNote(tr("Se Android lo impedisce o dice che l'accesso è negato: impostazioni del telefono → App → Orbit-ino → ⋮ in alto a destra → Consenti impostazioni con limitazioni. Poi riprova da qui."))
+        // Android 13 and later refuse this switch to apps that didn't come from a store. The way
+        // round it only appears in the app's page after Android has refused once, so the order counts.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SettingsNote(tr("Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi."))
+            SettingsNote(tr("4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui."), Ink)
+            OutlinedButton(onClick = { player.openAppPage() }) { Text(tr("Apri la scheda di Orbit-ino")) }
+            SettingsNote(tr("5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino."), Ink)
+            OutlinedButton(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+        }
     }
     if (installed.size > 1) {
         SettingsGroup {

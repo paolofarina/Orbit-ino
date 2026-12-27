@@ -25,7 +25,9 @@
     "Verifica": "Verificar",
     "Voce e carattere": "Voz e carácter",
     "Casa e musica": "Casa e música",
-    "App per la musica": "App de música"
+    "App per la musica": "App de música",
+    "Apri l'elenco di Android": "Abrir a lista do Android",
+    "Apri la scheda di Orbit-ino": "Abrir a página do Orbit-ino"
   },
   "words": {
     "Cosa dirgli": "O que dizer",
@@ -181,6 +183,6 @@
     "«Va bene, chiudo gli occhi.»": "«Está bem, fecho os olhos.»",
     "Fotocamera e microfono spenti fino al doppio tocco.": "Câmara e microfone desligados até ao toque duplo.",
     "Non vede o non ferma la musica": "Não vê ou não para a música",
-    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "Precisa do acesso às notificações, que só usa para a música: ativa-o em {Casa e musica} → {App per la musica}. Se o Android disser que o acesso foi negado, abre as definições do telemóvel → Apps → Orbit-ino, toca em ⋮ no canto superior direito e escolhe «Permitir definições restritas». Depois tenta de novo."
+    "Gli serve l'«Accesso alle notifiche», che usa solo per la musica. Non è il permesso di inviare notifiche. In Casa e musica → App per la musica tocca «Apri l'elenco di Android» e prova ad accendere Orbit-ino. Se Android risponde che l'accesso è negato, chiudi l'avviso, tocca «Apri la scheda di Orbit-ino», poi ⋮ in alto a destra e «Consenti impostazioni con limitazioni». La voce compare solo dopo quel primo tentativo. Infine riapri l'elenco e accendilo.": "Precisa do «Acesso às notificações», que só usa para a música. Não é a permissão para enviar notificações. Em {Casa e musica} → {App per la musica} toca em «{Apri l'elenco di Android}» e tenta ligar o Orbit-ino. Se o Android responder que o acesso foi negado, fecha o aviso, toca em «{Apri la scheda di Orbit-ino}», depois em ⋮ no canto superior direito e em «Permitir definições restritas». A opção só aparece depois dessa primeira tentativa. Por fim, abre a lista outra vez e liga-o."
   }
 }

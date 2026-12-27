@@ -173,6 +173,14 @@ class MusicControl(private val context: Context, private val settings: Settings)
         )
     }
 
+    // Orbit's own page in Android's settings, where a refused access can be unlocked
+    fun openAppPage() {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> pick(list) }
     @Volatile private var watching = false
 

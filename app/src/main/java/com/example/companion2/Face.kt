@@ -150,6 +150,7 @@ fun Face(
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
     onLongPress: () -> Unit,
+    onMusicAccess: () -> Unit,  // the song is hidden from it: show how to let it see
     onSwipe: (Int) -> Unit  // a stroke across the eyes: -1 = right to left, 1 = left to right
 ) {
     // Today's occasion (birthday, holiday), shown for a while at start-up and when you arrive
@@ -964,7 +965,7 @@ fun Face(
                     .clickable(remember { MutableInteractionSource() }, indication = null) { player.showPanel() }
             )
         }
-        MusicPanel(nowPlaying, player, Modifier.align(Alignment.BottomCenter))
+        MusicPanel(nowPlaying, player, onMusicAccess, Modifier.align(Alignment.BottomCenter))
     }
 }
 

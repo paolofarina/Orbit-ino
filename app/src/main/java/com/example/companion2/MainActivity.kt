@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var maybeCalledAt = 0L  // when it last heard what might be its name (music dips)
     // Whether the phone can reach the internet (for the "offline" sign)
     @Volatile private var online = true
+    private var settingsStart: Page? = null  // the page settings open on (null = the usual one)
     private var showSettings by mutableStateOf(false)
     private var showWelcome by mutableStateOf(false)  // the first-time setup
     private val wakeConversation = WakeConversationGate()
@@ -438,7 +439,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-                    SettingsScreen(parts, onClose = { closeSettings() })
+                    SettingsScreen(parts, settingsStart, onClose = { closeSettings() })
                 } else {
                     Face(
                         tracker, mic, gemini, settings, neck, sounds, weather,
@@ -478,6 +479,10 @@ class MainActivity : ComponentActivity() {
                         onLongPress = {
                             tracker.touched()
                             gemini.stop()
+                            showSettings = true
+                        },
+                        onMusicAccess = {
+                            settingsStart = Page.MUSIC_APPS
                             showSettings = true
                         },
                         onSwipe = { direction -> swiped(direction) }
@@ -639,6 +644,7 @@ class MainActivity : ComponentActivity() {
     private fun closeSettings() {
         tracker.touched()
         showSettings = false
+        settingsStart = null
         screen.hideSystemBars()  // the keyboard in settings can bring the system bars back
     }
 

@@ -25,7 +25,9 @@
     "Verifica": "Vérifier",
     "Voce e carattere": "Voix et caractère",
     "Casa e musica": "Maison et musique",
-    "App per la musica": "Appli de musique"
+    "App per la musica": "Appli de musique",
+    "Apri l'elenco di Android": "Ouvrir la liste d'Android",
+    "Apri la scheda di Orbit-ino": "Ouvrir la fiche d'Orbit-ino"
   },
   "words": {
     "Cosa dirgli": "Quoi lui dire",
@@ -181,6 +183,6 @@
     "«Va bene, chiudo gli occhi.»": "« D'accord, je ferme les yeux. »",
     "Fotocamera e microfono spenti fino al doppio tocco.": "Caméra et micro coupés jusqu'au double appui.",
     "Non vede o non ferma la musica": "Il ne voit pas ou n'arrête pas la musique",
-    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "Il lui faut l'accès aux notifications, qu'il n'utilise que pour la musique : active-le dans {Casa e musica} → {App per la musica}. Si Android dit que l'accès est refusé, ouvre les paramètres du téléphone → Applis → Orbit-ino, touche ⋮ en haut à droite et choisis « Autoriser les paramètres restreints ». Puis réessaie."
+    "Gli serve l'«Accesso alle notifiche», che usa solo per la musica. Non è il permesso di inviare notifiche. In Casa e musica → App per la musica tocca «Apri l'elenco di Android» e prova ad accendere Orbit-ino. Se Android risponde che l'accesso è negato, chiudi l'avviso, tocca «Apri la scheda di Orbit-ino», poi ⋮ in alto a destra e «Consenti impostazioni con limitazioni». La voce compare solo dopo quel primo tentativo. Infine riapri l'elenco e accendilo.": "Il lui faut l'« Accès aux notifications », qu'il n'utilise que pour la musique. Ce n'est pas l'autorisation d'envoyer des notifications. Dans {Casa e musica} → {App per la musica}, touche « {Apri l'elenco di Android} » et essaie d'activer Orbit-ino. Si Android répond que l'accès est refusé, ferme le message, touche « {Apri la scheda di Orbit-ino} », puis ⋮ en haut à droite et « Autoriser les paramètres restreints ». L'option n'apparaît qu'après ce premier essai. Enfin, rouvre la liste et active-le."
   }
 }

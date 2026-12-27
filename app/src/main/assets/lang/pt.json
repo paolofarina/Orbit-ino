@@ -685,5 +685,9 @@
 "Suoni di Orbit": "Sons do Orbit",
 "in pausa: tocca gli occhi per parlare": "em pausa: toca nos olhos para falar",
 "Tocca qui per farmi vedere il titolo": "Toca aqui para eu poder ver o título",
-"Se Android lo impedisce o dice che l'accesso è negato: impostazioni del telefono → App → Orbit-ino → ⋮ in alto a destra → Consenti impostazioni con limitazioni. Poi riprova da qui.": "Se o Android o impedir ou disser que o acesso foi negado: definições do telemóvel → Apps → Orbit-ino → ⋮ no canto superior direito → Permitir definições restritas. Depois tenta de novo a partir daqui."
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "É o «Acesso às notificações»: não é a permissão para enviar notificações, que talvez já tenhas dado.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Se o Android responder que o acesso foi negado, é normal: fecha o aviso e faz logo estes dois passos.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Abre a página do Orbit-ino, toca em ⋮ no canto superior direito e escolhe «Permitir definições restritas». Se a opção não aparecer, repete o passo 3 e volta aqui.",
+"Apri la scheda di Orbit-ino": "Abrir a página do Orbit-ino",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Abre a lista outra vez e liga o interruptor do Orbit-ino."
 }

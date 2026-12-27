@@ -685,5 +685,9 @@
 "Suoni di Orbit": "Orbit's sounds",
 "in pausa: tocca gli occhi per parlare": "paused: tap the eyes to talk",
 "Tocca qui per farmi vedere il titolo": "Tap here to let me see the title",
-"Se Android lo impedisce o dice che l'accesso è negato: impostazioni del telefono → App → Orbit-ino → ⋮ in alto a destra → Consenti impostazioni con limitazioni. Poi riprova da qui.": "If Android prevents it or says access was denied: phone settings → Apps → Orbit-ino → ⋮ at the top right → Allow restricted settings. Then try again from here."
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "It's “Notification access”: not the permission to send notifications, which you may have given already.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "If Android says access was denied, that's normal: close the message and do these two steps right away.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Open Orbit-ino's page, tap ⋮ at the top right and choose “Allow restricted settings”. If it isn't there, try step 3 again and come back here.",
+"Apri la scheda di Orbit-ino": "Open Orbit-ino's page",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Open the list again and turn on Orbit-ino's switch."
 }

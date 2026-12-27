@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 // What's playing, readable across the kitchen, with big buttons: pause, next, close. It fades away
 // after a while (see MusicControl.showPanel), so nothing stays still on the screen.
 @Composable
-fun MusicPanel(now: NowPlaying?, player: MusicControl, modifier: Modifier) {
+fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit, modifier: Modifier) {
     // Kept while it fades out, when there's nothing left to show
     var last by remember { mutableStateOf<NowPlaying?>(null) }
     if (now != null && now != last) last = now
@@ -54,7 +54,7 @@ fun MusicPanel(now: NowPlaying?, player: MusicControl, modifier: Modifier) {
                 .background(Panel.copy(alpha = 0.92f))
                 // A tap beside the buttons is for the panel, not for the eyes behind it
                 .clickable(remember { MutableInteractionSource() }, indication = null) {
-                    if (song.hidden) player.askAccess() else player.showPanel()
+                    if (song.hidden) onNeedsAccess() else player.showPanel()
                 }
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

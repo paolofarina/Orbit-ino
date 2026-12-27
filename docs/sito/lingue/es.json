@@ -25,7 +25,9 @@
     "Verifica": "Comprobar",
     "Voce e carattere": "Voz y carácter",
     "Casa e musica": "Casa y música",
-    "App per la musica": "App de música"
+    "App per la musica": "App de música",
+    "Apri l'elenco di Android": "Abrir la lista de Android",
+    "Apri la scheda di Orbit-ino": "Abrir la ficha de Orbit-ino"
   },
   "words": {
     "Cosa dirgli": "Qué decirle",
@@ -181,6 +183,6 @@
     "«Va bene, chiudo gli occhi.»": "«Vale, cierro los ojos.»",
     "Fotocamera e microfono spenti fino al doppio tocco.": "Cámara y micrófono apagados hasta el doble toque.",
     "Non vede o non ferma la musica": "No ve o no para la música",
-    "Gli serve l'accesso alle notifiche, che usa solo per la musica: attivalo in Casa e musica → App per la musica. Se Android dice che l'accesso è negato, apri le impostazioni del telefono → App → Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Poi riprova.": "Necesita el acceso a las notificaciones, que solo usa para la música: actívalo en {Casa e musica} → {App per la musica}. Si Android dice que el acceso se ha denegado, abre los ajustes del teléfono → Aplicaciones → Orbit-ino, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos». Luego inténtalo otra vez."
+    "Gli serve l'«Accesso alle notifiche», che usa solo per la musica. Non è il permesso di inviare notifiche. In Casa e musica → App per la musica tocca «Apri l'elenco di Android» e prova ad accendere Orbit-ino. Se Android risponde che l'accesso è negato, chiudi l'avviso, tocca «Apri la scheda di Orbit-ino», poi ⋮ in alto a destra e «Consenti impostazioni con limitazioni». La voce compare solo dopo quel primo tentativo. Infine riapri l'elenco e accendilo.": "Necesita el «Acceso a notificaciones», que solo usa para la música. No es el permiso para enviar notificaciones. En {Casa e musica} → {App per la musica} toca «{Apri l'elenco di Android}» e intenta activar Orbit-ino. Si Android dice que el acceso se ha denegado, cierra el aviso, toca «{Apri la scheda di Orbit-ino}», luego ⋮ arriba a la derecha y «Permitir ajustes restringidos». Esa opción solo aparece después del primer intento. Por último, vuelve a abrir la lista y actívalo."
   }
 }
