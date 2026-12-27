@@ -3,9 +3,11 @@
 ## Orbit-ino 0.2.21
 
 - Meno risposte doppie: Orbit-ino confermava a Google le sue espressioni a metà frase, e il modello Veloce a volte ricominciava a parlare da solo. Ora aspetta la fine della frase. Tolto anche il commento automatico quando cambia il brano.
+- Mentre parli con Orbit-ino la musica va in pausa, e riprende da sola alla fine se non l'hai fermata. Prima si abbassava soltanto: il canto sembrava una voce che non finiva mai, quindi Orbit-ino non rispondeva e "Orby" non funzionava la seconda volta.
+- Con la musica accesa, un tocco sugli occhi la mette in pausa e Orbit-ino ti ascolta subito.
 - "Ferma la musica" viene riconosciuto direttamente dall'app, senza dipendere dalla scelta di Gemini.
 - "Ferma la musica" funziona anche quando Orbit-ino non vede l'app della musica: prima rispondeva che non c'era niente in riproduzione. Se gli manca l'accesso, ora lo dice.
-- Quando parte un brano compare un riquadro grande con titolo e artista e i pulsanti Pausa, Avanti e Chiudi. Sparisce dopo 20 secondi; torna toccando le barrette della musica in alto a destra, o quando metti in pausa toccando gli occhi.
+- Quando parte un brano compare un riquadro grande con titolo e artista e i pulsanti Pausa, Avanti e Chiudi. Sparisce dopo 20 secondi; torna toccando le barrette della musica in alto a destra, o toccando gli occhi.
 - Chiudi ferma il brano e il lettore. Android non permette di spegnere del tutto un'altra app.
 - Con i nomi stranieri prova a capire l'artista anche detto all'italiana, chiede se non è sicuro e dice che cosa sta mettendo.
 - App per la musica: se manca l'accesso ti guida passo per passo, nell'ordine giusto, anche quando Android lo blocca. Ogni passo ha il pulsante che apre la pagina giusta.

@@ -724,7 +724,9 @@ fun Face(
     var nowPlaying by remember { mutableStateOf<NowPlaying?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            val wanted = System.currentTimeMillis() < player.panelUntil && !gemini.active && !isAsleep()
+            // (in a conversation only while it holds the music, and never over the captions)
+            val wanted = System.currentTimeMillis() < player.panelUntil && !isAsleep() &&
+                (!gemini.active || (player.held && captionAlpha <= 0f))
             nowPlaying = if (wanted) player.now() else null
             delay(250)
         }
@@ -965,7 +967,7 @@ fun Face(
                     .clickable(remember { MutableInteractionSource() }, indication = null) { player.showPanel() }
             )
         }
-        MusicPanel(nowPlaying, player, onMusicAccess, Modifier.align(Alignment.BottomCenter))
+        MusicPanel(nowPlaying, player, onMusicAccess, onUsed = { if (gemini.active) gemini.stop() }, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 

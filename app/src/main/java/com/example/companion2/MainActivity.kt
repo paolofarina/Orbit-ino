@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private var quietSince = 0L             // when it last went quiet (for noticing you start talking)
     private lateinit var player: MusicControl  // plays and controls your music
     private var lastSongReaction = 0L
+    private var wasConversing = false
     private var maybeCalledAt = 0L  // when it last heard what might be its name (music dips)
     // Whether the phone can reach the internet (for the "offline" sign)
     @Volatile private var online = true
@@ -284,7 +285,7 @@ class MainActivity : ComponentActivity() {
                     // The eyes stay calm while it connects, then glide into listening as one smooth
                     // movement (see GeminiLive.listeningGlide): no flash on top of it, which made
                     // two animations fight and the eyes stutter
-                    player.duck()
+                    player.holdForTalk()
                     // Starts listening straight away: whatever you say next is kept and passed on as
                     // soon as it's connected ("Orby, what time is it?" in one go)
                     val now = System.currentTimeMillis()
@@ -382,6 +383,12 @@ class MainActivity : ComponentActivity() {
                 ) {
                     goToSleep()
                 }
+                // Conversations that start in other ways (a greeting, a reminder) pause it too, but not
+                // music that they ask for during one
+                val conversing = gemini.active
+                if (conversing && !wasConversing) player.holdForTalk()
+                if (!conversing) player.releaseAfterTalk()
+                wasConversing = conversing
                 if (gemini.active || AlarmRingingService.ringing) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
                 // GLaDOS mode switched on or off: turn the screen over, then the cameras
                 screen.hang(settings.glados)
@@ -458,16 +465,19 @@ class MainActivity : ComponentActivity() {
                             when {
                                 wasDozing -> {}  // the first tap just wakes it from dozing
                                 sleep.asleep -> {}
-                                // Music on: a tap stops it at once (the quickest "quiet!")
-                                !gemini.active && player.playing -> quietNow(tr("Musica in pausa  ·  tocca ancora per parlare"))
+                                // Music on, and nothing to talk to: a tap still stops it
+                                player.playing && (!gemini.hasKey() || !online) -> quietNow(tr("Musica in pausa"))
                                 !gemini.hasKey() -> { showSettings = true }  // needs a key first
                                 gemini.active -> gemini.stop()
                                 !online -> {  // nothing to talk to: say so plainly
                                     gemini.status = tr("Offline · niente internet")
                                     sounds.play(Sound.END, 0.4f)
                                 }
+                                // (with music on: it goes quiet at once and listens. The panel's Pausa
+                                // keeps it quiet; otherwise it carries on after the conversation)
                                 else -> {
-                                    player.duck()
+                                    if (player.playing) player.showPanel()
+                                    player.holdForTalk()
                                     gemini.start()
                                 }
                             }
@@ -701,7 +711,7 @@ class MainActivity : ComponentActivity() {
         tracker.touched()
         sounds.hushedUntil = 0L
         mic.start()
-        player.duck()
+        player.holdForTalk()
         gemini.start()
         applyScreenAwake()
     }

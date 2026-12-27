@@ -39,8 +39,9 @@ import androidx.compose.ui.unit.sp
 
 // What's playing, readable across the kitchen, with big buttons: pause, next, close. It fades away
 // after a while (see MusicControl.showPanel), so nothing stays still on the screen.
+// onUsed: a button was pressed, which also settles a conversation opened by the tap before it.
 @Composable
-fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit, modifier: Modifier) {
+fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit, onUsed: () -> Unit, modifier: Modifier) {
     // Kept while it fades out, when there's nothing left to show
     var last by remember { mutableStateOf<NowPlaying?>(null) }
     if (now != null && now != last) last = now
@@ -78,14 +79,17 @@ fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit
             PanelButton(if (song.playing) tr("Pausa") else tr("Riprendi"), main = true, { if (song.playing) pauseIcon(it) else playIcon(it) }) {
                 player.showPanel()
                 player.controlSoon(if (song.playing) "pause" else "resume")
+                onUsed()
             }
             PanelButton(tr("Avanti"), icon = { nextIcon(it) }) {
                 player.showPanel()
                 player.controlSoon("next")
+                onUsed()
             }
             PanelButton(tr("Chiudi"), icon = { closeIcon(it) }) {
                 player.hidePanel()
                 player.controlSoon("close")
+                onUsed()
             }
         }
     }

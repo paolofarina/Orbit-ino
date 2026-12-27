@@ -311,7 +311,7 @@ class Settings(context: Context) : Reminders, Memories, Character, Abilities {
     var musicApp by text("musicApp", "")              // "spotify", "metrolist"…, or "" for whichever is around
     var musicColors by switch("musicColors", true)    // the eyes take on the album art's colours
     var musicTitle by switch("musicTitle", true)      // the song's name fades in when it changes
-    var musicDuck by switch("musicDuck", true)        // music goes quieter while you talk to Orbit
+    var musicDuck by switch("musicDuck", true)        // music goes quieter when it may have heard its name, or speaks
     var musicGestures by switch("musicGestures", true)  // swipe to skip, palm to pause, 👍 to like
     var musicDance by switch("musicDance", true)      // sways to the beat (with the neck)
     var musicReact by switch("musicReact", true)      // now and then reacts to a song it likes

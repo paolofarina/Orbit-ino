@@ -55,7 +55,8 @@ internal fun musicTools(player: () -> MusicPlayer?, onStarting: (Boolean) -> Uni
                 "action" to input("string", options = listOf("pause", "resume", "next", "previous", "louder", "quieter", "like", "close")),
                 waits = true
             ),
-            starts = { it.optString("action") == "resume" }
+            // (with music on again it can't hear them, so the conversation gives way to it)
+            starts = { it.optString("action") in listOf("resume", "next", "previous") }
         ) { control(it.optString("action")) },
         tool(
             declare(

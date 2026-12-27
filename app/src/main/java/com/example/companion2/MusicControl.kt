@@ -103,6 +103,12 @@ class MusicControl(private val context: Context, private val settings: Settings)
     @Volatile private var talking = false  // a conversation is open: that sound may be Orbit's own voice
     private var announced = ""      // the last song passed on, so each is announced once
     private var ticks = 0
+    // Paused only while they talk to Orbit (see holdForTalk); `heldOwn`: it was Orbit's own radio
+    @Volatile var held = false
+        private set
+    private var heldOwn = false
+    // Goes up when music is asked to start, so a pause that's still being checked gives way to it
+    @Volatile private var startRequests = 0
     // Until when the panel with the song and its buttons is on the screen
     @Volatile var panelUntil = 0L
         private set
@@ -136,9 +142,9 @@ class MusicControl(private val context: Context, private val settings: Settings)
     fun now(): NowPlaying? {
         val opened = launched
         return when {
-            ownAudio() -> NowPlaying(orbit.title, "", if (orbit.kind == "radio") tr("Radio") else tr("Suoni di Orbit"), orbit.playing)
-            !watching && opened != null -> NowPlaying("", "", label(opened), heardPlaying, hidden = true)
-            title.isNotBlank() || phonePlaying -> NowPlaying(title, artist, appName, phonePlaying)
+            ownAudio() -> NowPlaying(orbit.title, "", if (orbit.kind == "radio") tr("Radio") else tr("Suoni di Orbit"), orbit.playing || held)
+            !watching && opened != null -> NowPlaying("", "", label(opened), heardPlaying || held, hidden = true)
+            title.isNotBlank() || phonePlaying -> NowPlaying(title, artist, appName, phonePlaying || held)
             else -> null
         }
     }
@@ -291,7 +297,12 @@ class MusicControl(private val context: Context, private val settings: Settings)
     // ---- Controls ----
 
     // "pause", "resume", "next", "previous", "louder", "quieter", "like", "close"; returns what happened
-    override fun control(action: String): String {
+    override fun control(action: String) = control(action, held)
+
+    private fun control(action: String, wasHeld: Boolean): String {
+        // They've decided what happens to it: it no longer comes back by itself after the conversation
+        if (action in listOf("pause", "resume", "next", "previous", "close")) held = false
+        if (action in listOf("resume", "next", "previous")) startRequests++
         if (ownAudio() && action in listOf("pause", "resume", "next", "previous", "like", "close")) {
             when (action) {
                 "pause" -> orbit.pause()
@@ -301,8 +312,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
                     return "Done: stopped and closed"
                 }
                 "resume" -> orbit.resume()
-                "next" -> orbit.next()
-                "previous" -> orbit.next(back = true)
+                "next", "previous" -> orbit.next(back = action == "previous")
                 "like" -> return "Noted: they like ${orbit.title}"
             }
             return "Done: $action (${orbit.title})"
@@ -319,15 +329,15 @@ class MusicControl(private val context: Context, private val settings: Settings)
                 silenceApp(close = true)
                 launched = null
             }
-            "resume" -> {
-                if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
-                if (!watching && launched != null) {
-                    heardFor = HEARD_SECONDS
-                    heardPlaying = true
-                }
+            "resume" -> playApp()
+            "next" -> {
+                if (t != null) t.skipToNext() else key(KeyEvent.KEYCODE_MEDIA_NEXT)
+                if (wasHeld) playApp()  // some apps skip but stay paused
             }
-            "next" -> if (t != null) t.skipToNext() else key(KeyEvent.KEYCODE_MEDIA_NEXT)
-            "previous" -> if (t != null) t.skipToPrevious() else key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "previous" -> {
+                if (t != null) t.skipToPrevious() else key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                if (wasHeld) playApp()
+            }
             "louder", "quieter" -> {
                 val way = if (action == "louder") AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
                 repeat(2) { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, way, 0) }
@@ -340,24 +350,59 @@ class MusicControl(private val context: Context, private val settings: Settings)
 
     // The same, from a tap or gesture (a music app can be slow to answer, so not on the screen's thread)
     fun controlSoon(action: String) {
-        thread(name = "music-control") { control(action) }
+        val wasHeld = held
+        if (action in listOf("pause", "close")) held = false  // now, before the conversation closes
+        thread(name = "music-control") { control(action, wasHeld) }
     }
 
     // Pauses whatever's playing, right away (the quick "quiet!")
     fun pauseNow() {
+        held = false
         if (orbit.playing) orbit.pause()
-        if (appPlaying) {
-            // (the eyes and the panel show it at once; the app may take a moment)
-            phonePlaying = false
-            heardPlaying = false
-            heardFor = 0
-            thread(name = "music-pause") { silenceApp(close = false) }
-        }
+        if (appPlaying) pauseApp()
         cancelSleepTimer()
+    }
+
+    private fun playApp() {
+        val t = controller?.transportControls
+        if (t != null) t.play() else key(KeyEvent.KEYCODE_MEDIA_PLAY)
+        if (!watching && launched != null) {
+            heardFor = HEARD_SECONDS
+            heardPlaying = true
+        }
+    }
+
+    // A conversation is starting: pause the music until it's over. Only turning it down wasn't enough.
+    // Google decides you've finished speaking when it hears you go quiet, and singing never does: it
+    // waited for ever, so nothing you asked was done. The words of the song also counted as yours,
+    // which kept the conversation open, and while one is open it doesn't listen for its name.
+    fun holdForTalk() {
+        if (held || !playing) return
+        held = true
+        heldOwn = orbit.playing
+        if (heldOwn) orbit.pause()
+        if (appPlaying) pauseApp()
+    }
+
+    // The conversation is over: carry on, unless they stopped the music or asked for something else
+    fun releaseAfterTalk() {
+        if (!held) return
+        held = false
+        startRequests++
+        if (heldOwn) orbit.resume() else thread(name = "music-resume") { playApp() }
+    }
+
+    // Shows as paused at once; the app itself may take a moment
+    private fun pauseApp() {
+        phonePlaying = false
+        heardPlaying = false
+        heardFor = 0
+        thread(name = "music-pause") { silenceApp(close = false) }
     }
 
     // Stops a music app's sound, whether or not Orbit can see that app. Waits, so not on the screen's thread.
     private fun silenceApp(close: Boolean) {
+        val before = startRequests
         val c = controller
         if (c != null) {
             c.transportControls.pause()
@@ -370,6 +415,7 @@ class MusicControl(private val context: Context, private val settings: Settings)
         heardPlaying = false
         heardFor = 0
         Thread.sleep(800)
+        if (startRequests != before) return  // music was asked for again meanwhile
         // Still going: ask Android for the speaker, which makes a music app pause by itself
         val stillOn = if (c != null) isOn(c) else audio.isMusicActive
         if (stillOn && !orbit.playing) {
@@ -413,7 +459,10 @@ class MusicControl(private val context: Context, private val settings: Settings)
             if (wanted != null) list.firstOrNull { it.packageName == wanted }
             else list.firstOrNull { app -> MUSIC_APPS.any { it.third == app.packageName } } ?: list.firstOrNull()
         }
+        held = false  // something new instead
+        startRequests++
         if (open != null && query.isNotBlank()) {
+            orbit.stop()
             val before = "$title|$artist"
             open.transportControls.playFromSearch(query, Bundle())
             // Wait a moment for what it really found, so Orbit can say it (and a wrong one is noticed)
@@ -467,11 +516,15 @@ class MusicControl(private val context: Context, private val settings: Settings)
     // Internet radio ("play some jazz") and soundscapes ("play rain"), straight from Orbit
     override fun playRadio(what: String): String {
         makeAudible()
+        held = false
+        startRequests++
         return orbit.playRadio(what)
     }
 
     override fun playSounds(kind: String): String {
         makeAudible()
+        held = false
+        startRequests++
         return orbit.playSoundscape(kind)
     }
 
