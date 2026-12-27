@@ -113,7 +113,7 @@ class Visits(
         if (System.currentTimeMillis() < sounds.hushedUntil || Random.nextInt(30) != 0) return
         gemini.showExpression("daydream", 5000)
         sounds.play(Sound.THINK, 0.4f)
-        val thought = "…thinking about ${settings.hobby}"
+        val thought = "…penso a: ${settings.hobby}"
         gemini.status = thought
         scope.launch {
             delay(6000)

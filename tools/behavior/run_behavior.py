@@ -62,7 +62,6 @@ class Context:
     model: Optional[str] = None      # try a different model than the app's GEMINI_MODEL
     verbose: bool = False
     notes: dict = field(default_factory=dict)  # bench-wide notes for the report
-    natural_refused: bool = False
     _media: dict = field(default_factory=dict)
 
     def setup(self, **opts) -> dict:
@@ -77,23 +76,13 @@ class Context:
 
     @contextlib.asynccontextmanager
     async def session(self, **opts):
-        """An open conversation. Like the app, if Google refuses the setup before it starts while
-        "natural talk" (affective dialog + proactive audio) is on, it tries again without it."""
-        natural = not self.natural_refused
-        s = LiveSession(self.key, self.setup(natural=natural, **opts), url=self.url)
+        """An open conversation."""
+        s = LiveSession(self.key, self.setup(**opts), url=self.url)
         try:
             await s.open()
-        except LiveError as e:
+        except LiveError:
             await s.close()
-            reason = (s.close_reason or "").lower()
-            # not a refusal of the setup: no internet, a bad key, the free allowance used up
-            if not natural or not reason or any(w in reason for w in ("key", "permission", "quota", "exhausted", "rate")):
-                raise
-            self.natural_refused = True
-            self.notes["Natural talk"] = (f"Google refused it ({e}); ran without it, as the app does "
-                                          "when Google refuses it")
-            s = LiveSession(self.key, self.setup(natural=False, **opts), url=self.url)
-            await s.open()
+            raise
         try:
             yield s
         finally:

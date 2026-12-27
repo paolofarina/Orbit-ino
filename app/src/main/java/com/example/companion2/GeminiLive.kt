@@ -87,8 +87,9 @@ class GeminiLive(
     @Volatile private var greeting: String? = null
 
     // Google's examples say web search can't be combined with other tools. If Google refuses
-    // the combination, this switches off and we connect again without search.
-    @Volatile private var searchAccepted = true
+    // the combination, we connect again without search, and leave it out until this time
+    // (see pauseSearchFor).
+    @Volatile private var noSearchUntil = 0L
     @Volatile private var usingSearch = false
 
     // Memory notes as numbered for Gemini at the start of this conversation (for "forget")
@@ -154,14 +155,6 @@ class GeminiLive(
     // Extra background for the instructions (who's here, today's calendar…). Set by MainActivity.
     @Volatile var extraContext: () -> String = { "" }
 
-    // When it last failed to connect because there's no internet
-    @Volatile var offlineAt = 0L
-        private set
-
-    // Newer conversation features (more natural replies and turn-taking). Switched off by
-    // itself if Google refuses them.
-    @Volatile private var naturalAccepted = true
-    @Volatile private var usingNatural = false
     // Started by the wake word: skip the first moment of sound (the end of its name)
     @Volatile private var skipChunks = 0
     // Started by its name: they'll usually go straight on with what they want ("Orby, what time
@@ -283,19 +276,23 @@ class GeminiLive(
         if (fromWakeWord) wokenByName = greet == null else if (greet != null) wokenByName = false
         val apiKey = currentKey()
         if (apiKey.isBlank()) {
-            status = "No Gemini API key yet  ·  —  settings"
+            status = "Manca la chiave Gemini  ·  tieni premuto per inserirla"
             return
         }
         if (greet != null) greeting = greet
-        status = "Connecting…"
+        status = "Mi collego…"
         speaker.beginConversation(call = settings.allowInterrupt)
-        usingSearch = settings.webSearch && searchAccepted
-        usingNatural = settings.naturalTalk && naturalAccepted
+        socket = connect(apiKey).also { giveUpIfStuck(it) }
+    }
+
+    // Opens a connection to Google, for a conversation or early (see `warm`)
+    private fun connect(apiKey: String): WebSocket {
+        usingSearch = settings.webSearch && System.currentTimeMillis() >= noSearchUntil
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         // The key goes in a header (like Google's own libraries do), not in the web address
         val request = Request.Builder().url(url).header("x-goog-api-key", apiKey).build()
-        socket = client.newWebSocket(request, object : WebSocketListener() {
+        return client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(setupMessage())
             }
@@ -308,26 +305,26 @@ class GeminiLive(
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
                 Log.w("Orbit", "Gemini closed the conversation: $code $reason")
-                ended(webSocket, friendlyReason(code, reason), transient = code == 1011 || code == 1013 || code == 1001)
+                lost(webSocket, code, reason)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.e("Orbit", "Gemini connection failed", t)
-                if (t is java.net.UnknownHostException || t is java.net.ConnectException ||
+                val offline = t is java.net.UnknownHostException || t is java.net.ConnectException ||
                     t is java.net.NoRouteToHostException
-                ) {
-                    offlineAt = System.currentTimeMillis()
-                    ended(webSocket, "Offline · no internet")
-                    return
-                }
-                val code = response?.code ?: 0
-                ended(
-                    webSocket, friendlyReason(code, t.message ?: ""),
-                    transient = code == 0 || code >= 500 || t is java.net.SocketTimeoutException
-                )
+                if (offline && !(warm && webSocket == socket)) ended(webSocket, "Offline · niente internet")
+                else lost(webSocket, response?.code ?: 0, t.message ?: "")
             }
         })
-        socket?.let { giveUpIfStuck(it) }
+    }
+
+    // The connection closed or failed. Only connected early: nobody needs to know.
+    private fun lost(webSocket: WebSocket, code: Int, detail: String) {
+        if (warm && webSocket == socket) {
+            dropWarm(webSocket)
+            return
+        }
+        ended(webSocket, friendlyReason(code, detail), worthRetrying(code), pauseSearchFor(code, detail))
     }
 
     // Google can accept the connection and then never finish setting it up. Without this it would
@@ -337,7 +334,7 @@ class GeminiLive(
             Thread.sleep(SETUP_LIMIT_MS)
             if (ws != socket || ready || warm) return@thread
             Log.w("Orbit", "Gemini didn't finish connecting")
-            ended(ws, "Gemini non risponde: riprova", transient = true, timedOut = true)
+            ended(ws, "Gemini non risponde: riprova", transient = true)
             ws.cancel()
         }
     }
@@ -353,32 +350,7 @@ class GeminiLive(
         warm = true
         wokenByName = true  // it's expecting its name, so the instructions say "no greeting"
         connectStartedAt = now
-        usingSearch = settings.webSearch && searchAccepted
-        usingNatural = settings.naturalTalk && naturalAccepted
-        val url = "wss://generativelanguage.googleapis.com/ws/" +
-            "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-        val request = Request.Builder().url(url).header("x-goog-api-key", apiKey).build()
-        val ws = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send(setupMessage())
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) = handle(webSocket, text)
-
-            override fun onMessage(webSocket: WebSocket, bytes: ByteString) = handle(webSocket, bytes.utf8())
-
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                webSocket.close(1000, null)
-                if (warm && webSocket == socket) dropWarm(webSocket) else ended(webSocket, friendlyReason(code, reason),
-                    transient = code == 1011 || code == 1013 || code == 1001)
-            }
-
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (warm && webSocket == socket) dropWarm(webSocket)
-                else ended(webSocket, friendlyReason(response?.code ?: 0, t.message ?: ""),
-                    transient = (response?.code ?: 0) == 0 || (response?.code ?: 0) >= 500)
-            }
-        })
+        val ws = connect(apiKey)
         socket = ws
         thread(name = "gemini-warm") {
             Thread.sleep(4000)
@@ -392,7 +364,7 @@ class GeminiLive(
         ConvoLog.begin("You said its name (already connected)")
         skipChunks = if (fastEar) 2 else 4
         wokenByName = true
-        status = if (ready) "Listening… (tap to end)" else "Connecting…"
+        status = if (ready) "Ti ascolto… (tocca per chiudere)" else "Mi collego…"
         speaker.beginConversation(call = settings.allowInterrupt)
         val now = System.currentTimeMillis()
         lastActivity = now
@@ -494,7 +466,7 @@ class GeminiLive(
         old.close(1000, "reconnecting")
         continuing = true
         start()
-        status = "Reconnecting…"
+        status = "Mi ricollego…"
     }
 
     // Called with each 50 ms of your voice
@@ -528,7 +500,7 @@ class GeminiLive(
         }
         // Nobody's said anything for a while: end the conversation to save your free allowance
         if (now - lastActivity > settings.quietTimeout * 1000) {
-            stop("Ended after a quiet spell · $TAP_HINT")
+            stop("Chiusa dopo un po' di silenzio · $TAP_HINT")
             return
         }
         socket?.let { sendAudio(it, sound) }
@@ -608,8 +580,6 @@ class GeminiLive(
             .put(
                 "generationConfig", JSONObject()
                     .put("responseModalities", JSONArray().put("AUDIO"))
-                    // Replies that suit how you sound (calm, excited…)
-                    .apply { if (usingNatural) put("enableAffectiveDialog", true) }
                     .put(
                         "speechConfig", JSONObject().put(
                             "voiceConfig", JSONObject().put(
@@ -623,8 +593,6 @@ class GeminiLive(
                     "parts", JSONArray().put(JSONObject().put("text", instructions()))
                 )
             )
-        // It may stay quiet when something isn't meant for it (you talking to someone else)
-        if (usingNatural) setup.put("proactivity", JSONObject().put("proactiveAudio", true))
         if (tools.length() > 0) setup.put("tools", tools)
         // Ask for a text copy of what it says, for captions
         setup.put("outputAudioTranscription", JSONObject())
@@ -850,7 +818,7 @@ class GeminiLive(
             if (warm) return  // connected early: waits quietly to see if its name comes
             retries = 0
             lastActivity = System.currentTimeMillis()
-            status = "Listening… (tap to end)"
+            status = "Ti ascolto… (tocca per chiudere)"
             greeting?.let {
                 say(webSocket, it)
                 greeting = null
@@ -967,7 +935,7 @@ class GeminiLive(
         val tilting = down && canLookDown()
         // eyes widen (or look down): a visible sign it's taking a photo
         if (down) showExpression("looking_down", 4000) else showExpression("looking")
-        status = "Looking…"
+        status = "Guardo…"
         val askCamera = onLook
         if (askCamera == null) {
             answerLook(webSocket, call, "Your camera isn't available right now.")
@@ -992,7 +960,7 @@ class GeminiLive(
                             "it from here and offer to look if they hold things up to you." else ""
                 }
                 answerLook(webSocket, call, result)
-                status = "Listening… (tap to end)"
+                status = "Ti ascolto… (tocca per chiudere)"
             }
         }
         if (tilting) {
@@ -1031,7 +999,7 @@ class GeminiLive(
         // The head turns to the screen (see Neck) and holds while the photo is taken; the back
         // camera takes a little longer (switching cameras, focusing)
         showExpression("looking_screen", if (settings.screenSpotBack) 6500 else 4500)
-        status = "Looking at your screen…"
+        status = "Guardo lo schermo…"
         thread(name = "look-screen") {
             Thread.sleep(1500)  // let the head get there and the camera settle
             askCamera { photo ->
@@ -1050,7 +1018,7 @@ class GeminiLive(
                     else "You couldn't take a photo: your camera isn't available right now. Tell them " +
                         "you can't see the screen right now. Don't describe anything."
                 )
-                status = "Listening… (tap to end)"
+                status = "Ti ascolto… (tocca per chiudere)"
             }
         }
     }
@@ -1059,7 +1027,7 @@ class GeminiLive(
     // The eyes (and head) glance toward the computer while it looks.
     private fun lookAtScreenWithDesk(webSocket: WebSocket, call: JSONObject) {
         showExpression(if (settings.deskOnLeft) "looking_screen_left" else "looking_screen_right", 3000)
-        status = "Looking at your screen…"
+        status = "Guardo lo schermo…"
         thread(name = "look-screen") {
             val picture = desk?.screenshot() ?: Result.failure(Exception("Orbit Desk isn't set up"))
             if (webSocket != socket) return@thread  // the conversation ended meanwhile
@@ -1071,7 +1039,7 @@ class GeminiLive(
                 onFailure = { "You couldn't see the screen: ${it.message}. Tell them briefly. Don't describe anything." }
             )
             answerLook(webSocket, call, result)
-            status = "Listening… (tap to end)"
+            status = "Ti ascolto… (tocca per chiudere)"
         }
     }
 
@@ -1098,23 +1066,24 @@ class GeminiLive(
         sendAnswers(webSocket, JSONArray().put(toolAnswer(call, result)))
     }
 
-    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false, timedOut: Boolean = false) {
+    // pauseSearch: how long to go without web search, if that may be what Google refused (ms)
+    private fun ended(webSocket: WebSocket, why: String, transient: Boolean = false, pauseSearch: Long = 0L) {
         if (webSocket != socket) return
         socket = null
-        // Refused before it got going: first try without the newer features, then without
-        // web search (Google's examples say search may not combine with other tools)
-        if (!ready && !timedOut && usingNatural && offlineAt < System.currentTimeMillis() - 2000) {
-            naturalAccepted = false
+        // Refused before it got going, while carrying on an earlier conversation: that may simply have
+        // expired, so start a fresh one
+        if (!ready && resumeHandle != null && pauseSearch > 0) {
+            resumeHandle = null
             continuing = true
             start()
-            status = "Connecting…"
             return
         }
-        if (!ready && !timedOut && usingSearch && offlineAt < System.currentTimeMillis() - 2000) {  // there are always other tools now (voice commands)
-            searchAccepted = false
+        // Refused before it got going: try straight away without web search
+        if (!ready && usingSearch && pauseSearch > 0) {
+            noSearchUntil = System.currentTimeMillis() + pauseSearch
             continuing = true
             start()
-            status = "Connecting without web search…"
+            status = "Mi collego senza ricerca web…"
             return
         }
         // A hiccup on Google's side or the network: quietly try again (twice at most), carrying
@@ -1124,7 +1093,7 @@ class GeminiLive(
             ready = false
             speaker.stop()
             retryPending = true
-            status = "Lost Google for a moment. Trying again…"
+            status = "Ho perso Google per un attimo: riprovo…"
             val wait = if (retries == 1) 1500L else 4000L
             thread(name = "gemini-retry") {
                 Thread.sleep(wait)
@@ -1147,23 +1116,6 @@ class GeminiLive(
         speaker.endConversation()
         ConvoLog.end(why)
         status = "$why  ·  $TAP_HINT"
-    }
-
-    // What went wrong, in plain words (the details go to the log)
-    private fun friendlyReason(code: Int, detail: String): String {
-        val text = detail.lowercase()
-        return when {
-            code == 1000 -> "Bye for now"
-            "quota" in text || "exhausted" in text || "rate" in text || code == 429 ->
-                "I've talked a lot today. Google's free allowance refills soon"
-            "api key" in text || "permission" in text || code == 401 || code == 403 ->
-                "My key isn't working. Check it in settings (press and hold)"
-            "model" in text && ("not found" in text || "not supported" in text) ->
-                "Google's changed something on its side. An Orbit update should fix it"
-            code == 1011 || code == 1013 || code >= 500 -> "Google's having a moment. Try again shortly"
-            "timeout" in text || "timed out" in text -> "Google's taking too long to answer. Try again in a minute"
-            else -> "I lost the connection to Google"
-        }
     }
 }
 

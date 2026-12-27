@@ -131,12 +131,11 @@ class OrbitSourceTest(unittest.TestCase):
                          self.src.voice)
         self.assertEqual(setup["outputAudioTranscription"], {})
         self.assertEqual(setup["inputAudioTranscription"], {})
-        self.assertEqual(setup["proactivity"], {"proactiveAudio": True})
+        # 3.8 Live no longer has affective dialog, and decides by itself when to stay quiet
+        self.assertNotIn("proactivity", setup)
+        self.assertNotIn("enableAffectiveDialog", setup["generationConfig"])
         names = [f["name"] for f in setup["tools"][0]["functionDeclarations"]]
         self.assertEqual(names, ["express", "look"])
-        plain = orbit_prompt.setup_message(self.src, orbit_prompt.Options(natural=False))["setup"]
-        self.assertNotIn("proactivity", plain)
-        self.assertNotIn("enableAffectiveDialog", plain["generationConfig"])
         json.dumps(setup)  # serializable
 
     def test_look_answer_wording(self):
@@ -336,19 +335,6 @@ class MockScenarioTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("They've just called you by name", mock.received[0]["setup"]["systemInstruction"]["parts"][0]["text"])
         bad, _ = await self.run_scenario("chatty", "unclear_audio")
         self.assertFalse(bad.verdict.passed)
-
-    async def test_natural_talk_fallback(self):
-        src = orbit_prompt.load()
-        async with MockLive("honest", refuse_natural=True) as mock:
-            ctx = run_behavior.Context(src, "test-key", mock.url, run_behavior.QUICK)
-            dark = next(s for s in run_behavior.SCENARIOS if s.name == "dark_desk")
-            first = await run_behavior.run_one(ctx, dark)
-            second = await run_behavior.run_one(ctx, dark)
-        self.assertTrue(first.verdict.passed and second.verdict.passed, (first.verdict, second.verdict))
-        self.assertIn("Natural talk", ctx.notes)
-        setups = [m["setup"] for m in mock.received if "setup" in m]
-        self.assertEqual(["proactivity" in x for x in setups], [True, False, False])  # remembered
-        self.assertNotIn("enableAffectiveDialog", setups[1]["generationConfig"])
 
     async def test_a_dropped_conversation_is_an_error_not_a_pass(self):
         src = orbit_prompt.load()

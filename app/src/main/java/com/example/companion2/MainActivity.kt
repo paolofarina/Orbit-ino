@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
         override fun cameBack() = wakeUp()
         override fun gesture(gesture: String) = onGesture(gesture)
         override fun covered() {
-            if (player.playing || gemini.active) quietNow(if (player.playing) "Shh… music paused" else "Shh…")
+            if (player.playing || gemini.active) quietNow(if (player.playing) "Shh… musica in pausa" else "Shh…")
         }
     }
 
@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
                 settings.addMoment("Met $name")
                 gemini.showExpression("happy")
                 if (!gemini.tell("(You've now learned $name's face, so you'll know them next time. Say so in a few happy words.)")) {
-                    gemini.status = "Nice to meet you, $name!"
+                    gemini.status = "Piacere di conoscerti, $name!"
                 }
             }
         }
@@ -458,11 +458,11 @@ class MainActivity : ComponentActivity() {
                                 wasDozing -> {}  // the first tap just wakes it from dozing
                                 sleep.asleep -> {}
                                 // Music on: a tap stops it at once (the quickest "quiet!")
-                                !gemini.active && player.playing -> quietNow("Music paused  ·  tap again to talk")
+                                !gemini.active && player.playing -> quietNow("Musica in pausa  ·  tocca ancora per parlare")
                                 !gemini.hasKey() -> { showSettings = true }  // needs a key first
                                 gemini.active -> gemini.stop()
                                 !online -> {  // nothing to talk to: say so plainly
-                                    gemini.status = "Offline · no internet"
+                                    gemini.status = "Offline · niente internet"
                                     sounds.play(Sound.END, 0.4f)
                                 }
                                 else -> {
@@ -525,7 +525,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     gemini.tell(message) -> {}
                     gemini.hasKey() -> gemini.start(greet = message)
-                    else -> gemini.status = problem ?: "Found your screen"
+                    else -> gemini.status = problem ?: "Schermo trovato"
                 }
             }
         }
@@ -787,13 +787,14 @@ class MainActivity : ComponentActivity() {
     }
 
     // Follows the phone's internet connection (Wi-Fi or mobile data that actually works)
+    private var internetWatcher: android.net.ConnectivityManager.NetworkCallback? = null
     private fun watchInternet() {
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java) ?: return
         fun works(caps: android.net.NetworkCapabilities?) =
             caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
                 caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         online = works(connectivity.getNetworkCapabilities(connectivity.activeNetwork))
-        connectivity.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+        val watcher = object : android.net.ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
                 online = works(caps)
             }
@@ -801,7 +802,9 @@ class MainActivity : ComponentActivity() {
             override fun onLost(network: android.net.Network) {
                 online = false
             }
-        })
+        }
+        connectivity.registerDefaultNetworkCallback(watcher)
+        internetWatcher = watcher
     }
 
     // Petting: a happy squint and a purr (a sleepy purr if it's asleep, without waking it)
@@ -822,7 +825,7 @@ class MainActivity : ComponentActivity() {
         tracker.touched()
         when (gesture) {
             "Open_Palm" -> if (player.playing && settings.musicGestures) {
-                quietNow("Music paused")  // a hand held up while music plays: stop
+                quietNow("Musica in pausa")  // a hand held up while music plays: stop
             } else {  // a wave also ends a "shh"
                 sounds.hushedUntil = 0L
                 gemini.showExpression("wave_back", 2200)
@@ -832,7 +835,7 @@ class MainActivity : ComponentActivity() {
                 gemini.showExpression("happy")
                 if (player.playing && settings.musicGestures) {
                     player.controlSoon("like")
-                    gemini.status = "♥  Noted: you like this one"
+                    gemini.status = "♥  Segnato: questa ti piace"
                 }
             }
             "Thumb_Down" -> gemini.showExpression("sad")
@@ -951,6 +954,7 @@ class MainActivity : ComponentActivity() {
             screenReceiverRegistered = false
         }
         super.onDestroy()
+        internetWatcher?.let { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it) }
         agents.stop()
         peers.stop()
         cameras.close()
@@ -1021,7 +1025,7 @@ class MainActivity : ComponentActivity() {
             tracker.touched()
             player.controlSoon(if (direction < 0) "next" else "previous")
             gemini.showExpression(if (direction < 0) "look_away" else "curious", 900)
-            gemini.status = if (direction < 0) "♪  Next song" else "♪  Previous song"
+            gemini.status = if (direction < 0) "♪  Brano successivo" else "♪  Brano precedente"
         } else {
             pet()
         }

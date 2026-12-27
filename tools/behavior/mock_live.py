@@ -47,13 +47,10 @@ def _loud(pcm: bytes, threshold: float = 500.0) -> bool:
 
 
 class MockLive:
-    def __init__(self, mode: str = "honest", host: str = "127.0.0.1", port: int = 0,
-                 refuse_natural: bool = False):
+    def __init__(self, mode: str = "honest", host: str = "127.0.0.1", port: int = 0):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.mode, self.host, self.port = mode, host, port
-        # refuse setups asking for affective dialog / proactive audio, as Google may
-        self.refuse_natural = refuse_natural
         self.received: list = []     # every message the client sent, parsed
         self.problems: list = []     # protocol mistakes noticed
         self.sessions = 0
@@ -89,9 +86,6 @@ class MockLive:
                 self.received.append(msg)
                 if "setup" in msg:
                     self._check_setup(msg["setup"])
-                    if self.refuse_natural and "proactivity" in msg["setup"]:
-                        await ws.close(1007, "Invalid JSON payload received. Unknown name \"proactivity\"")
-                        return
                     await self._send(ws, {"setupComplete": {}})
                 elif "clientContent" in msg:
                     await self._client_content(ws, msg["clientContent"], state)

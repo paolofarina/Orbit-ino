@@ -360,11 +360,11 @@ fun Face(
             if (wanted != null) stateColor = wanted
             stateStrength += ((if (wanted != null) 1f else 0f) - stateStrength) * 0.08f
             val newStatus = when (mood) {
-                Mood.ASLEEP -> if (isPrivate()) "••  wake   ·   camera and microphone off" else "••  wake"
-                Mood.DOZING -> "•  wake"
+                Mood.ASLEEP -> if (isPrivate()) "••  sveglia   ·   fotocamera e microfono spenti" else "••  sveglia"
+                Mood.DOZING -> "•  sveglia"
                 Mood.IDLE -> when {
-                    isOffline() -> "Offline · no internet"
-                    isWarm() -> "too warm · resting"
+                    isOffline() -> "Offline · niente internet"
+                    isWarm() -> "troppo caldo · riposo"
                     else -> gemini.status
                 }
                 else -> gemini.status
@@ -915,7 +915,7 @@ fun Face(
             )
         }
 
-        // The tap hints ("•  talk", "••  sleep", "—  settings") stand big and bold, stacked on the
+        // The tap hints ("•  parla", "••  riposo", "—  impostazioni") stand big and bold, stacked on the
         // left; any other message stays small at the bottom. Both fade 6 seconds after a change.
         val (hints, message) = splitHints(status)
         if (hints.isNotEmpty()) {
@@ -954,9 +954,9 @@ private fun splitHints(status: String): Pair<List<Pair<String, String>>, String>
     val tidy = { rest: String -> rest.trim().trim('·').trim() }
     return when {
         status.contains(TAP_HINT) ->
-            listOf("•" to "talk", "••" to "sleep", "—" to "settings") to tidy(status.replace(TAP_HINT, ""))
-        status.startsWith("••  wake") -> listOf("••" to "wake") to tidy(status.removePrefix("••  wake"))
-        status.startsWith("•  wake") -> listOf("•" to "wake") to tidy(status.removePrefix("•  wake"))
+            listOf("•" to "parla", "••" to "riposo", "—" to "impostazioni") to tidy(status.replace(TAP_HINT, ""))
+        status.startsWith("••  sveglia") -> listOf("••" to "sveglia") to tidy(status.removePrefix("••  sveglia"))
+        status.startsWith("•  sveglia") -> listOf("•" to "sveglia") to tidy(status.removePrefix("•  sveglia"))
         else -> emptyList<Pair<String, String>>() to status
     }
 }
