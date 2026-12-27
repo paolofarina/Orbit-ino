@@ -89,7 +89,6 @@
 "Shh… musica in pausa": "Psst… Musik pausiert",
 "Shh…": "Psst…",
 "Piacere di conoscerti, {1}!": "Schön, dich kennenzulernen, {1}!",
-"Musica in pausa  ·  tocca ancora per parlare": "Musik pausiert  ·  zum Sprechen noch einmal tippen",
 "Schermo trovato": "Bildschirm gefunden",
 "Tieni premuto per inserire la chiave API.": "Gedrückt halten, um den API-Schlüssel hinzuzufügen.",
 "Musica in pausa": "Musik pausiert",
@@ -677,5 +676,19 @@
 "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.": "Tipp: Schalte die Ladebegrenzung des Akkus ein, wenn das Handy am Strom bleibt.",
 "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.": "Ohne Schlüssel kann ich nicht sprechen. Du kannst ihn jederzeit in den Einstellungen hinzufügen.",
 "Dopo": "Später",
-"fotocamera e microfono spenti": "Kamera und Mikrofon aus"
+"fotocamera e microfono spenti": "Kamera und Mikrofon aus",
+"Pausa": "Pause",
+"Riprendi": "Fortsetzen",
+"Chiudi": "Schließen",
+"Radio": "Radio",
+"Suoni di Orbit": "Orbits Klänge",
+"in pausa: tocca gli occhi per parlare": "pausiert: Tippe auf die Augen, um zu sprechen",
+"Tocca qui per farmi vedere il titolo": "Tippe hier, damit ich den Titel sehe",
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "Es geht um den „Benachrichtigungszugriff“: nicht um die Erlaubnis, Benachrichtigungen zu senden, die du vielleicht schon gegeben hast.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Wenn Android den Zugriff verweigert, ist das normal: Schließ die Meldung und mach gleich diese zwei Schritte.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Öffne die App-Info von Orbit-ino, tippe oben rechts auf ⋮ und wähle „Eingeschränkte Einstellungen zulassen“. Fehlt der Eintrag, wiederhole Schritt 3 und komm hierher zurück.",
+"Apri la scheda di Orbit-ino": "App-Info von Orbit-ino öffnen",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Öffne die Liste noch einmal und schalte Orbit-ino ein.",
+"✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ heißt installiert. Welche benutzt wird, wählst du unten auf der Seite.",
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatisch nimmt die Musik-App, die schon offen ist. Gibt es keine, dann {1}."
 }

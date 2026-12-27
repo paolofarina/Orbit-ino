@@ -23,7 +23,11 @@
     "Tutto a posto": "Tudo em ordem",
     "Veloce": "Rápido",
     "Verifica": "Verificar",
-    "Voce e carattere": "Voz e carácter"
+    "Voce e carattere": "Voz e carácter",
+    "Casa e musica": "Casa e música",
+    "App per la musica": "App de música",
+    "Apri l'elenco di Android": "Abrir a lista do Android",
+    "Apri la scheda di Orbit-ino": "Abrir a página do Orbit-ino"
   },
   "words": {
     "Cosa dirgli": "O que dizer",
@@ -177,6 +181,8 @@
     "Microfono spento. Si sveglia quando ti rivede.": "Microfone desligado. Acorda quando te volta a ver.",
     "Modalità privacy": "Modo de privacidade",
     "«Va bene, chiudo gli occhi.»": "«Está bem, fecho os olhos.»",
-    "Fotocamera e microfono spenti fino al doppio tocco.": "Câmara e microfone desligados até ao toque duplo."
+    "Fotocamera e microfono spenti fino al doppio tocco.": "Câmara e microfone desligados até ao toque duplo.",
+    "Non vede o non ferma la musica": "Não vê ou não para a música",
+    "Gli serve l'«Accesso alle notifiche», che usa solo per la musica. Non è il permesso di inviare notifiche. In Casa e musica → App per la musica tocca «Apri l'elenco di Android» e prova ad accendere Orbit-ino. Se Android risponde che l'accesso è negato, chiudi l'avviso, tocca «Apri la scheda di Orbit-ino», poi ⋮ in alto a destra e «Consenti impostazioni con limitazioni». La voce compare solo dopo quel primo tentativo. Infine riapri l'elenco e accendilo.": "Precisa do «Acesso às notificações», que só usa para a música. Não é a permissão para enviar notificações. Em {Casa e musica} → {App per la musica} toca em «{Apri l'elenco di Android}» e tenta ligar o Orbit-ino. Se o Android responder que o acesso foi negado, fecha o aviso, toca em «{Apri la scheda di Orbit-ino}», depois em ⋮ no canto superior direito e em «Permitir definições restritas». A opção só aparece depois dessa primeira tentativa. Por fim, abre a lista outra vez e liga-o."
   }
 }

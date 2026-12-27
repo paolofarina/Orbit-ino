@@ -89,7 +89,6 @@
 "Shh… musica in pausa": "Chut… musique en pause",
 "Shh…": "Chut…",
 "Piacere di conoscerti, {1}!": "Enchanté, {1} !",
-"Musica in pausa  ·  tocca ancora per parlare": "Musique en pause  ·  touche encore pour parler",
 "Schermo trovato": "Écran trouvé",
 "Tieni premuto per inserire la chiave API.": "Appui long pour ajouter la clé API.",
 "Musica in pausa": "Musique en pause",
@@ -677,5 +676,19 @@
 "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.": "Conseil : active la limite de charge de la batterie si le téléphone reste branché.",
 "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.": "Sans clé, je ne peux pas parler. Ajoute-la dans les réglages quand tu veux.",
 "Dopo": "Plus tard",
-"fotocamera e microfono spenti": "caméra et micro coupés"
+"fotocamera e microfono spenti": "caméra et micro coupés",
+"Pausa": "Pause",
+"Riprendi": "Reprendre",
+"Chiudi": "Fermer",
+"Radio": "Radio",
+"Suoni di Orbit": "Sons d'Orbit",
+"in pausa: tocca gli occhi per parlare": "en pause : touche les yeux pour parler",
+"Tocca qui per farmi vedere il titolo": "Touche ici pour que je voie le titre",
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "C'est « Accès aux notifications » : ce n'est pas l'autorisation d'envoyer des notifications, que tu as peut-être déjà donnée.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Si Android répond que l'accès est refusé, c'est normal : ferme le message et fais tout de suite ces deux étapes.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Ouvre la fiche d'Orbit-ino, touche ⋮ en haut à droite et choisis « Autoriser les paramètres restreints ». Si l'option n'y est pas, refais l'étape 3 et reviens ici.",
+"Apri la scheda di Orbit-ino": "Ouvrir la fiche d'Orbit-ino",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Rouvre la liste et active l'interrupteur d'Orbit-ino.",
+"✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ veut dire installée. Tu choisis laquelle utiliser en bas de la page.",
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatique utilise l'app de musique déjà ouverte. S'il n'y en a pas, {1}."
 }

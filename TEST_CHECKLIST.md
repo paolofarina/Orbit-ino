@@ -26,6 +26,24 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Stopping music and seeing the song (0.2.21, not yet tested on a phone)
+- [ ] Ten ordinary questions in a row: it never answers twice or carries on by itself, and the voice stays the same
+- [ ] "Metti una playlist rock": it plays in the music app; "metti la radio": the radio
+- [ ] App per la musica: with two music apps installed, only the chosen one under "App da usare" is highlighted
+- [ ] With access and music playing: "Orby", then "ferma la musica": it stops within a second or two
+- [ ] "Ferma la musica tra 10 minuti" still sets the sleep timer instead of stopping at once
+- [ ] Without music access: "play Run DMC", then "stop the music": it stops; it never says nothing is playing
+- [ ] Without access, the panel shows the app's name; a tap on it opens App per la musica
+- [ ] There, without access: the steps are clear, each button opens the right Android page, and once done it says "✓ Fatto"
+- [ ] With access: the panel shows title and artist at each new song, and goes away after 20 seconds
+- [ ] Its buttons work: Pausa, Riprendi, Avanti, Chiudi; also with the radio and the soundscapes
+- [ ] A tap on the dancing bars (top right) brings the panel back without stopping the music
+- [ ] A tap on the eyes with music on: it goes quiet and listens; a second tap closes the conversation and the music carries on
+- [ ] After that tap, Pausa on the panel: the music stays off
+- [ ] "Orby, che ore sono?" with someone singing: it answers, then the music carries on; "Orby" works again a second and a third time
+- [ ] During a conversation "metti i Queen": the new song plays, the old one doesn't come back
+- [ ] With Metrolist already open: it says which song it's putting on
+
 ## Google's free allowance (0.2.20, not yet tested on a phone)
 - [ ] Free plan key: conversations start and Orbit answers, with no "uso gratuito" message
 - [ ] Ask for today's news: it says it can't look it up instead of inventing an answer; the weather still works

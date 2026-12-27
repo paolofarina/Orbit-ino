@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import java.time.LocalDate
-import kotlin.random.Random
 import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -63,9 +62,11 @@ class MainActivity : ComponentActivity() {
     private var quietSince = 0L             // when it last went quiet (for noticing you start talking)
     private lateinit var player: MusicControl  // plays and controls your music
     private var lastSongReaction = 0L
+    private var wasConversing = false
     private var maybeCalledAt = 0L  // when it last heard what might be its name (music dips)
     // Whether the phone can reach the internet (for the "offline" sign)
     @Volatile private var online = true
+    private var settingsStart: Page? = null  // the page settings open on (null = the usual one)
     private var showSettings by mutableStateOf(false)
     private var showWelcome by mutableStateOf(false)  // the first-time setup
     private val wakeConversation = WakeConversationGate()
@@ -233,6 +234,7 @@ class MainActivity : ComponentActivity() {
         player.start()
         player.onSongChanged = { title, artist -> runOnUiThread { songChanged(title, artist) } }
         gemini.musicPlayer = player
+        gemini.onStopMusic = { player.controlSoon("pause") }
         gemini.onMusicStarted = { runOnUiThread { endAfterReply() } }
         // The voice direction test records in stereo, so the usual microphone pauses meanwhile
         neck.voice.onStart = { mic.stop() }
@@ -283,7 +285,7 @@ class MainActivity : ComponentActivity() {
                     // The eyes stay calm while it connects, then glide into listening as one smooth
                     // movement (see GeminiLive.listeningGlide): no flash on top of it, which made
                     // two animations fight and the eyes stutter
-                    player.duck()
+                    player.holdForTalk()
                     // Starts listening straight away: whatever you say next is kept and passed on as
                     // soon as it's connected ("Orby, what time is it?" in one go)
                     val now = System.currentTimeMillis()
@@ -381,6 +383,12 @@ class MainActivity : ComponentActivity() {
                 ) {
                     goToSleep()
                 }
+                // Conversations that start in other ways (a greeting, a reminder) pause it too, but not
+                // music that they ask for during one
+                val conversing = gemini.active
+                if (conversing && !wasConversing) player.holdForTalk()
+                if (!conversing) player.releaseAfterTalk()
+                wasConversing = conversing
                 if (gemini.active || AlarmRingingService.ringing) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
                 // GLaDOS mode switched on or off: turn the screen over, then the cameras
                 screen.hang(settings.glados)
@@ -438,7 +446,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-                    SettingsScreen(parts, onClose = { closeSettings() })
+                    SettingsScreen(parts, settingsStart, onClose = { closeSettings() })
                 } else {
                     Face(
                         tracker, mic, gemini, settings, neck, sounds, weather,
@@ -457,16 +465,19 @@ class MainActivity : ComponentActivity() {
                             when {
                                 wasDozing -> {}  // the first tap just wakes it from dozing
                                 sleep.asleep -> {}
-                                // Music on: a tap stops it at once (the quickest "quiet!")
-                                !gemini.active && player.playing -> quietNow(tr("Musica in pausa  ·  tocca ancora per parlare"))
+                                // Music on, and nothing to talk to: a tap still stops it
+                                player.playing && (!gemini.hasKey() || !online) -> quietNow(tr("Musica in pausa"))
                                 !gemini.hasKey() -> { showSettings = true }  // needs a key first
                                 gemini.active -> gemini.stop()
                                 !online -> {  // nothing to talk to: say so plainly
                                     gemini.status = tr("Offline · niente internet")
                                     sounds.play(Sound.END, 0.4f)
                                 }
+                                // (with music on: it goes quiet at once and listens. The panel's Pausa
+                                // keeps it quiet; otherwise it carries on after the conversation)
                                 else -> {
-                                    player.duck()
+                                    if (player.playing) player.showPanel()
+                                    player.holdForTalk()
                                     gemini.start()
                                 }
                             }
@@ -478,6 +489,10 @@ class MainActivity : ComponentActivity() {
                         onLongPress = {
                             tracker.touched()
                             gemini.stop()
+                            showSettings = true
+                        },
+                        onMusicAccess = {
+                            settingsStart = Page.MUSIC_APPS
                             showSettings = true
                         },
                         onSwipe = { direction -> swiped(direction) }
@@ -639,6 +654,7 @@ class MainActivity : ComponentActivity() {
     private fun closeSettings() {
         tracker.touched()
         showSettings = false
+        settingsStart = null
         screen.hideSystemBars()  // the keyboard in settings can bring the system bars back
     }
 
@@ -695,7 +711,7 @@ class MainActivity : ComponentActivity() {
         tracker.touched()
         sounds.hushedUntil = 0L
         mic.start()
-        player.duck()
+        player.holdForTalk()
         gemini.start()
         applyScreenAwake()
     }
@@ -1013,6 +1029,7 @@ class MainActivity : ComponentActivity() {
 
     // Stops everything at once: music paused, Orbit stops talking (tap, ✋, 🤫, or covering its eyes)
     private fun quietNow(message: String) {
+        if (player.playing) player.showPanel()  // its buttons can start it again, or close it
         player.pauseNow()
         gemini.hush()
         gemini.showExpression("shh", 1500)
@@ -1033,22 +1050,14 @@ class MainActivity : ComponentActivity() {
 
     // A new song started
     private fun songChanged(title: String, artist: String) {
-        if (settings.musicTitle && !gemini.active) {
-            gemini.status = if (artist.isBlank()) "♪  $title" else "♪  $title  ·  $artist"
-        }
+        if (settings.musicTitle) player.showPanel()
         if (!settings.musicReact || sleep.asleep || artist == "radio" || artist == "Orbit sounds") return
         val now = System.currentTimeMillis()
-        when {
-            // Mid-conversation: very occasionally, a word about it
-            gemini.active && now - lastSongReaction > 30 * 60_000 && Random.nextInt(3) == 0 -> {
-                lastSongReaction = now
-                gemini.tell("(Now playing: \"$title\" by $artist. If you know it, react in a few words. If not, say nothing.)")
-            }
-            // Otherwise: a happy look when one of their favourites comes on (no words, no Gemini)
-            !gemini.active && now - lastSongReaction > 60 * 60_000 && player.isFavourite(artist) -> {
-                lastSongReaction = now
-                gemini.showExpression("love", 2600)
-            }
+        // A happy look when one of their favourites comes on. Never words: in a conversation it was
+        // already saying what it put on, and this made it speak twice.
+        if (!gemini.active && now - lastSongReaction > 60 * 60_000 && player.isFavourite(artist)) {
+            lastSongReaction = now
+            gemini.showExpression("love", 2600)
         }
     }
 
@@ -1072,10 +1081,11 @@ class MainActivity : ComponentActivity() {
             apps.isEmpty() -> "No music app is installed, so for anything use play_radio or play_sounds."
             !player.hasAccess() -> "Their music apps (${apps.joinToString()}) aren't connected yet; play_music " +
                 "can still open them. They can connect them in settings (Music)."
-            else -> "Music apps connected: ${apps.joinToString()}."
+            else -> "Music apps connected: ${apps.joinToString()}. Genres, moods and playlists go there too: the " +
+                "radio is only for when they say radio."
         }
-        return "\n\nMusic: $now. $connected You can play and control music with your music tools; when " +
-            "they say stop or quiet, pause it at once. When you start or change music, say a couple of " +
-            "words at most (\"Here you go\") or nothing; don't wish them well or add their name." + (if (memory.isNotEmpty()) " $memory" else "")
+        return "\n\nMusic as this conversation starts: $now. $connected You can play and control music with your music tools; when " +
+            "they say stop or quiet, use the music tool to pause it at once, whatever you think is playing. " +
+            "When you start or change music, say only what it is, in a few words, or nothing; don't wish them well or add their name." + (if (memory.isNotEmpty()) " $memory" else "")
     }
 }

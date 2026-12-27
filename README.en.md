@@ -102,13 +102,13 @@ flowchart LR
   photos, sound or your screen.
 
 **Plays your music**
-- "Play some jazz", "something to focus to", "play rain": internet radio and its own soundscapes
+- "Put on a jazz station", "play rain": internet radio and its own soundscapes
   (rain, ocean, fire, brown noise, ambient…) work with no account at all.
 - Specific songs and your playlists from your own music service (Spotify, Metrolist, YouTube Music, Amazon
   Music, Apple Music, Deezer, Tidal, Pandora, SoundCloud): sign in to its app on the phone and
   link it in three taps. "Skip", "who's this?", "stop the music in 30 minutes".
 - Its eyes take on the album's colours, bob and sway to the beat, and half-close for slow songs.
-- The music dips while you talk to it. Swipe across the eyes to skip, thumbs up to like.
+- The music pauses while you talk to it, then carries on. Swipe across the eyes to skip, thumbs up to like.
 - Need quiet fast? Tap it, hold up a hand, or cover its eyes: everything stops.
 
 **Grows with you**

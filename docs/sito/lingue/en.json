@@ -23,7 +23,11 @@
     "Tutto a posto": "All good",
     "Veloce": "Fast",
     "Verifica": "Check",
-    "Voce e carattere": "Voice and character"
+    "Voce e carattere": "Voice and character",
+    "Casa e musica": "Home and music",
+    "App per la musica": "Music app",
+    "Apri l'elenco di Android": "Open Android's list",
+    "Apri la scheda di Orbit-ino": "Open Orbit-ino's page"
   },
   "words": {
     "Cosa dirgli": "What to say",
@@ -177,6 +181,8 @@
     "Microfono spento. Si sveglia quando ti rivede.": "Microphone off. It wakes when it sees you again.",
     "Modalità privacy": "Privacy mode",
     "«Va bene, chiudo gli occhi.»": "“All right, closing my eyes.”",
-    "Fotocamera e microfono spenti fino al doppio tocco.": "Camera and microphone off until you double-tap."
+    "Fotocamera e microfono spenti fino al doppio tocco.": "Camera and microphone off until you double-tap.",
+    "Non vede o non ferma la musica": "It can't see or stop the music",
+    "Gli serve l'«Accesso alle notifiche», che usa solo per la musica. Non è il permesso di inviare notifiche. In Casa e musica → App per la musica tocca «Apri l'elenco di Android» e prova ad accendere Orbit-ino. Se Android risponde che l'accesso è negato, chiudi l'avviso, tocca «Apri la scheda di Orbit-ino», poi ⋮ in alto a destra e «Consenti impostazioni con limitazioni». La voce compare solo dopo quel primo tentativo. Infine riapri l'elenco e accendilo.": "It needs “Notification access”, which it only uses for music. That isn't the permission to send notifications. In {Casa e musica} → {App per la musica} tap “{Apri l'elenco di Android}” and try to turn Orbit-ino on. If Android says access was denied, close the message, tap “{Apri la scheda di Orbit-ino}”, then ⋮ at the top right and “Allow restricted settings”. That option only appears after the first attempt. Then open the list again and turn it on."
   }
 }

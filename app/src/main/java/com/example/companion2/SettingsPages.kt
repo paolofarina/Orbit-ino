@@ -408,6 +408,7 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         settings.calendarOn = ok
     }
+    val musicApps = remember { parts.player.installedApps() }  // only one: no need to say "automatic"
     SettingsGroup {
         link(tr("Città per il meteo"), settings.weatherTown.ifBlank { tr("Scegli") }) { open(Page.TOWN) }
         switch(
@@ -424,7 +425,8 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
         }
         link(
             tr("App per la musica"),
-            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second ?: tr("Automatica")
+            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second
+                ?: musicApps.singleOrNull() ?: tr("Automatica")
         ) { open(Page.MUSIC_APPS) }
         switch(
             tr("Gli occhi seguono la musica"), settings.followsMusic, tr("Colori, movimento e titolo del brano")
@@ -479,19 +481,37 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
     ChoiceRow {
         MUSIC_APPS.filter { it.third != null }.forEach { (_, label, pkg) ->
             val has = label in installed
-            Choice(if (has) "$label ✓" else label, has) { player.openOrGet(pkg!!) }
+            Choice(if (has) "$label ✓" else label, false) { player.openOrGet(pkg!!) }
         }
     }
+    // (not highlighted: that would look like the app that's chosen, which is a separate thing)
+    if (installed.size > 1) SettingsNote(tr("✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina."))
     SettingsNote(tr("2.  Fai partire un brano per un momento, così la trova."), Ink)
     SettingsNote(tr("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche."), Ink)
     if (access) SettingsNote(tr("✓ Fatto: chiedi un brano, un artista o una playlist."), Accent)
-    else Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+    else {
+        // Two permissions with almost the same name: people have often given the other one already
+        SettingsNote(tr("È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato."))
+        Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+        // Android 13 and later refuse this switch to apps that didn't come from a store. The way
+        // round it only appears in the app's page after Android has refused once, so the order counts.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SettingsNote(tr("Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi."))
+            SettingsNote(tr("4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui."), Ink)
+            OutlinedButton(onClick = { player.openAppPage() }) { Text(tr("Apri la scheda di Orbit-ino")) }
+            SettingsNote(tr("5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino."), Ink)
+            OutlinedButton(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
+        }
+    }
     if (installed.size > 1) {
         SettingsGroup {
             choices(
                 tr("App da usare"), listOf("" to tr("Automatica")) + MUSIC_APPS.filter { it.second in installed }.map { it.first to it.second },
                 settings.musicApp, wide = true
             ) { settings.musicApp = it }
+        }
+        if (settings.musicApp.isEmpty()) {
+            SettingsNote(tr("Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.", installed.first()))
         }
     }
 }

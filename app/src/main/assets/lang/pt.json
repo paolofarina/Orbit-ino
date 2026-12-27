@@ -89,7 +89,6 @@
 "Shh… musica in pausa": "Chiu… música em pausa",
 "Shh…": "Chiu…",
 "Piacere di conoscerti, {1}!": "Prazer em conhecer-te, {1}!",
-"Musica in pausa  ·  tocca ancora per parlare": "Música em pausa  ·  toca de novo para falar",
 "Schermo trovato": "Ecrã encontrado",
 "Tieni premuto per inserire la chiave API.": "Mantém premido para adicionar a chave API.",
 "Musica in pausa": "Música em pausa",
@@ -677,5 +676,19 @@
 "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.": "Sugestão: ativa o limite de carga da bateria se o telemóvel ficar ligado à corrente.",
 "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.": "Sem chave não posso falar. Adiciona-a nas definições quando quiseres.",
 "Dopo": "Depois",
-"fotocamera e microfono spenti": "câmara e microfone desligados"
+"fotocamera e microfono spenti": "câmara e microfone desligados",
+"Pausa": "Pausa",
+"Riprendi": "Retomar",
+"Chiudi": "Fechar",
+"Radio": "Rádio",
+"Suoni di Orbit": "Sons do Orbit",
+"in pausa: tocca gli occhi per parlare": "em pausa: toca nos olhos para falar",
+"Tocca qui per farmi vedere il titolo": "Toca aqui para eu poder ver o título",
+"È «Accesso alle notifiche»: non è il permesso di inviare notifiche, che forse hai già dato.": "É o «Acesso às notificações»: não é a permissão para enviar notificações, que talvez já tenhas dado.",
+"Se Android risponde che l'accesso è negato, è normale: chiudi l'avviso e fai subito questi due passi.": "Se o Android responder que o acesso foi negado, é normal: fecha o aviso e faz logo estes dois passos.",
+"4.  Apri la scheda di Orbit-ino, tocca ⋮ in alto a destra e scegli «Consenti impostazioni con limitazioni». Se la voce non c'è, riprova il passo 3 e torna qui.": "4.  Abre a página do Orbit-ino, toca em ⋮ no canto superior direito e escolhe «Permitir definições restritas». Se a opção não aparecer, repete o passo 3 e volta aqui.",
+"Apri la scheda di Orbit-ino": "Abrir a página do Orbit-ino",
+"5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Abre a lista outra vez e liga o interruptor do Orbit-ino.",
+"✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ quer dizer instalada. Qual usar escolhe-se no fim da página.",
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automática usa a app de música que já está aberta. Se não houver nenhuma, {1}."
 }
