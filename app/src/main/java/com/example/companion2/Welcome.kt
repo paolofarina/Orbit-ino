@@ -61,7 +61,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
     )
     var step by remember { mutableIntStateOf(0) }
 
-    MaterialTheme(colorScheme = SettingsColors) {
+    MaterialTheme(colorScheme = SettingsColors, typography = SettingsType) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -87,7 +87,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                             }
                         }
                         if (step < steps.lastIndex) {
-                            TextButton(onClick = onDone) { Text("Salta configurazione", color = Muted, fontSize = 15.sp) }
+                            TextButton(onClick = onDone) { Text("Salta configurazione", color = Muted, fontSize = 16.sp) }
                         }
                     }
 
@@ -105,7 +105,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                                 steps[shown].title, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
                                 color = Ink, letterSpacing = (-0.4).sp
                             )
-                            Text(steps[shown].text, fontSize = 16.sp, color = Muted, lineHeight = 23.sp)
+                            Text(steps[shown].text, fontSize = 17.sp, color = Muted, lineHeight = 24.sp)
                             when (shown) {
                                 1 -> KeySetup(settings, gemini)
                                 2 -> {
@@ -129,13 +129,13 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                                     ApplianceSettings(settings)
                                     Text(
                                         "Suggerimento: attiva il limite di carica della batteria se il telefono resta collegato.",
-                                        color = Muted, fontSize = 14.sp
+                                        color = Muted, fontSize = 15.sp
                                     )
                                 }
                                 5 -> if (!gemini.hasKey()) {
                                     Text(
                                         "Senza chiave non posso parlare. Aggiungila dalle impostazioni in qualsiasi momento.",
-                                        color = Accent, fontSize = 15.sp
+                                        color = Accent, fontSize = 16.sp
                                     )
                                 }
                             }
@@ -146,7 +146,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (step > 0) {
                             Text(
-                                "Indietro", color = Muted, fontSize = 16.sp,
+                                "Indietro", color = Muted, fontSize = 17.sp,
                                 modifier = Modifier.clip(CircleShape).clickable { step-- }.padding(horizontal = 16.dp, vertical = 12.dp)
                             )
                         }
@@ -158,7 +158,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
                         Button(
                             onClick = { if (step < steps.lastIndex) step++ else onDone() },
                             modifier = Modifier.height(54.dp).width(200.dp)
-                        ) { Text(label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text(label, fontSize = 19.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }

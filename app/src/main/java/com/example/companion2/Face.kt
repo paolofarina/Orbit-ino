@@ -894,7 +894,7 @@ fun Face(
             Text(
                 caption,
                 color = Color.White.copy(alpha = 0.85f * captionAlpha),
-                fontSize = 20.sp,
+                fontSize = 26.sp, lineHeight = 33.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 modifier = Modifier
@@ -928,7 +928,7 @@ fun Face(
             Text(
                 message,
                 color = Color.Gray.copy(alpha = statusAlpha),
-                fontSize = 14.sp,
+                fontSize = 18.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
             )
         }

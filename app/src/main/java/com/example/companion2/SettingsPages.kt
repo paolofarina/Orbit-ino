@@ -610,7 +610,7 @@ private fun AdvancedPage(open: (Page) -> Unit) {
                 Column(
                     Modifier
                         .weight(1f)
-                        .heightIn(min = 74.dp)
+                        .heightIn(min = 84.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Panel)
                         .border(1.dp, Hairline, RoundedCornerShape(16.dp))
@@ -618,8 +618,8 @@ private fun AdvancedPage(open: (Page) -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(page.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
-                    Text(text, fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(page.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
+                    Text(text, fontSize = 14.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -827,7 +827,7 @@ private fun LogPage(settings: Settings) {
         return
     }
     shown.forEach { convo ->
-        Text(ConvoLog.asText(convo), color = Ink, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+        Text(ConvoLog.asText(convo), color = Ink, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         TextButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Orbit conversation", ConvoLog.asText(convo)))
@@ -959,14 +959,14 @@ private fun UpdateRow(settings: Settings) {
         }
     }
 
-    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(
                 if (newer == null) "Versione ${BuildConfig.VERSION_NAME}" else "Versione $newer disponibile",
-                fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink
+                fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Ink
             )
             val about = status.ifEmpty { if (newer != null) "Hai la ${BuildConfig.VERSION_NAME}; impostazioni e memoria restano" else "" }
-            if (about.isNotEmpty()) Text(about, fontSize = 13.sp, color = Muted, lineHeight = 17.sp)
+            if (about.isNotEmpty()) Text(about, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
         }
         val ready = apk
         OutlinedButton(enabled = !busy, onClick = {
@@ -981,7 +981,7 @@ private fun UpdateRow(settings: Settings) {
                     newer == null -> "Controlla ora"
                     ready?.exists() == true -> "Installa"
                     else -> "Scarica e installa"
-                }, fontSize = 15.sp
+                }, fontSize = 16.sp
             )
         }
     }
@@ -991,12 +991,12 @@ private fun UpdateRow(settings: Settings) {
 private fun GuidePage() {
     @Composable
     fun part(title: String, lines: List<Pair<String, String>>) = SettingsGroup {
-        row { Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Accent, modifier = Modifier.padding(vertical = 10.dp)) }
+        row { Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Accent, modifier = Modifier.padding(vertical = 10.dp)) }
         lines.forEach { (what, does) ->
             row {
                 Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
-                    Text(what, fontSize = 15.sp, color = Ink)
-                    Text(does, fontSize = 13.sp, color = Muted, lineHeight = 17.sp)
+                    Text(what, fontSize = 16.sp, color = Ink)
+                    Text(does, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
                 }
             }
         }

@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -90,6 +91,15 @@ val Ink = Color(0xFFF2F4F7)
 val Backdrop = Color(0xFF08090C)
 val Panel = Color(0xFF111319)
 val Hairline = Color(0xFF232731)
+
+// Material's own text (buttons, text boxes), in step with the sizes used on the rows
+val SettingsType = Typography().run {
+    copy(
+        bodyLarge = bodyLarge.copy(fontSize = 17.sp),
+        bodySmall = bodySmall.copy(fontSize = 14.sp),
+        labelLarge = labelLarge.copy(fontSize = 16.sp)
+    )
+}
 
 val SettingsColors = darkColorScheme(
     primary = Accent,
@@ -182,7 +192,7 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
     // The phone's Back gesture goes up one page before it leaves settings
     BackHandler(enabled = page.parent != null) { back() }
 
-    MaterialTheme(colorScheme = SettingsColors) {
+    MaterialTheme(colorScheme = SettingsColors, typography = SettingsType) {
         Row(
             Modifier
                 .fillMaxSize()
@@ -192,11 +202,11 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
             SectionList(page.section, onSelect = { page = it }, onClose = onClose)
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (page.parent != null) {
-                        BackArrow(back)
-                        Spacer(Modifier.width(12.dp))
-                    }
+                // The main sections are already named on the left: leaving the title out there gives a
+                // short, wide screen one more row
+                if (page.parent != null) Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BackArrow(back)
+                    Spacer(Modifier.width(14.dp))
                     Text(
                         page.title, fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = Ink,
                         letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -207,8 +217,8 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = 6.dp, bottom = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(top = if (shown.parent != null) 8.dp else 0.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { PageContent(shown, parts) { page = it } }
                 }
             }
@@ -222,7 +232,7 @@ fun SettingsScreen(parts: SettingsParts, onClose: () -> Unit) {
 private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () -> Unit) {
     Column(
         Modifier
-            .width(204.dp)
+            .width(212.dp)
             .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(Panel)
@@ -243,7 +253,7 @@ private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () ->
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Text(
-                        section.title, fontSize = 16.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        section.title, fontSize = 17.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         color = if (on) Ink else Muted,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -261,7 +271,7 @@ private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () ->
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
-            Text("Torna agli occhi", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Torna agli occhi", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
     }
 }
@@ -270,9 +280,9 @@ private fun SectionList(selected: Page, onSelect: (Page) -> Unit, onClose: () ->
 @Composable
 fun SettingTitle(title: String, help: String) {
     Column(Modifier.padding(top = 18.dp)) {
-        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         Spacer(Modifier.height(2.dp))
-        Text(help, fontSize = 14.sp, color = Muted, lineHeight = 20.sp)
+        Text(help, fontSize = 15.sp, color = Muted, lineHeight = 21.sp)
     }
 }
 
@@ -290,16 +300,16 @@ fun ChoiceRow(content: @Composable () -> Unit) {
 fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .height(40.dp)
+            .height(46.dp)
             .clip(CircleShape)
             .background(if (selected) Accent.copy(alpha = 0.16f) else Color.Transparent)
             .border(1.dp, if (selected) Accent else Color(0xFF39404D), CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            label, fontSize = 15.sp, color = if (selected) Accent else Ink,
+            label, fontSize = 16.sp, color = if (selected) Accent else Ink,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }
@@ -327,7 +337,7 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
     }
     VOICE_KINDS.forEach { kind ->
         // Grouped: female, male, in between
-        Text(kind.uppercase(), fontSize = 12.sp, color = Muted, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(kind.uppercase(), fontSize = 13.sp, color = Muted, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 4.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -338,8 +348,8 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
                 val chosen = settings.voice == name
                 Row(
                     Modifier
-                        .width(164.dp)
-                        .height(58.dp)
+                        .width(158.dp)
+                        .height(66.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(if (chosen) Accent.copy(alpha = 0.14f) else Color(0xFF15181F))
                         .border(1.dp, if (chosen) Accent else Hairline, RoundedCornerShape(16.dp))
@@ -352,10 +362,10 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            name, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            name, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.SemiBold, color = if (chosen) Accent else Ink
                         )
-                        Text(sound, fontSize = 12.sp, color = Muted, maxLines = 1)
+                        Text(sound, fontSize = 13.sp, color = Muted, maxLines = 1)
                     }
                     // Little bars dance while it plays; a pulsing dot while the sample is fetched
                     when (name) {
@@ -386,8 +396,8 @@ fun VoicePicker(settings: Settings, gemini: GeminiLive) {
         }
     }
     when {
-        problem.isNotEmpty() -> Text(problem, color = Accent, fontSize = 14.sp)
-        loading != null -> Text("Preparo la voce $loading (la prima volta ci vuole qualche secondo)…", color = Muted, fontSize = 14.sp)
+        problem.isNotEmpty() -> Text(problem, color = Accent, fontSize = 15.sp)
+        loading != null -> Text("Preparo la voce $loading (la prima volta ci vuole qualche secondo)…", color = Muted, fontSize = 15.sp)
     }
 }
 
@@ -399,7 +409,7 @@ fun KeySetup(settings: Settings, gemini: GeminiLive) {
     var showKey by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf("") }
     if (!gemini.hasKey()) {
-        Text("Aggiungi una chiave per iniziare a parlare.", color = Accent, fontSize = 16.sp)
+        Text("Aggiungi una chiave per iniziare a parlare.", color = Accent, fontSize = 17.sp)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
