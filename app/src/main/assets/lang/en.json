@@ -690,5 +690,21 @@
 "Apri la scheda di Orbit-ino": "Open Orbit-ino's page",
 "5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Open the list again and turn on Orbit-ino's switch.",
 "✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ means installed. Choose which one to use at the bottom of the page.",
-"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatic uses the music app that's already open. If there isn't one, {1}."
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automatic uses the music app that's already open. If there isn't one, {1}.",
+"Dal microfono non arriva nessun suono": "No sound is coming from the microphone",
+"Il microfono sente: volume {1} su 100": "The microphone hears: volume {1} of 100",
+"Ho capito: {1}": "I heard: {1}",
+"Google risponde": "Google is answering",
+"Google non ha risposto": "Google didn't answer",
+"Non ho sentito nessuna richiesta": "I didn't hear a request",
+"Conversazione finita": "Conversation over",
+"Ti ascolto…": "I'm listening…",
+"Mi hai chiamato: sicuro al {1}%": "You called me: {1}% sure",
+"Forse mi hai chiamato: sicuro al {1}%": "Maybe you called me: {1}% sure",
+"Mi hai toccato": "You tapped me",
+"La musica non si è fermata": "The music didn't stop",
+"Ultime chiamate": "Latest calls",
+"Somiglia al suo nome: {1}%": "Sounds like its name: {1}%",
+"Con la musica accesa basta il {1}%. In questa pagina non risponde: chiamalo e guarda il numero.": "With music on, {1}% is enough. It doesn't answer on this page: call it and watch the number.",
+"Ancora nessuna chiamata registrata.": "No calls recorded yet."
 }

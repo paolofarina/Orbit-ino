@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var player: MusicControl  // plays and controls your music
     private var lastSongReaction = 0L
     private var wasConversing = false
+    private var unsureCall = false  // opened by what was only maybe its name, over music
     private var maybeCalledAt = 0L  // when it last heard what might be its name (music dips)
     // Whether the phone can reach the internet (for the "offline" sign)
     @Volatile private var online = true
@@ -234,6 +235,7 @@ class MainActivity : ComponentActivity() {
         player.start()
         player.onSongChanged = { title, artist -> runOnUiThread { songChanged(title, artist) } }
         gemini.musicPlayer = player
+        gemini.musicWaiting = { player.held }
         gemini.onStopMusic = { player.controlSoon("pause") }
         gemini.onMusicStarted = { runOnUiThread { endAfterReply() } }
         // The voice direction test records in stereo, so the usual microphone pauses meanwhile
@@ -276,7 +278,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        wake.onHeard = {
+        wake.musicOn = { player.playing }
+        wake.onHeard = { sure ->
             runOnUiThread {
                 // In settings it just shows it heard you (so you can test it there)
                 if (!showSettings && !sleep.asleep && !gemini.active && gemini.hasKey()) {
@@ -285,7 +288,9 @@ class MainActivity : ComponentActivity() {
                     // The eyes stay calm while it connects, then glide into listening as one smooth
                     // movement (see GeminiLive.listeningGlide): no flash on top of it, which made
                     // two animations fight and the eyes stutter
-                    player.holdForTalk()
+                    val percent = (wake.likeness() * 100).toInt()
+                    unsureCall = !sure
+                    holdMusic(if (sure) tr("Mi hai chiamato: sicuro al {1}%", percent) else tr("Forse mi hai chiamato: sicuro al {1}%", percent))
                     // Starts listening straight away: whatever you say next is kept and passed on as
                     // soon as it's connected ("Orby, what time is it?" in one go)
                     val now = System.currentTimeMillis()
@@ -294,7 +299,8 @@ class MainActivity : ComponentActivity() {
                     gemini.start(fromWakeWord = true, fastEar = wake.fastEarActive)
                     // It only says "Yes?" if you pause after its name (see checkReply)
                     replyLoud = 0
-                    replyWantedAt = if (settings.wakeReply) now else 0L
+                    // (nor when it isn't sure it was called)
+                    replyWantedAt = if (settings.wakeReply && sure) now else 0L
                 }
             }
         }
@@ -323,6 +329,7 @@ class MainActivity : ComponentActivity() {
             // Only while it rings (it would hear itself): afterwards it must listen again by itself
             if (AlarmRingingService.ringing) return@alarmAware
             gemini.sendSound(sound, level)
+            CallTrace.sound(level)
             // Just woken by its name: say "Yes?" only if you pause
             if (replyWantedAt != 0L) checkReply(level)
             // Between conversations, listen (on the phone only) for the wake phrase
@@ -388,6 +395,10 @@ class MainActivity : ComponentActivity() {
                 val conversing = gemini.active
                 if (conversing && !wasConversing) player.holdForTalk()
                 if (!conversing) player.releaseAfterTalk()
+                if (wasConversing && !conversing && unsureCall) {
+                    unsureCall = false
+                    if (gemini.heardThem) wake.musicBar.itWasThem() else wake.musicBar.nobodySpoke(now)
+                }
                 wasConversing = conversing
                 if (gemini.active || AlarmRingingService.ringing) player.duck() else if (now - maybeCalledAt > 3000) player.unduck()
                 // GLaDOS mode switched on or off: turn the screen over, then the cameras
@@ -477,7 +488,8 @@ class MainActivity : ComponentActivity() {
                                 // keeps it quiet; otherwise it carries on after the conversation)
                                 else -> {
                                     if (player.playing) player.showPanel()
-                                    player.holdForTalk()
+                                    unsureCall = false
+                                    holdMusic(tr("Mi hai toccato"))
                                     gemini.start()
                                 }
                             }
@@ -1026,6 +1038,18 @@ class MainActivity : ComponentActivity() {
     }
 
     // ---- Music ----
+
+    // Someone called it: music pauses so it can hear them, and each step is noted (see CallTrace)
+    private fun holdMusic(how: String) {
+        val music = player.playing
+        CallTrace.begin(how, music)
+        if (!music) return
+        player.holdForTalk()
+        lifecycleScope.launch {
+            delay(1500)
+            if (player.held) CallTrace.add(if (player.stillSounding()) tr("La musica non si è fermata") else tr("Musica in pausa"))
+        }
+    }
 
     // Stops everything at once: music paused, Orbit stops talking (tap, ✋, 🤫, or covering its eyes)
     private fun quietNow(message: String) {

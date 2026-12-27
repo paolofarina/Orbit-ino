@@ -25,6 +25,7 @@
     "Verifica": "Check",
     "Voce e carattere": "Voice and character",
     "Casa e musica": "Home and music",
+    "Ultime chiamate": "Latest calls",
     "App per la musica": "Music app",
     "Apri l'elenco di Android": "Open Android's list",
     "Apri la scheda di Orbit-ino": "Open Orbit-ino's page"
@@ -87,6 +88,8 @@
     "L'attivazione vocale è spenta finché non la accendi in Impostazioni → In breve. Non funziona a schermo spento né mentre dorme. Se ti sente male, prova Avanzate → Attivazione vocale → Insegnagli la tua voce.": "Voice activation is off until you turn it on in {Impostazioni} → {In breve}. It doesn't work with the screen off or while it sleeps. If it hears you badly, try {Avanzate} → {Attivazione vocale} → {Insegnagli la tua voce}.",
     "Dice che manca la chiave o che Google la rifiuta": "It says the key is missing or Google refuses it",
     "Apri Avanzate → Avvio e telefono → Chiave Gemini, incolla di nuovo la chiave e tocca «Verifica». Se è valida ma non risponde, può essere finita la quota gratuita: riprova più tardi.": "Open {Avanzate} → {Avvio e telefono} → {Chiave Gemini}, paste the key again and tap “{Verifica}”. If the key is valid but it doesn't answer, the free allowance may be used up: try again later.",
+    "Con la musica accesa non risponde": "It doesn't answer with music on",
+    "Chiamalo «Orby»: la musica si ferma e in alto leggi a che punto è. Se il volume è molto alto può non sentirti: tocca gli occhi, la musica si ferma e ti ascolta. In Casa e musica → Ultime chiamate vedi dove si è fermata ogni richiesta.": "Call it “Orby”: the music stops and the top of the screen shows how far it has got. If the volume is very high it may not hear you: tap the eyes, and the music stops and it listens. {Casa e musica} → {Ultime chiamate} shows where each request stopped.",
     "Con «Riflessivo» i comandi non partono": "With “{Riflessivo}”, commands don't start",
     "Riflessivo usa un modello di Google che ragiona di più, ma è in prova e può ignorare timer, musica o foto. Per l'uso di ogni giorno scegli «Veloce» in Voce e carattere → Intelligenza.": "{Riflessivo} uses a Google model that thinks harder, but it's experimental and may ignore timers, music or photos. For everyday use choose “{Veloce}” in {Voce e carattere} → {Intelligenza}.",
     "Come lo aggiorno?": "How do I update it?",

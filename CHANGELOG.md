@@ -1,5 +1,15 @@
 # Changelog
 
+## Orbit-ino 0.2.22
+
+- Con la musica accesa, a Orbit-ino basta un "forse mi hai chiamato" per fermarla e ascoltarti. Prima abbassava il volume ma aspettava di essere sicuro del nome, e sopra una canzone spesso non lo era mai.
+- Se era solo la canzone, dopo circa 8 secondi di silenzio la musica riprende. Se succede tre volte in dieci minuti, per un po' diventa più prudente.
+- Dopo una risposta la musica riprende in circa 8 secondi, invece di 30.
+- Se hai parlato e Google non risponde, la conversazione si chiude da sola e "Orby" torna a funzionare.
+- Con la musica accesa, sugli occhi compare a che punto è la chiamata: musica in pausa, che cosa ha capito, se Google risponde.
+- Casa e musica → Ultime chiamate: gli stessi passi con l'orario, e dal vivo quanto la tua voce somiglia al suo nome.
+- Il titolo del brano con il tasto Pausa resta in basso, piccolo e tenue, finché la musica suona. Un tocco lo ingrandisce.
+
 ## Orbit-ino 0.2.21
 
 - Meno risposte doppie: Orbit-ino confermava a Google le sue espressioni a metà frase, e il modello Veloce a volte ricominciava a parlare da solo. Ora aspetta la fine della frase. Tolto anche il commento automatico quando cambia il brano.

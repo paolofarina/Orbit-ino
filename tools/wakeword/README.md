@@ -17,7 +17,8 @@ flowchart LR
 
 On the phone (`OrbitEar.kt`), every 80 ms:
 sound → `melspectrogram.onnx` → `embedding_model.onnx` → `orbit.onnx` → a score from 0 to 1.
-Above 0.5 it wakes; above 0.15 the music drops and the eyes perk up.
+Above 0.5 twice in a row it wakes; above 0.15 the eyes perk up. With music on, 0.15 is enough to pause
+it and listen: its name blurs into the song and seldom reaches 0.5 (see `MusicWakeBar`).
 
 ## Steps
 

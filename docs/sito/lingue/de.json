@@ -25,6 +25,7 @@
     "Verifica": "Prüfen",
     "Voce e carattere": "Stimme, Charakter",
     "Casa e musica": "Zuhause und Musik",
+    "Ultime chiamate": "Letzte Rufe",
     "App per la musica": "Musik-App",
     "Apri l'elenco di Android": "Android-Liste öffnen",
     "Apri la scheda di Orbit-ino": "App-Info von Orbit-ino öffnen"
@@ -87,6 +88,8 @@
     "L'attivazione vocale è spenta finché non la accendi in Impostazioni → In breve. Non funziona a schermo spento né mentre dorme. Se ti sente male, prova Avanzate → Attivazione vocale → Insegnagli la tua voce.": "Die Sprachaktivierung ist aus, bis du sie unter {Impostazioni} → {In breve} einschaltest. Sie funktioniert nicht bei ausgeschaltetem Bildschirm oder während es schläft. Wenn es dich schlecht hört, versuche {Avanzate} → {Attivazione vocale} → {Insegnagli la tua voce}.",
     "Dice che manca la chiave o che Google la rifiuta": "Es meldet, dass der Schlüssel fehlt oder Google ihn ablehnt",
     "Apri Avanzate → Avvio e telefono → Chiave Gemini, incolla di nuovo la chiave e tocca «Verifica». Se è valida ma non risponde, può essere finita la quota gratuita: riprova più tardi.": "Öffne {Avanzate} → {Avvio e telefono} → {Chiave Gemini}, füge den Schlüssel erneut ein und tippe auf „{Verifica}“. Ist er gültig, aber es kommt keine Antwort, ist vielleicht das kostenlose Kontingent aufgebraucht: Versuch es später noch einmal.",
+    "Con la musica accesa non risponde": "Bei laufender Musik antwortet er nicht",
+    "Chiamalo «Orby»: la musica si ferma e in alto leggi a che punto è. Se il volume è molto alto può non sentirti: tocca gli occhi, la musica si ferma e ti ascolta. In Casa e musica → Ultime chiamate vedi dove si è fermata ogni richiesta.": "Ruf ihn „Orby“: Die Musik hält an und oben steht, wie weit er ist. Bei sehr lauter Musik hört er dich vielleicht nicht: Tippe auf die Augen, dann hält die Musik an und er hört zu. Unter {Casa e musica} → {Ultime chiamate} siehst du, wo jede Bitte stehen geblieben ist.",
     "Con «Riflessivo» i comandi non partono": "Mit „{Riflessivo}“ starten Befehle nicht",
     "Riflessivo usa un modello di Google che ragiona di più, ma è in prova e può ignorare timer, musica o foto. Per l'uso di ogni giorno scegli «Veloce» in Voce e carattere → Intelligenza.": "{Riflessivo} nutzt ein Google-Modell, das länger nachdenkt, aber noch in Erprobung ist und Timer, Musik oder Fotos ignorieren kann. Wähle für den Alltag „{Veloce}“ unter {Voce e carattere} → {Intelligenza}.",
     "Come lo aggiorno?": "Wie aktualisiere ich es?",

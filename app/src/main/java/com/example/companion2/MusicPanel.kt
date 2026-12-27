@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // What's playing, readable across the kitchen, with big buttons: pause, next, close. It fades away
-// after a while (see MusicControl.showPanel), so nothing stays still on the screen.
+// after a while (see MusicControl.showPanel) and leaves the small MusicStrip.
 // onUsed: a button was pressed, which also settles a conversation opened by the tap before it.
 @Composable
 fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit, onUsed: () -> Unit, modifier: Modifier) {
@@ -94,6 +97,43 @@ fun MusicPanel(now: NowPlaying?, player: MusicControl, onNeedsAccess: () -> Unit
         }
     }
 }
+
+// What's left on the screen once the panel goes: small, dim and never quite in the same place, so it
+// can stay for as long as the music plays without marking the screen. A tap brings the panel back.
+@Composable
+fun MusicStrip(now: NowPlaying?, shift: Int, alpha: Float, player: MusicControl, modifier: Modifier) {
+    val song = now ?: return
+    Row(
+        modifier
+            .offset(x = (STRIP_X[shift % STRIP_X.size]).dp, y = -(STRIP_Y[shift % STRIP_Y.size]).dp)
+            .alpha(alpha)
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(role = Role.Button) { player.showPanel() }
+            .padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            listOf(song.title.ifBlank { song.app }, song.artist).filter { it.isNotBlank() }.joinToString("  ·  "),
+            fontSize = 22.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 420.dp)
+        )
+        Box(
+            Modifier.size(56.dp).clip(CircleShape)
+                .clickable(onClickLabel = tr("Pausa"), role = Role.Button) {
+                    player.showPanel()
+                    player.controlSoon("pause")
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.size(22.dp)) { pauseIcon(Ink) }
+        }
+    }
+}
+
+// Where the strip moves to, one step at a time (different lengths, so the places rarely repeat)
+private val STRIP_X = listOf(0, 24, 48, 20, -16, -44, -24)
+private val STRIP_Y = listOf(6, 14, 22, 12, 28)
 
 @Composable
 private fun PanelButton(label: String, main: Boolean = false, icon: DrawScope.(Color) -> Unit, onClick: () -> Unit) {

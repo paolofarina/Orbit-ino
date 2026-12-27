@@ -59,6 +59,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `GeminiText.kt` | One-off Gemini text/photo requests (model picking, `ask`, `askAboutPhotos`) |
 | `Audio.kt` | `Microphone` (16 kHz, echo cancelling) and `Speaker` (24 kHz, call mode for interrupting) |
 | `WakeWord.kt` | Offline wake word with Vosk (model downloaded on first use) |
+| `CallTrace.kt` | How far each call got, step by step (over the eyes with music on, and Ultime chiamate); how sure it must be over music; giving up when no answer comes |
 | `VoiceDirection.kt` | Stereo voice direction (GCC-PHAT); a test that nothing starts at the moment |
 | `Neck.kt` | `Neck` (where the head points: watching, scanning, gestures) and `NeckLink` (BLE, firmware updates) |
 | `Sounds.kt` | All sounds, synthesized at start-up |

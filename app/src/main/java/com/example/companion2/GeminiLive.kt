@@ -59,6 +59,8 @@ const val PHOTO_RULES = "Describe only what you can clearly see in that photo. N
 
 // How long a connection may take to be ready before it's dropped and tried again
 private const val SETUP_LIMIT_MS = 10_000L
+// How long paused music waits in silence before the conversation closes and it carries on
+private const val MUSIC_WAITS_MS = 8_000f
 
 // Holds a voice conversation with Gemini Live: sends your voice, plays its replies.
 // Tap the screen to start talking; tap again to end.
@@ -188,6 +190,12 @@ class GeminiLive(
     @Volatile var forecasts: Forecasts? = null
     // They asked to stop the music (heard in their words, not left to Gemini). Set by MainActivity.
     @Volatile var onStopMusic: (() -> Unit)? = null
+    // Music is paused for this conversation: don't keep it waiting long. Set by MainActivity.
+    @Volatile var musicWaiting: () -> Boolean = { false }
+    // Whether they've said anything in this conversation, as far as Google could tell
+    @Volatile var heardThem = false
+        private set
+    private val answerWatch = AnswerWatch()
     private var theirWords = ""         // what they've said since the last reply
     private var spokeThisTurn = false   // it has said something in the turn that's going on
     private val heldAnswers = mutableListOf<JSONObject>()  // sent at the end of the turn (see Brain)
@@ -287,6 +295,8 @@ class GeminiLive(
         }
         connectStartedAt = System.currentTimeMillis()
         if (continuing) ConvoLog.note("Reconnected to Google") else ConvoLog.begin(startReason(greet, fromWakeWord))
+        if (!continuing) heardThem = false
+        answerWatch.answered()
         continuing = false
         skipChunks = if (fromWakeWord) (if (fastEar) 2 else 4) else 0
         // (A quiet retry after a network hiccup keeps what it was)
@@ -386,6 +396,9 @@ class GeminiLive(
     private fun claimWarm(fastEar: Boolean) {
         warm = false
         ConvoLog.begin("You said its name (already connected)")
+        heardThem = false
+        answerWatch.answered()
+        if (ready) CallTrace.add(tr("Ti ascolto…"))
         skipChunks = if (fastEar) 2 else 4
         wokenByName = true
         status = if (ready) tr("Ti ascolto… (tocca per chiudere)") else tr("Mi collego…")
@@ -416,7 +429,10 @@ class GeminiLive(
     }
 
     fun stop(why: String = TAP_HINT) {
-        if ((socket != null && !warm) || retryPending) ConvoLog.end(why)
+        if ((socket != null && !warm) || retryPending) {
+            ConvoLog.end(why)
+            CallTrace.end(tr("Conversazione finita"))
+        }
         warm = false
         writeDiary()
         retryPending = false
@@ -523,8 +539,17 @@ class GeminiLive(
             lastHeard = now
         }
         // Nobody's said anything for a while: end the conversation to save your free allowance
-        if (now - lastActivity > settings.quietTimeout * 1000 && !pondering()) {
+        // (sooner when the music is waiting for it to be over)
+        val quietLimit = if (musicWaiting()) minOf(settings.quietTimeout * 1000, MUSIC_WAITS_MS) else settings.quietTimeout * 1000
+        if (now - lastActivity > quietLimit && !pondering()) {
+            if (!heardThem) CallTrace.add(tr("Non ho sentito nessuna richiesta"))
             stop(tr("Chiusa dopo un po' di silenzio") + " · $TAP_HINT")
+            return
+        }
+        // They spoke and no answer came: close, so calling its name works again
+        if (answerWatch.givenUp(now) && !talking && !pondering()) {
+            CallTrace.add(tr("Google non ha risposto"))
+            stop(tr("Google non ha risposto") + " · $TAP_HINT")
             return
         }
         socket?.let { sendAudio(it, sound) }
@@ -866,6 +891,7 @@ class GeminiLive(
             if (warm) return  // connected early: waits quietly to see if its name comes
             retries = 0
             lastActivity = System.currentTimeMillis()
+            CallTrace.add(tr("Ti ascolto…"))
             status = tr("Ti ascolto… (tocca per chiudere)")
             greeting?.let {
                 say(webSocket, it)
@@ -886,6 +912,9 @@ class GeminiLive(
         }
         message.optJSONObject("toolCall")?.let {
             checkStopMusic()
+            answerWatch.answered()
+            CallTrace.answering()
+            lastActivity = System.currentTimeMillis()
             answerTools(webSocket, it)
         }
 
@@ -899,8 +928,11 @@ class GeminiLive(
             addToTranscript("Them", words)
             ConvoLog.heard(words)
             theirWords = (theirWords + words).takeLast(200)
+            CallTrace.heard(words)
             if (words.isNotBlank()) {  // real words, not just a noise: now it waits for the reply
                 lastActivity = System.currentTimeMillis()
+                heardThem = true
+                answerWatch.words(System.currentTimeMillis())
                 if (!speaker.busy()) waitingForReply = true
             }
         }
@@ -928,6 +960,8 @@ class GeminiLive(
         for (i in 0 until parts.length()) {
             val audio = parts.getJSONObject(i).optJSONObject("inlineData") ?: continue
             waitingForReply = false
+            answerWatch.answered()
+            CallTrace.answering()
             spokeThisTurn = true
             lastActivity = System.currentTimeMillis()
             speaker.play(Base64.decode(audio.getString("data"), Base64.DEFAULT), speechRate(settings.speechSpeed))
@@ -1174,6 +1208,7 @@ class GeminiLive(
         speaker.stop()
         speaker.endConversation()
         ConvoLog.end(why)
+        CallTrace.end(why)
         status = "$why  ·  $TAP_HINT"
     }
 }

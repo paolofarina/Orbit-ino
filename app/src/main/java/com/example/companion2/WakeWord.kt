@@ -50,7 +50,15 @@ fun onlyOrbitNames(text: String) = text.split(",")
 // speech recognizer listening for the wake words versus "anything else".
 class WakeWord(private val context: Context, private val settings: Settings) {
     @Volatile var status = tr("Spento")                 // shown on the settings screen
-    @Volatile var onHeard: (() -> Unit)? = null  // called (on a background thread) when heard
+    // Called (on a background thread) when heard. True = sure; false = only maybe, over music
+    @Volatile var onHeard: ((Boolean) -> Unit)? = null
+    // Whether music is on, which blurs its name (set by MainActivity), and how much is enough then
+    @Volatile var musicOn: () -> Boolean = { false }
+    val musicBar = MusicWakeBar()
+    // The best likeness to its name in the last few seconds, for the settings
+    @Volatile private var best = 0f
+    @Volatile private var bestAt = 0L
+    fun likeness(now: Long = System.currentTimeMillis()) = if (now - bestAt < 3000) best else 0f
     // Called as soon as it hears what might be the start of its name ("or…"), before it's sure:
     // so music can drop straight away while you're still saying it
     @Volatile var onMaybe: (() -> Unit)? = null
@@ -208,7 +216,7 @@ class WakeWord(private val context: Context, private val settings: Settings) {
                 if (phrases.any { heard.contains(it) }) {
                     r.reset()
                     lastWakeAt = System.currentTimeMillis()
-                    onHeard?.invoke()
+                    onHeard?.invoke(true)
                 }
             } catch (e: Exception) {
                 Log.e("Orbit", "Wake word listening failed", e)
@@ -264,9 +272,14 @@ class WakeWord(private val context: Context, private val settings: Settings) {
                 val score = fast.accept(sound) ?: return@execute
                 val now = System.currentTimeMillis()
                 if (now - earFiredAt < 1500) return@execute
+                if (score >= best || now - bestAt > 3000) {
+                    best = score
+                    bestAt = now
+                }
+                val overMusic = musicOn() && score >= musicBar.needed(now)
                 if (score >= EAR_MAYBE) {
                     lastHeard = tr("somiglia al suo nome al %d%%").format((score * 100).toInt())
-                    if (now - earMaybeAt > 1000) {
+                    if (!overMusic && now - earMaybeAt > 1000) {
                         earMaybeAt = now
                         onMaybe?.invoke()
                     }
@@ -276,12 +289,12 @@ class WakeWord(private val context: Context, private val settings: Settings) {
                 // How sure it must be: standard, or lower if it learned your voice
                 val sure = settings.earThreshold.coerceIn(LOWEST_EAR_THRESHOLD, STANDARD_EAR_THRESHOLD)
                 earStreak = if (score >= sure) earStreak + 1 else 0
-                if (earStreak >= 2) {
+                if (earStreak >= 2 || overMusic) {
                     earStreak = 0
                     earFiredAt = now
                     fast.reset()
                     lastWakeAt = now
-                    onHeard?.invoke()
+                    onHeard?.invoke(score >= sure)
                 }
             } catch (e: Exception) {
                 Log.e("Orbit", "Fast wake word listening failed", e)
@@ -292,8 +305,8 @@ class WakeWord(private val context: Context, private val settings: Settings) {
     }
 }
 
-// How sure the fast ear must be (0 to 1): enough to drop the music, enough to answer
-private const val EAR_MAYBE = 0.15f
+// How sure the fast ear must be (0 to 1) to get ready; over music it's enough to answer (MusicWakeBar)
+internal const val EAR_MAYBE = 0.15f
 
 // Passes data straight through, reporting how many bytes have gone by (for download progress)
 private class CountingStream(input: InputStream, private val onProgress: (Long) -> Unit) :

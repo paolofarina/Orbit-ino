@@ -87,6 +87,7 @@ fun PageContent(page: Page, parts: SettingsParts, open: (Page) -> Unit) {
         Page.NIGHT_HOURS -> NightHoursPage(settings)
         Page.TOWN -> TownPage(settings, parts.weather)
         Page.MUSIC_APPS -> MusicAppsPage(settings, parts.player)
+        Page.CALLS -> CallsPage(settings, parts.wake)
         Page.MEMORY -> MemoryPage(settings)
 
         Page.CONVERSATION -> ConversationPage(settings, parts.mic)
@@ -431,7 +432,30 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
         switch(
             tr("Gli occhi seguono la musica"), settings.followsMusic, tr("Colori, movimento e titolo del brano")
         ) { settings.followsMusic = it }
+        link(tr("Ultime chiamate"), tr("Passo per passo")) { open(Page.CALLS) }
     }
+}
+
+// Where each "Orby" or tap got to: the first thing to look at when it doesn't answer
+@Composable
+private fun CallsPage(settings: Settings, wake: WakeWord) {
+    var likeness by remember { mutableIntStateOf(0) }
+    var steps by remember { mutableStateOf(CallTrace.lines()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            likeness = (wake.likeness() * 100).toInt()
+            steps = CallTrace.lines()
+            delay(300)
+        }
+    }
+    if (settings.wakeWordOn && wake.fastEarActive) {
+        Text(tr("Somiglia al suo nome: {1}%", likeness), color = Accent, fontSize = 24.sp)
+        SettingsNote(
+            tr("Con la musica accesa basta il {1}%. In questa pagina non risponde: chiamalo e guarda il numero.",
+                (wake.musicBar.needed(System.currentTimeMillis()) * 100).roundToInt())
+        )
+    }
+    SettingsNote(steps.joinToString("\n").ifEmpty { tr("Ancora nessuna chiamata registrata.") })
 }
 
 @Composable

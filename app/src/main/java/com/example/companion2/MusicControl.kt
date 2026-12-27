@@ -384,6 +384,9 @@ class MusicControl(private val context: Context, private val settings: Settings)
         if (appPlaying) pauseApp()
     }
 
+    // Whether a music app is still going after being paused, as far as Android can tell
+    fun stillSounding(): Boolean = controller?.let { isOn(it) } ?: (audio.isMusicActive && !orbit.playing)
+
     // The conversation is over: carry on, unless they stopped the music or asked for something else
     fun releaseAfterTalk() {
         if (!held) return

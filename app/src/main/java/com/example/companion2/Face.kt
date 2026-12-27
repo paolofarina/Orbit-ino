@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -722,12 +723,22 @@ fun Face(
 
     // The song and its buttons, for a while when it changes or someone taps (not over a conversation)
     var nowPlaying by remember { mutableStateOf<NowPlaying?>(null) }
+    // ...then small, for as long as it plays (see MusicStrip)
+    var stripSong by remember { mutableStateOf<NowPlaying?>(null) }
+    var stripShift by remember { mutableIntStateOf(0) }
+    var stripAlpha by remember { mutableFloatStateOf(0.6f) }
+    // Called over music: how far the call has got
+    var callStep by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
             // (in a conversation only while it holds the music, and never over the captions)
             val wanted = System.currentTimeMillis() < player.panelUntil && !isAsleep() &&
                 (!gemini.active || (player.held && captionAlpha <= 0f))
             nowPlaying = if (wanted) player.now() else null
+            stripSong = if (!wanted && settings.musicTitle && player.playing && !isAsleep() && !gemini.active) player.now() else null
+            stripShift = (System.currentTimeMillis() / 40_000 % 35).toInt()
+            stripAlpha = if (isDozing() || isNight()) 0.35f else 0.6f
+            callStep = if (isAsleep() || captionAlpha > 0f) "" else CallTrace.onEyes()
             delay(250)
         }
     }
@@ -965,6 +976,13 @@ fun Face(
             Box(
                 Modifier.align(Alignment.TopEnd).size(96.dp)
                     .clickable(remember { MutableInteractionSource() }, indication = null) { player.showPanel() }
+            )
+        }
+        MusicStrip(stripSong, stripShift, stripAlpha, player, Modifier.align(Alignment.BottomCenter))
+        if (callStep.isNotEmpty()) {
+            Text(
+                callStep, color = HINT_COLOR, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                maxLines = 2, modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 110.dp, vertical = 16.dp)
             )
         }
         MusicPanel(nowPlaying, player, onMusicAccess, onUsed = { if (gemini.active) gemini.stop() }, modifier = Modifier.align(Alignment.BottomCenter))
