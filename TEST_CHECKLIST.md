@@ -26,6 +26,13 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Google's free allowance (0.2.20, not yet tested on a phone)
+- [ ] Free plan key: conversations start and Orbit answers, with no "uso gratuito" message
+- [ ] Ask for today's news: it says it can't look it up instead of inventing an answer; the weather still works
+- [ ] Avanzate → Conversazione: "Cerca sul web" is gone
+- [ ] With the talking allowance really used up: the message appears at once, without reconnecting twice more
+- [ ] Avanzate → Privacy avanzata → Conversazioni recenti: "Google closed the connection" with Google's own words
+
 ## Four more languages (0.2.19, not yet tested on a phone; translations not read by native speakers)
 - [ ] Español, Français, Deutsch and Português: settings, hints on the eyes, a conversation, a timer
 - [ ] Their longest texts fit: the settings menu on the left, choices, tiles, the STOP window (German first)
@@ -54,8 +61,7 @@ or say "Orby").
 
 ## Reliability (0.2.15, not yet tested on a phone)
 - [ ] Record something with another app, or make a call, then go back to Orbit: it hears you within about 10 seconds
-- [ ] Tap and talk: it connects at the first try, and "what's in the news today?" uses web search
-- [ ] Turn the Wi-Fi off and on during a conversation: afterwards web search still works, without restarting the app
+- [ ] Tap and talk: it connects at the first try
 - [ ] Switch Android between light and dark theme with Orbit open: no intro, it carries on
 - [ ] Every message under the eyes, and the big hints on the left, are in Italian and fit
 

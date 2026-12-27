@@ -217,8 +217,7 @@ const ASLEEP = { open: 0.22, arch: 1, light: 0.5, lookY: 0.5 }
     ['Ogni giorno', [
       ['Timer di 5 minuti', { light: 1.05 }, 'ring', '«Fatto, cinque minuti.»', "Un anello si consuma attorno all'occhio. Suona anche a schermo spento."],
       ['Che tempo fa domani?', { zoom: 1.2 }, 'weather', '«Domani sole, massima 18 gradi.»', 'Un occhio mostra il cielo, l\'altro la temperatura.'],
-      ['Svegliami alle 7', { arch: 1, open: 0.8 }, '', '«Sveglia impostata per le sette.»', 'La trovi in Impostazioni → Sveglie e timer.'],
-      ['Chi ha vinto ieri?', { lookX: 0.6, lookY: -0.8, open: 0.8 }, '', '«Fammi controllare…»', 'Cerca sul web prima di rispondere.']
+      ['Svegliami alle 7', { arch: 1, open: 0.8 }, '', '«Sveglia impostata per le sette.»', 'La trovi in Impostazioni → Sveglie e timer.']
     ]],
     ['Musica e casa', [
       ['Metti un po\' di jazz', { bob: 1, arch: 0.8, open: 0.85 }, 'bars', '«Ecco un po\' di jazz.»', 'Radio e suoni non richiedono un account. Usa anche le tue app, come Spotify.'],

@@ -45,7 +45,7 @@ flowchart LR
 - **Gemini Live is the voice.** Each conversation is one WebSocket to the Gemini Live API: microphone
   audio streams up at 16 kHz and Orbit's voice streams back at 24 kHz, so you can interrupt it. Gemini
   calls the app's tools to change its expression, set timers and reminders, check the weather
-  (Open-Meteo), search the web, take a photo or turn to look at your screen.
+  (Open-Meteo), take a photo or turn to look at your screen.
 - **The neck is a tiny Bluetooth LE peripheral.** The phone turns your face position into servo angles
   and sends short text lines (`M <pan> <tilt>`, about 30 a second while moving). The ESP32 eases each
   move (35% of the gap every 20 ms, at most 220°/s) and drives two hobby servos. Any BLE gadget that
@@ -90,7 +90,7 @@ flowchart LR
   and the temperature in the other. It asks your town once and remembers it; °C or °F.
 - Messages for your household: "tell Sarah dinner's ready", and it passes it on when it sees her
   (or she asks), then tells you she got it.
-- Knows the time and can search the web.
+- Knows the time and the date.
 
 **Works with your coding agents**
 - When Antigravity, Cursor, Codex, Claude Code or any script on your computer finishes, gets stuck

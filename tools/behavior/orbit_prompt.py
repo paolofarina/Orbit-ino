@@ -12,7 +12,7 @@ same order the app uses):
     LANGUAGE_RULE, QUIET_RULES, the date line, the expressions paragraph, the "tools work
     silently" paragraph, the vision paragraph.
 Left out on purpose (they depend on the owner's data, or on features the scenarios don't use):
-    web search, weather, screen looks, reminders, memory, diary, friendship, focus, birthday,
+    weather, screen looks, reminders, memory, diary, friendship, focus, birthday,
     the week's moments, extra context, inner life.
 
 Run it directly to print what the bench sends:  python3 tools/behavior/orbit_prompt.py
@@ -503,7 +503,6 @@ class Options:
     woken_by_name: bool = False         # started by its name (no greeting)
     expressions: bool = True
     vision: bool = True
-    search: bool = False                # the app adds googleSearch when web search is on
     voice: Optional[str] = None         # None = the app's default voice
     now: Optional[datetime] = None
 
@@ -554,8 +553,6 @@ def setup_message(src: OrbitSource, opts: Options = Options()) -> dict:
     functions = function_declarations(src, opts)
     if functions:
         tools.append({"functionDeclarations": functions})
-    if opts.search:
-        tools.append({"googleSearch": {}})
     if tools:
         setup["tools"] = tools
     setup["outputAudioTranscription"] = {}

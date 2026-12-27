@@ -101,7 +101,6 @@ Neither sends anything anywhere.
 - **Privacy mode:** say "privacy mode". Camera and microphone fully off until you double-tap.
 - Settings → Privacy e memoria: switch memory off, wipe it, or open **Cosa ricorda di me** to see and edit it.
 - Settings → Privacy e memoria: switch off seeing. Settings → In breve: the wake word and the greeting.
-  Settings → Avanzate → Conversazione: web search.
 - Settings → Avanzate → Accessori → Computer: switch off screen looks or agent news. Orbit Desk: type `p` to pause, `q` to quit.
 - Orbit opts out of Android's cloud backup, so its memory and your key aren't copied to your
   Google account. Uninstalling the app deletes everything it stored.

@@ -27,7 +27,7 @@ Il confronto completo è nella [guida](https://paolofarina.github.io/Orbit-ino/#
 
 ## Cosa sa fare
 
-- Conversa a voce, cerca sul web e si lascia interrompere.
+- Conversa a voce e si lascia interrompere.
 - Imposta sveglie, timer e promemoria.
 - Dice il meteo e lo mostra negli occhi.
 - Mette radio e suoni rilassanti, e comanda le app di musica del telefono.
