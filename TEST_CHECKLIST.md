@@ -26,6 +26,15 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Two models and 30 voices (0.2.16, not yet tested on a phone)
+- [ ] Veloce (the usual): a timer, the weather, "what do you see?" and music work as before; it waits for the
+      weather before it answers
+- [ ] Riflessivo: it connects, answers, and says something while it thinks; the eyes look thoughtful meanwhile
+- [ ] Riflessivo: timer, weather, "what do you see?", "make a happy face" (reported by others not to work with this
+      model: note which ones do)
+- [ ] Riflessivo: a hard question that takes a while: the conversation doesn't close before the answer
+- [ ] Voce: 30 voices in three groups, each says hello when tapped; long names fit on their card
+
 ## Reliability (0.2.15, not yet tested on a phone)
 - [ ] Record something with another app, or make a call, then go back to Orbit: it hears you within about 10 seconds
 - [ ] Tap and talk: it connects at the first try, and "what's in the news today?" uses web search
@@ -199,7 +208,7 @@ Settings are in Italian. Paths elsewhere in this list may use the older English 
 
 ## Settings and voices
 - [ ] Long-press: every section is listed down the left, nothing hidden; Back is top right
-- [ ] Conversation → Voice: 10 voices in three groups (Female, Male, Neutral)
+- [ ] Conversation → Voice: 30 voices in three groups (Female, Male, Neutral)
 - [ ] Media volume up. Tap a voice → a short pulse, then it says hello in that voice (bars dance);
       tap another mid-sentence → the first stops; tap a heard one again → plays instantly
 - [ ] Rows of choices wrap onto a new line instead of running off the screen

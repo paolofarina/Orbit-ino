@@ -1,5 +1,10 @@
 # Changelog
 
+## Orbit-ino 0.2.16
+
+- Voce e carattere → Intelligenza: scegli tra Veloce (Gemini 3.8 Live, risponde subito) e Riflessivo (Gemini 3.8 Live Extended Thinking, ragiona di più ma è più lento). Riflessivo è in prova: alcuni comandi a voce potrebbero non partire.
+- 20 voci in più: ora ci sono tutte le 30 di Gemini.
+
 ## Orbit-ino 0.2.15
 
 - Il microfono riparte da solo se si blocca o se un'altra app lo prende: prima Orbit poteva restare sordo finché non lo riaprivi, scaldando il telefono.

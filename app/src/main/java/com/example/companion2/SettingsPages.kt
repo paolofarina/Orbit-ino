@@ -239,8 +239,16 @@ private fun VoicePage(settings: Settings, open: (Page) -> Unit) {
             "Carattere", PERSONALITIES.map { it.value to it.key } + ("" to "Su misura…"),
             if (custom) "" else settings.personality, wide = true
         ) { picked -> if (picked.isEmpty()) open(Page.CHARACTER) else settings.personality = picked }
+        choices(
+            "Intelligenza", Brain.entries.map { it.key to it.label }, settings.brain,
+            "Sono due modelli diversi. Veloce: Gemini 3.8 Live, risponde subito. " +
+                "Riflessivo: Gemini 3.8 Live Extended Thinking, ragiona di più ma è più lento."
+        ) { settings.brain = it }
         choices("Risposte", VERBOSITY_OPTIONS.toList(), settings.verbosity) { settings.verbosity = it }
         choices("Velocità della voce", SPEECH_SPEED_OPTIONS.toList(), settings.speechSpeed) { settings.speechSpeed = it }
+    }
+    if (settings.brain == Brain.DEEP.key) {
+        SettingsNote("Riflessivo è in prova: alcuni comandi a voce, come i timer, potrebbero non partire. Se succede, torna a Veloce.", Warn)
     }
 }
 

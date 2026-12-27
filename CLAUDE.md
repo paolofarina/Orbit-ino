@@ -49,6 +49,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `EyeDrawing.kt` | Eye drawing (holographic and classic), weather icons and tints, state border, music bars, small corner icons |
 | `Expressions.kt` | Every expression and idle move as data (`Pose`, `MOVES`, `IDLE_MOVES`), read by both the eyes and the neck |
 | `GeminiLive.kt` | The conversation: WebSocket, setup, system instructions, function tools, transcripts, diary, reconnects |
+| `Brain.kt` | The two Gemini models (Veloce, Riflessivo) and what each needs for commands and their answers |
 | `GeminiErrors.kt` | What a closed or refused connection means: the message, whether to retry, whether to leave out web search for a while |
 | `VoiceTools.kt` | What a voice command is (`VoiceTool`: its description for Gemini and what it does) and `ToolBox`, all of them |
 | `TimerTools.kt`, `MusicTools.kt`, `WeatherTools.kt`, `MemoryTools.kt`, `CharacterTools.kt`, `BodyTools.kt` | The voice commands, by area. To add one, add a `VoiceTool` to its file and a test to `VoiceToolsTest.kt` |
