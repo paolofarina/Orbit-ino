@@ -112,7 +112,7 @@ class OrbitPeers(
                 runBanter(key, target, topic.trim())
             } catch (e: Exception) {
                 Log.w("Orbit", "Peer chat failed", e)
-                status = "Chiacchierata con ${target.name} non riuscita: ${e.message ?: e.javaClass.simpleName}"
+                status = tr("Chiacchierata con {1} non riuscita: {2}", target.name, e.message ?: e.javaClass.simpleName)
             } finally {
                 chatting.set(false)
             }
@@ -130,7 +130,7 @@ class OrbitPeers(
         val convoId = UUID.randomUUID().toString().take(8)
         val history = mutableListOf<String>()
         var peer = initialPeer
-        status = "Sta parlando con ${peer.name}…"
+        status = tr("Sta parlando con {1}…", peer.name)
 
         val openerPrompt = buildString {
             append("You are $myName. ${settings.personality}\n\n")
@@ -200,7 +200,7 @@ class OrbitPeers(
             }
             break
         }
-        status = "Ha parlato con ${peer.name}"
+        status = tr("Ha parlato con {1}", peer.name)
     }
 
     private fun sendTurn(

@@ -1,5 +1,11 @@
 # Changelog
 
+## Orbit-ino 0.2.18
+
+- Orbit-ino parla anche inglese. Voce e carattere → Lingua: italiano, inglese o quella del telefono. Cambiano impostazioni, messaggi, sveglie, risposte rapide e conversazioni.
+- Chi aveva già l'app resta in italiano. Le nuove installazioni seguono la lingua del telefono, o l'inglese se non è tra quelle disponibili.
+- Tradotti anche alcuni messaggi rimasti in inglese: computer, avvisi degli agenti e giorno del meteo negli occhi.
+
 ## Orbit-ino 0.2.17
 
 - Aggiornamenti: «Ricontrolla» c'è sempre, anche quando è già segnalata una versione nuova, e «Scarica e installa» prende sempre l'ultima uscita.

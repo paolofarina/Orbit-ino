@@ -27,39 +27,39 @@ import org.json.JSONObject
 // male, or in between. The "Neutral" two are the ones that sit between, so trust your ears.
 class Voice(val name: String, val sound: String, val kind: String)
 
-val VOICE_KINDS = listOf("Femminili", "Maschili", "Neutre")
+val VOICE_KINDS = listOf(later("Femminili"), later("Maschili"), later("Neutre"))
 
 val VOICES = listOf(
-    Voice("Kore", "Decisa", "Femminili"),
-    Voice("Aoede", "Leggera", "Femminili"),
-    Voice("Leda", "Giovane", "Femminili"),
-    Voice("Sulafat", "Calda", "Femminili"),
-    Voice("Autonoe", "Brillante", "Femminili"),
-    Voice("Callirrhoe", "Rilassata", "Femminili"),
-    Voice("Despina", "Vellutata", "Femminili"),
-    Voice("Erinome", "Limpida", "Femminili"),
-    Voice("Gacrux", "Matura", "Femminili"),
-    Voice("Laomedeia", "Allegra", "Femminili"),
-    Voice("Pulcherrima", "Diretta", "Femminili"),
-    Voice("Vindemiatrix", "Gentile", "Femminili"),
-    Voice("Puck", "Allegra", "Maschili"),
-    Voice("Charon", "Chiara", "Maschili"),
-    Voice("Fenrir", "Vivace", "Maschili"),
-    Voice("Achird", "Amichevole", "Maschili"),
-    Voice("Algenib", "Roca", "Maschili"),
-    Voice("Algieba", "Vellutata", "Maschili"),
-    Voice("Alnilam", "Decisa", "Maschili"),
-    Voice("Enceladus", "Sussurrata", "Maschili"),
-    Voice("Iapetus", "Limpida", "Maschili"),
-    Voice("Orus", "Ferma", "Maschili"),
-    Voice("Rasalgethi", "Esperta", "Maschili"),
-    Voice("Sadachbia", "Vivace", "Maschili"),
-    Voice("Sadaltager", "Colta", "Maschili"),
-    Voice("Schedar", "Equilibrata", "Maschili"),
-    Voice("Umbriel", "Rilassata", "Maschili"),
-    Voice("Zubenelgenubi", "Informale", "Maschili"),
-    Voice("Zephyr", "Brillante", "Neutre"),
-    Voice("Achernar", "Morbida", "Neutre")
+    Voice("Kore", later("Decisa"), later("Femminili")),
+    Voice("Aoede", later("Leggera"), later("Femminili")),
+    Voice("Leda", later("Giovane"), later("Femminili")),
+    Voice("Sulafat", later("Calda"), later("Femminili")),
+    Voice("Autonoe", later("Brillante"), later("Femminili")),
+    Voice("Callirrhoe", later("Rilassata"), later("Femminili")),
+    Voice("Despina", later("Vellutata"), later("Femminili")),
+    Voice("Erinome", later("Limpida"), later("Femminili")),
+    Voice("Gacrux", later("Matura"), later("Femminili")),
+    Voice("Laomedeia", later("Allegra"), later("Femminili")),
+    Voice("Pulcherrima", later("Diretta"), later("Femminili")),
+    Voice("Vindemiatrix", later("Gentile"), later("Femminili")),
+    Voice("Puck", later("Allegra"), later("Maschili")),
+    Voice("Charon", later("Chiara"), later("Maschili")),
+    Voice("Fenrir", later("Vivace"), later("Maschili")),
+    Voice("Achird", later("Amichevole"), later("Maschili")),
+    Voice("Algenib", later("Roca"), later("Maschili")),
+    Voice("Algieba", later("Vellutata"), later("Maschili")),
+    Voice("Alnilam", later("Decisa"), later("Maschili")),
+    Voice("Enceladus", later("Sussurrata"), later("Maschili")),
+    Voice("Iapetus", later("Limpida"), later("Maschili")),
+    Voice("Orus", later("Ferma"), later("Maschili")),
+    Voice("Rasalgethi", later("Esperta"), later("Maschili")),
+    Voice("Sadachbia", later("Vivace"), later("Maschili")),
+    Voice("Sadaltager", later("Colta"), later("Maschili")),
+    Voice("Schedar", later("Equilibrata"), later("Maschili")),
+    Voice("Umbriel", later("Rilassata"), later("Maschili")),
+    Voice("Zubenelgenubi", later("Informale"), later("Maschili")),
+    Voice("Zephyr", later("Brillante"), later("Neutre")),
+    Voice("Achernar", later("Morbida"), later("Neutre"))
 )
 
 // Voice samples for settings: tap a voice to hear it before choosing. Each sample is made once,
@@ -81,7 +81,7 @@ class VoiceSamples(private val context: Context) {
         stop()
         val mine = ++request
         problem = ""
-        val line = "Ciao, sono ${name.ifBlank { "Orbit-ino" }}! Sono qui quando hai bisogno di me."
+        val line = tr("Ciao, sono {1}! Sono qui quando hai bisogno di me.", name.ifBlank { "Orbit-ino" })
         val folder = File(context.filesDir, "voice_samples")
         // Samples saved by older versions (some read their stage directions aloud): start fresh
         folder.listFiles()?.filter { !it.name.startsWith(CACHE_VERSION) }?.forEach { it.delete() }
@@ -90,7 +90,7 @@ class VoiceSamples(private val context: Context) {
             try {
                 if (!file.exists()) {
                     if (key.isBlank()) {
-                        problem = "Aggiungi la chiave Gemini per ascoltare le voci."
+                        problem = tr("Aggiungi la chiave Gemini per ascoltare le voci.")
                         return@thread
                     }
                     loading = voice
@@ -103,12 +103,12 @@ class VoiceSamples(private val context: Context) {
                 // Samples play at the phone's media volume: say so if that's turned right down
                 val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
-                    problem = "Il volume è a zero: alzalo con i tasti del telefono."
+                    problem = tr("Il volume è a zero: alzalo con i tasti del telefono.")
                 }
                 start(file.readBytes(), voice, mine)
             } catch (e: Exception) {
                 Log.w("Orbit", "Voice sample failed", e)
-                if (mine == request) problem = "Voce non disponibile: ${e.message ?: e.javaClass.simpleName}"
+                if (mine == request) problem = tr("Voce non disponibile: {1}", e.message ?: e.javaClass.simpleName)
             } finally {
                 if (mine == request && loading == voice) loading = null
             }
@@ -215,13 +215,13 @@ class VoiceSamples(private val context: Context) {
     // Records any replies this voice doesn't have yet, in the background. Cheap to call again; after
     // a failure (no internet, Gemini's daily limit) it waits 10 minutes before trying again.
     fun prepareReplies(key: String, voice: String) {
-        val missing = REPLY_LINES.filter { !replyFile(voice, it).exists() }
+        val missing = replyLines().filter { !replyFile(voice, it).exists() }
         if (missing.isEmpty()) {
-            replyStatus = "Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)"
+            replyStatus = tr("Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)")
             return
         }
         if (key.isBlank()) {
-            replyStatus = "Risposte rapide: serve prima la chiave Gemini"
+            replyStatus = tr("Risposte rapide: serve prima la chiave Gemini")
             return
         }
         if (preparingReplies || System.currentTimeMillis() - replyFailedAt < 10 * 60_000) return
@@ -229,22 +229,22 @@ class VoiceSamples(private val context: Context) {
         thread(name = "wake-replies") {
             try {
                 for ((i, line) in missing.withIndex()) {
-                    replyStatus = "Risposte rapide: le registro con questa voce… (${i + 1} di ${missing.size})"
+                    replyStatus = tr("Risposte rapide: le registro con questa voce… ({1} di {2})", i + 1, missing.size)
                     val pcm = trimSilence(fetch(key, voice, line))
                     if (pcm.size < SAMPLE_RATE / 10) continue  // under 50 ms: nothing usable came back
                     val file = replyFile(voice, line)
                     file.parentFile?.mkdirs()
                     file.writeBytes(pcm)
                 }
-                val ready = REPLY_LINES.count { replyFile(voice, it).exists() }
-                replyStatus = if (ready > 0) "Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)"
-                else "Risposte rapide: nessuna risposta da Gemini, riprovo tra 10 minuti"
+                val ready = replyLines().count { replyFile(voice, it).exists() }
+                replyStatus = if (ready > 0) tr("Risposte rapide pronte (\"Sì?\", \"Dimmi\"…)")
+                else tr("Risposte rapide: nessuna risposta da Gemini, riprovo tra 10 minuti")
                 if (ready == 0) replyFailedAt = System.currentTimeMillis()
             } catch (e: Exception) {
                 Log.w("Orbit", "Couldn't record the quick replies (will try again later)", e)
                 replyFailedAt = System.currentTimeMillis()
-                replyStatus = "Risposte rapide non registrate (${e.message ?: e.javaClass.simpleName}); " +
-                    "riprovo tra 10 minuti. Intanto fa un suono."
+                replyStatus = tr("Risposte rapide non registrate ({1}); " +
+                    "riprovo tra 10 minuti. Intanto fa un suono.", e.message ?: e.javaClass.simpleName)
             } finally {
                 preparingReplies = false
             }
@@ -256,7 +256,7 @@ class VoiceSamples(private val context: Context) {
     // conversation's own speaker (GeminiLive.sayNow), because the phone switches to call mode as the
     // conversation opens, and a separate player gets muted by that switch on some phones.
     fun replyClip(voice: String): ByteArray? {
-        val ready = REPLY_LINES.map { replyFile(voice, it) }.filter { it.exists() }
+        val ready = replyLines().map { replyFile(voice, it) }.filter { it.exists() }
         if (ready.isEmpty()) return null
         return try {
             smooth(ready.random().readBytes())
@@ -397,7 +397,7 @@ class VoiceSamples(private val context: Context) {
         done.await(25, TimeUnit.SECONDS)
         socket.close(1000, null)
         val pcm = synchronized(sound) { sound.toByteArray() }
-        if (pcm.isEmpty()) throw IllegalStateException(failure ?: "no voice came back")
+        if (pcm.isEmpty()) throw IllegalStateException(failure ?: tr("non è arrivata nessuna voce"))
         return pcm
     }
 
@@ -405,7 +405,7 @@ class VoiceSamples(private val context: Context) {
     private fun fetchSpeech(key: String, voice: String, line: String): ByteArray {
         val all = GeminiText.modelNames(key).filter { it.contains("tts") }
         val model = (all.filter { it.contains("flash") }.ifEmpty { all }).maxOrNull()
-            ?: throw IllegalStateException("no voice model available for this key")
+            ?: throw IllegalStateException(tr("questa chiave non ha un modello per la voce"))
         val body = JSONObject()
             .put(
                 "contents", JSONArray().put(
@@ -431,12 +431,12 @@ class VoiceSamples(private val context: Context) {
             val parts = JSONObject(response.body?.string().orEmpty())
                 .optJSONArray("candidates")?.optJSONObject(0)
                 ?.optJSONObject("content")?.optJSONArray("parts")
-                ?: throw IllegalStateException("no audio came back")
+                ?: throw IllegalStateException(tr("non è arrivato nessun suono"))
             for (i in 0 until parts.length()) {
                 val data = parts.getJSONObject(i).optJSONObject("inlineData")?.optString("data")
                 if (!data.isNullOrEmpty()) return Base64.decode(data, Base64.DEFAULT)
             }
-            throw IllegalStateException("no audio came back")
+            throw IllegalStateException(tr("non è arrivato nessun suono"))
         }
     }
 
@@ -447,6 +447,6 @@ class VoiceSamples(private val context: Context) {
         @Volatile var replyStatus = ""
         // What it says when it hears its name and you pause (one at random): short, and never a
         // greeting, so it doesn't feel like it's interrupting
-        val REPLY_LINES = listOf("Sì?", "Dimmi.", "Ti ascolto.")
+        fun replyLines() = listOf(tr("Sì?"), tr("Dimmi."), tr("Ti ascolto."))
     }
 }

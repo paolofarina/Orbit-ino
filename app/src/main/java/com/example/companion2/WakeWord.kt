@@ -49,7 +49,7 @@ fun onlyOrbitNames(text: String) = text.split(",")
 // which fires the moment the name ends). For any other wake word it uses Vosk, a free offline
 // speech recognizer listening for the wake words versus "anything else".
 class WakeWord(private val context: Context, private val settings: Settings) {
-    @Volatile var status = "Spento"                 // shown on the settings screen
+    @Volatile var status = tr("Spento")                 // shown on the settings screen
     @Volatile var onHeard: (() -> Unit)? = null  // called (on a background thread) when heard
     // Called as soon as it hears what might be the start of its name ("or…"), before it's sure:
     // so music can drop straight away while you're still saying it
@@ -69,6 +69,8 @@ class WakeWord(private val context: Context, private val settings: Settings) {
     @Volatile private var trainingEar: OrbitEar? = null
     val myVoiceFolder get() = File(context.filesDir, "my_voice")
     // Listening with its own fast model right now (not the speech recognizer)
+    // Set up, and able to hear the wake word
+    val ready get() = model != null || (ear != null && settings.fastWake && onlyOrbitNames(settings.wakePhrase))
     val fastEarActive get() = ear != null && settings.fastWake && onlyOrbitNames(settings.wakePhrase)
     // Only touched on the worker thread: when the fast ear last fired or last thought "maybe"
     private var earFiredAt = 0L
@@ -93,12 +95,12 @@ class WakeWord(private val context: Context, private val settings: Settings) {
                 }
             }
             if (ear != null) {
-                status = "Pronto · di' \"${settings.wakePhrase.trim()}\""
+                status = tr("Pronto · di' \"{1}\"", settings.wakePhrase.trim())
                 return
             }
         }
         if (model != null) {
-            status = "Pronto · di' \"${settings.wakePhrase.trim()}\""
+            status = tr("Pronto · di' \"{1}\"", settings.wakePhrase.trim())
             return
         }
         if (preparing) return
@@ -106,13 +108,13 @@ class WakeWord(private val context: Context, private val settings: Settings) {
         thread(name = "wake-word-setup") {
             try {
                 if (!readyMarker.exists()) download()
-                status = "Carico il modello vocale…"
+                status = tr("Carico il modello vocale…")
                 LibVosk.setLogLevel(LogLevel.WARNINGS)
                 model = Model(File(modelDir, WAKE_MODEL_NAME).absolutePath)
-                status = "Pronto · di' \"${settings.wakePhrase.trim()}\""
+                status = tr("Pronto · di' \"{1}\"", settings.wakePhrase.trim())
             } catch (e: Exception) {
                 Log.e("Orbit", "Wake word setup failed", e)
-                status = "Attivazione vocale non riuscita: ${e.message ?: e.javaClass.simpleName}"
+                status = tr("Attivazione vocale non riuscita: {1}", e.message ?: e.javaClass.simpleName)
             } finally {
                 preparing = false
             }
@@ -120,16 +122,16 @@ class WakeWord(private val context: Context, private val settings: Settings) {
     }
 
     private fun download() {
-        status = "Scarico il modello vocale (circa 40 MB)…"
+        status = tr("Scarico il modello vocale (circa 40 MB)…")
         modelDir.deleteRecursively()
         modelDir.mkdirs()
         val request = Request.Builder().url(WAKE_MODEL_URL).build()
         OkHttpClient().newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("download failed (error ${response.code})")
-            val body = response.body ?: throw IOException("download was empty")
+            if (!response.isSuccessful) throw IOException(tr("scaricamento non riuscito (errore {1})", response.code))
+            val body = response.body ?: throw IOException(tr("il file scaricato è vuoto"))
             val total = body.contentLength()
             val counted = CountingStream(body.byteStream()) { done ->
-                if (total > 0) status = "Scarico il modello vocale… ${done * 100 / total}%"
+                if (total > 0) status = tr("Scarico il modello vocale… {1}%", done * 100 / total)
             }
             ZipInputStream(counted.buffered()).use { zip -> unzip(zip) }
         }
@@ -263,7 +265,7 @@ class WakeWord(private val context: Context, private val settings: Settings) {
                 val now = System.currentTimeMillis()
                 if (now - earFiredAt < 1500) return@execute
                 if (score >= EAR_MAYBE) {
-                    lastHeard = "somiglia al suo nome al %d%%".format((score * 100).toInt())
+                    lastHeard = tr("somiglia al suo nome al %d%%").format((score * 100).toInt())
                     if (now - earMaybeAt > 1000) {
                         earMaybeAt = now
                         onMaybe?.invoke()

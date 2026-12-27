@@ -4,7 +4,6 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.util.Locale
 import org.json.JSONObject
 
 // Where timers, reminders and alarms are kept (Settings, or a stand-in for the tests)
@@ -79,7 +78,7 @@ private fun setReminder(reminders: Reminders, args: JSONObject, now: ZonedDateTi
     reminders.addReminder(due.toInstant().toEpochMilli(), what, isTimer)?.let { return "Timer NON impostato: $it" }
     val warning = reminders.alarmWarning()?.let { " Avvisa anche di questo: $it" }.orEmpty()
     if (duration != null) return "Impostato con successo: \"$what\", durata $duration secondi. Conferma brevemente nella durata richiesta.$warning"
-    val clock = DateTimeFormatter.ofPattern("EEEE HH:mm", Locale.ITALY).format(due)
+    val clock = DateTimeFormatter.ofPattern("EEEE HH:mm", Words.language.locale).format(due)
     return "Impostato con successo: \"$what\" alle $clock. Conferma brevemente, con il giorno se non è oggi.$warning"
 }
 

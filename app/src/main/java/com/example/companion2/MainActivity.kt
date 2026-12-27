@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
         override fun cameBack() = wakeUp()
         override fun gesture(gesture: String) = onGesture(gesture)
         override fun covered() {
-            if (player.playing || gemini.active) quietNow(if (player.playing) "Shh… musica in pausa" else "Shh…")
+            if (player.playing || gemini.active) quietNow(if (player.playing) tr("Shh… musica in pausa") else tr("Shh…"))
         }
     }
 
@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
                 settings.addMoment("Met $name")
                 gemini.showExpression("happy")
                 if (!gemini.tell("(You've now learned $name's face, so you'll know them next time. Say so in a few happy words.)")) {
-                    gemini.status = "Piacere di conoscerti, $name!"
+                    gemini.status = tr("Piacere di conoscerti, {1}!", name)
                 }
             }
         }
@@ -458,11 +458,11 @@ class MainActivity : ComponentActivity() {
                                 wasDozing -> {}  // the first tap just wakes it from dozing
                                 sleep.asleep -> {}
                                 // Music on: a tap stops it at once (the quickest "quiet!")
-                                !gemini.active && player.playing -> quietNow("Musica in pausa  ·  tocca ancora per parlare")
+                                !gemini.active && player.playing -> quietNow(tr("Musica in pausa  ·  tocca ancora per parlare"))
                                 !gemini.hasKey() -> { showSettings = true }  // needs a key first
                                 gemini.active -> gemini.stop()
                                 !online -> {  // nothing to talk to: say so plainly
-                                    gemini.status = "Offline · niente internet"
+                                    gemini.status = tr("Offline · niente internet")
                                     sounds.play(Sound.END, 0.4f)
                                 }
                                 else -> {
@@ -525,7 +525,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     gemini.tell(message) -> {}
                     gemini.hasKey() -> gemini.start(greet = message)
-                    else -> gemini.status = problem ?: "Schermo trovato"
+                    else -> gemini.status = problem ?: tr("Schermo trovato")
                 }
             }
         }
@@ -581,7 +581,7 @@ class MainActivity : ComponentActivity() {
         if (gemini.hasKey()) {
             gemini.status = TAP_HINT
         } else {
-            gemini.status = "Tieni premuto per inserire la chiave API."
+            gemini.status = tr("Tieni premuto per inserire la chiave API.")
         }
     }
 
@@ -825,7 +825,7 @@ class MainActivity : ComponentActivity() {
         tracker.touched()
         when (gesture) {
             "Open_Palm" -> if (player.playing && settings.musicGestures) {
-                quietNow("Musica in pausa")  // a hand held up while music plays: stop
+                quietNow(tr("Musica in pausa"))  // a hand held up while music plays: stop
             } else {  // a wave also ends a "shh"
                 sounds.hushedUntil = 0L
                 gemini.showExpression("wave_back", 2200)
@@ -835,7 +835,7 @@ class MainActivity : ComponentActivity() {
                 gemini.showExpression("happy")
                 if (player.playing && settings.musicGestures) {
                     player.controlSoon("like")
-                    gemini.status = "♥  Segnato: questa ti piace"
+                    gemini.status = tr("♥  Segnato: questa ti piace")
                 }
             }
             "Thumb_Down" -> gemini.showExpression("sad")
@@ -857,7 +857,7 @@ class MainActivity : ComponentActivity() {
         stopFocus()
         val error = settings.addReminder(until, FOCUS_LABEL)
         if (error != null) {
-            gemini.tell("(Focus session NOT started: $error. Tell the user in Italian.)")
+            gemini.tell("(Focus session NOT started: $error. Tell the user.)")
             return
         }
         settings.focusUntil = until.toString()
@@ -1025,7 +1025,7 @@ class MainActivity : ComponentActivity() {
             tracker.touched()
             player.controlSoon(if (direction < 0) "next" else "previous")
             gemini.showExpression(if (direction < 0) "look_away" else "curious", 900)
-            gemini.status = if (direction < 0) "♪  Brano successivo" else "♪  Brano precedente"
+            gemini.status = if (direction < 0) tr("♪  Brano successivo") else tr("♪  Brano precedente")
         } else {
             pet()
         }

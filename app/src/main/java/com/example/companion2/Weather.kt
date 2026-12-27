@@ -60,11 +60,18 @@ class Weather(private val settings: Settings) : Forecasts {
         .callTimeout(25, TimeUnit.SECONDS)
         .build()
 
+    // The day's name for the eyes, in the language in use (the text for Gemini stays in English)
+    private fun labelFor(day: LocalDate, today: LocalDate): String {
+        val locale = Words.language.locale
+        val name = if (day == today.plusDays(1)) tr("domani") else day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)
+        return name.uppercase(locale)
+    }
+
     // Fetches the current weather (on a background thread), then shows it in the eyes
     fun show() {
         if (busy) return
         busy = true
-        status = "Controllo il meteo…"
+        status = tr("Controllo il meteo…")
         thread(name = "weather") {
             try {
                 val now = forecast().getJSONObject("current")
@@ -74,7 +81,7 @@ class Weather(private val settings: Settings) : Forecasts {
                 status = "${describe(kind, isDay)}, ${temp(celsius.toDouble())}"
             } catch (e: Exception) {
                 Log.w("Orbit", "Weather failed", e)
-                status = "Meteo non disponibile: ${e.message ?: e.javaClass.simpleName}"
+                status = tr("Meteo non disponibile: {1}", e.message ?: e.javaClass.simpleName)
             } finally {
                 busy = false
             }
@@ -208,7 +215,7 @@ class Weather(private val settings: Settings) : Forecasts {
                 val kinds = (0 until days.length()).map { kindOf(codes.optInt(it)) }
                 viewKind = kinds.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: "cloudy"
                 viewDay = true
-                viewLabel = "THIS WEEK"
+                viewLabel = tr("questa settimana").uppercase()
                 viewNow = Double.NaN
                 viewHigh = (0 until days.length()).maxOf { daily.getJSONArray("temperature_2m_max").optDouble(it) }
                 viewLow = (0 until days.length()).minOf { daily.getJSONArray("temperature_2m_min").optDouble(it) }
@@ -249,7 +256,7 @@ class Weather(private val settings: Settings) : Forecasts {
                 )
                 viewKind = kind
                 viewDay = true
-                viewLabel = name.uppercase()
+                viewLabel = labelFor(day, today)
                 viewNow = Double.NaN
                 viewHigh = temps.optDouble(hi)
                 viewLow = temps.optDouble(lo)

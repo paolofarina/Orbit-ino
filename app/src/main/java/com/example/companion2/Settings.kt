@@ -16,18 +16,21 @@ const val GEMINI_MODEL = "gemini-3.8-live"
 // Ready-made personalities (Orbit page). Its name is added separately.
 // Every one keeps replies short, since it's a desk companion, not an assistant reading essays.
 val PERSONALITIES = linkedMapOf(
-    "Amichevole" to "Sei un assistente domestico amichevole, naturale e disponibile.",
-    "Calmo" to "Sei un assistente tranquillo, paziente e rassicurante.",
-    "Ironico" to "Sei un assistente brillante e ironico, senza essere offensivo.",
-    "Curioso" to "Sei un assistente curioso, interessato ma non invadente.",
-    "Formale" to "Sei un assistente cortese, preciso e professionale."
+    later("Amichevole") to later("Sei un assistente domestico amichevole, naturale e disponibile."),
+    later("Calmo") to later("Sei un assistente tranquillo, paziente e rassicurante."),
+    later("Ironico") to later("Sei un assistente brillante e ironico, senza essere offensivo."),
+    later("Curioso") to later("Sei un assistente curioso, interessato ma non invadente."),
+    later("Formale") to later("Sei un assistente cortese, preciso e professionale.")
 )
+
+// The names of a list of choices, in the language in use
+fun namesOf(options: Map<String, String>): List<Pair<String, String>> = options.map { it.key to tr(it.value) }
 
 val DEFAULT_PERSONALITY = PERSONALITIES.getValue("Amichevole")
 
 // Shared between the settings UI, persistent settings and the voice tools.
-val VERBOSITY_OPTIONS = linkedMapOf("brief" to "Brevi", "balanced" to "Medie", "detailed" to "Lunghe")
-val SPEECH_SPEED_OPTIONS = linkedMapOf("slow" to "Lenta", "normal" to "Normale", "fast" to "Veloce")
+val VERBOSITY_OPTIONS = linkedMapOf("brief" to later("Brevi"), "balanced" to later("Medie"), "detailed" to later("Lunghe"))
+val SPEECH_SPEED_OPTIONS = linkedMapOf("slow" to later("Lenta"), "normal" to later("Normale"), "fast" to later("Veloce"))
 
 fun verbosityInstruction(value: String): String = when (value) {
     "brief" -> "Keep ordinary replies to one or two short sentences, without unnecessary questions."
@@ -44,7 +47,7 @@ fun speechRate(value: String): Float = when (value) {
 // Memory keeps at most this many notes; the oldest drop off first
 const val MAX_MEMORY_NOTES = 80
 
-// Shown at the bottom of the eyes: tap (•) to talk, double-tap (••) to sleep, long-press (—) for settings
+// Shown at the bottom of the eyes, once translated (see splitHints in Face.kt): tap (•) to talk, double-tap (••) to sleep, long-press (—) for settings
 const val TAP_HINT = "•  parla      ••  riposo      —  impostazioni"
 
 // Feelings and gestures Gemini can show with the eyes (it picks them while talking)
@@ -113,21 +116,24 @@ const val BIRTHDAY = " It's their birthday today! Start with a warm, happy \"hap
 // the fridge, always powered, so what matters is heat, battery wear and whether it can hear its name:
 // with the screen off (or asleep) the microphone is off, so the wake word can't work.
 enum class PowerMode(
-    val label: String, val help: String,
+    private val italianLabel: String, private val italianHelp: String,
     val keepScreenOn: Boolean, val dozeAfter: Float, val sleepAfterDoze: Float
 ) {
     SAVING(
-        "Risparmio", "Lo schermo si spegne da solo. Tocca il telefono per parlare: a schermo spento non sente «Orby».",
+        later("Risparmio"), later("Lo schermo si spegne da solo. Tocca il telefono per parlare: a schermo spento non sente «Orby»."),
         keepScreenOn = false, dozeAfter = 3f, sleepAfterDoze = 10f
     ),
     BALANCED(
-        "Equilibrato", "Schermo acceso ma attenuato se non c'è nessuno, poi dorme. Si sveglia quando ti vede.",
+        later("Equilibrato"), later("Schermo acceso ma attenuato se non c'è nessuno, poi dorme. Si sveglia quando ti vede."),
         keepScreenOn = true, dozeAfter = 3f, sleepAfterDoze = 10f
     ),
     READY(
-        "Sempre pronto", "Schermo acceso e non si addormenta da solo: sente sempre «Orby». Consuma e scalda di più.",
+        later("Sempre pronto"), later("Schermo acceso e non si addormenta da solo: sente sempre «Orby». Consuma e scalda di più."),
         keepScreenOn = true, dozeAfter = 3f, sleepAfterDoze = 0f
-    )
+    );
+
+    val label get() = tr(italianLabel)
+    val help get() = tr(italianHelp)
 }
 
 // Which choice the saved timings match (someone may have fine-tuned them in an older version)
@@ -143,10 +149,15 @@ const val TIMER_SCREEN_MINUTES = 15f
 // Everything the user can change on the settings screen. Saved on the phone so it
 // survives restarts. Values are Compose state, so the screen and eyes update instantly.
 class Settings(context: Context) : Reminders, Memories, Character, Abilities {
+    init {
+        Words.start(context)
+    }
+
     private val prefs = context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
     private val alarmContext = context.applicationContext
 
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
+    var language by text(Words.SETTING, "")           // what it speaks and shows; blank = the phone's (see Words)
     var voice by text("voice", "Puck")
     var brain by text("brain", Brain.FAST.key)          // which model it thinks with (see Brain)
     override var personality by text("personality", DEFAULT_PERSONALITY)

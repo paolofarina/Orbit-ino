@@ -26,10 +26,10 @@ const val TRUTHFUL = "Be truthful, always. Never guess, invent, assume or fill i
     "a better look is always better than a guess. This matters more than being helpful, quick or " +
     "playful."
 
-// Italian is the default in every new conversation, including spontaneous messages.
-const val LANGUAGE_RULE = "Always speak Italian (Italiano, it-IT), including greetings, timers and reminders. " +
+// The language in use is the default in every new conversation, including spontaneous messages.
+const val LANGUAGE_RULE = "Always speak {language}, including greetings, timers and reminders. " +
     "Only speak another language when explicitly requested for that conversation; start the next " +
-    "conversation in Italian again. Follow this silently: never mention it or list your language rules. " +
+    "conversation in {language} again. Follow this silently: never mention it or list your language rules. " +
     "If there is no intelligible speech, silence, background noise, or a transcription placeholder like no speech, " +
     "remain silent and wait. Never pronounce transcription markers (including no speech), never greet or reply " +
     "just because a conversation opened (unless you receive an explicit greeting, reminder or timer event). " +
@@ -37,7 +37,9 @@ const val LANGUAGE_RULE = "Always speak Italian (Italiano, it-IT), including gre
     "For 10 or 30 seconds use in_seconds=10 or 30, never round to minutes and never claim short timers are unsupported. " +
     "Convert mixed durations to total seconds. Confirm only after the tool succeeds, briefly using the requested duration. " +
     "Give only one response to each request. If someone clearly addresses you but the words are unclear, " +
-    "don't comment on that: ask in Italian to repeat."
+    "don't comment on that: ask in {language} to repeat."
+
+fun languageRule(language: Language = Words.language) = LANGUAGE_RULE.replace("{language}", language.english)
 
 // Who it answers, and keeping its instructions to itself
 const val QUIET_RULES = "Only answer speech that's clearly said to you. Background sounds, footsteps, " +
@@ -285,11 +287,11 @@ class GeminiLive(
         if (fromWakeWord) wokenByName = greet == null else if (greet != null) wokenByName = false
         val apiKey = currentKey()
         if (apiKey.isBlank()) {
-            status = "Manca la chiave Gemini  ·  tieni premuto per inserirla"
+            status = tr("Manca la chiave Gemini  ·  tieni premuto per inserirla")
             return
         }
         if (greet != null) greeting = greet
-        status = "Mi collego…"
+        status = tr("Mi collego…")
         speaker.beginConversation(call = settings.allowInterrupt)
         socket = connect(apiKey).also { giveUpIfStuck(it) }
     }
@@ -323,7 +325,7 @@ class GeminiLive(
                 Log.e("Orbit", "Gemini connection failed", t)
                 val offline = t is java.net.UnknownHostException || t is java.net.ConnectException ||
                     t is java.net.NoRouteToHostException
-                if (offline && !(warm && webSocket == socket)) ended(webSocket, "Offline · niente internet")
+                if (offline && !(warm && webSocket == socket)) ended(webSocket, tr("Offline · niente internet"))
                 else lost(webSocket, response?.code ?: 0, t.message ?: "")
             }
         })
@@ -345,7 +347,7 @@ class GeminiLive(
             Thread.sleep(SETUP_LIMIT_MS)
             if (ws != socket || ready || warm) return@thread
             Log.w("Orbit", "Gemini didn't finish connecting")
-            ended(ws, "Gemini non risponde: riprova", transient = true)
+            ended(ws, tr("Gemini non risponde: riprova"), transient = true)
             ws.cancel()
         }
     }
@@ -375,7 +377,7 @@ class GeminiLive(
         ConvoLog.begin("You said its name (already connected)")
         skipChunks = if (fastEar) 2 else 4
         wokenByName = true
-        status = if (ready) "Ti ascolto… (tocca per chiudere)" else "Mi collego…"
+        status = if (ready) tr("Ti ascolto… (tocca per chiudere)") else tr("Mi collego…")
         speaker.beginConversation(call = settings.allowInterrupt)
         val now = System.currentTimeMillis()
         lastActivity = now
@@ -456,7 +458,7 @@ class GeminiLive(
                         "$name. Write ONE diary line, at most 30 words, about what they talked about or did " +
                         "together, keeping specifics worth bringing up later (names, plans, problems, how " +
                         "something turned out, how they felt). Write it from ${settings.companionName}'s side, " +
-                        "about $name, plain text, no quotes. If it was only a quick command (music, weather, a " +
+                        "about $name, plain text, no quotes, in ${Words.language.english}. If it was only a quick command (music, weather, a " +
                         "timer, volume) or a hello with nothing to remember, answer exactly SKIP.\n\n" +
                         text.takeLast(8000)
                 )?.trim()?.lines()?.firstOrNull { it.isNotBlank() }?.trim()?.removeSurrounding("\"")
@@ -477,7 +479,7 @@ class GeminiLive(
         old.close(1000, "reconnecting")
         continuing = true
         start()
-        status = "Mi ricollego…"
+        status = tr("Mi ricollego…")
     }
 
     // Called with each 50 ms of your voice
@@ -511,7 +513,7 @@ class GeminiLive(
         }
         // Nobody's said anything for a while: end the conversation to save your free allowance
         if (now - lastActivity > settings.quietTimeout * 1000 && !pondering()) {
-            stop("Chiusa dopo un po' di silenzio · $TAP_HINT")
+            stop(tr("Chiusa dopo un po' di silenzio") + " · $TAP_HINT")
             return
         }
         socket?.let { sendAudio(it, sound) }
@@ -623,7 +625,7 @@ class GeminiLive(
                 "\"or B\", \"a or b\", \"hi or B\", \"Orbie\" or \"Aubrey\": when you hear anything " +
                 "like that, it's just your name, never a question about options. "
         )
-        append(settings.personality)
+        append(tr(settings.personality))
         append("\n\n$TRUTHFUL")
         if (wokenByName) {
             append(
@@ -632,7 +634,7 @@ class GeminiLive(
                     "straight away. If they haven't asked anything yet, wait quietly for them to."
             )
         }
-        append("\n\n$LANGUAGE_RULE")
+        append("\n\n${languageRule()}")
         append("\n\nReply length preference (overrides conflicting personality wording for normal replies): ")
         append(verbosityInstruction(settings.verbosity))
         append("\nCurrent speaking speed: ${settings.speechSpeed}. Use the settings tools for explicit requests to change character, reply length or speaking speed. Confirm only after the tool succeeds.")
@@ -831,7 +833,7 @@ class GeminiLive(
             if (warm) return  // connected early: waits quietly to see if its name comes
             retries = 0
             lastActivity = System.currentTimeMillis()
-            status = "Ti ascolto… (tocca per chiudere)"
+            status = tr("Ti ascolto… (tocca per chiudere)")
             greeting?.let {
                 say(webSocket, it)
                 greeting = null
@@ -951,7 +953,7 @@ class GeminiLive(
         val tilting = down && canLookDown()
         // eyes widen (or look down): a visible sign it's taking a photo
         if (down) showExpression("looking_down", 4000) else showExpression("looking")
-        status = "Guardo…"
+        status = tr("Guardo…")
         val askCamera = onLook
         if (askCamera == null) {
             answerLook(webSocket, call, "Your camera isn't available right now.")
@@ -976,7 +978,7 @@ class GeminiLive(
                             "it from here and offer to look if they hold things up to you." else ""
                 }
                 answerLook(webSocket, call, result)
-                status = "Ti ascolto… (tocca per chiudere)"
+                status = tr("Ti ascolto… (tocca per chiudere)")
             }
         }
         if (tilting) {
@@ -1015,7 +1017,7 @@ class GeminiLive(
         // The head turns to the screen (see Neck) and holds while the photo is taken; the back
         // camera takes a little longer (switching cameras, focusing)
         showExpression("looking_screen", if (settings.screenSpotBack) 6500 else 4500)
-        status = "Guardo lo schermo…"
+        status = tr("Guardo lo schermo…")
         thread(name = "look-screen") {
             Thread.sleep(1500)  // let the head get there and the camera settle
             askCamera { photo ->
@@ -1034,7 +1036,7 @@ class GeminiLive(
                     else "You couldn't take a photo: your camera isn't available right now. Tell them " +
                         "you can't see the screen right now. Don't describe anything."
                 )
-                status = "Ti ascolto… (tocca per chiudere)"
+                status = tr("Ti ascolto… (tocca per chiudere)")
             }
         }
     }
@@ -1043,7 +1045,7 @@ class GeminiLive(
     // The eyes (and head) glance toward the computer while it looks.
     private fun lookAtScreenWithDesk(webSocket: WebSocket, call: JSONObject) {
         showExpression(if (settings.deskOnLeft) "looking_screen_left" else "looking_screen_right", 3000)
-        status = "Guardo lo schermo…"
+        status = tr("Guardo lo schermo…")
         thread(name = "look-screen") {
             val picture = desk?.screenshot() ?: Result.failure(Exception("Orbit Desk isn't set up"))
             if (webSocket != socket) return@thread  // the conversation ended meanwhile
@@ -1055,7 +1057,7 @@ class GeminiLive(
                 onFailure = { "You couldn't see the screen: ${it.message}. Tell them briefly. Don't describe anything." }
             )
             answerLook(webSocket, call, result)
-            status = "Ti ascolto… (tocca per chiudere)"
+            status = tr("Ti ascolto… (tocca per chiudere)")
         }
     }
 
@@ -1099,7 +1101,7 @@ class GeminiLive(
             noSearchUntil = System.currentTimeMillis() + pauseSearch
             continuing = true
             start()
-            status = "Mi collego senza ricerca web…"
+            status = tr("Mi collego senza ricerca web…")
             return
         }
         // A hiccup on Google's side or the network: quietly try again (twice at most), carrying
@@ -1109,7 +1111,7 @@ class GeminiLive(
             ready = false
             speaker.stop()
             retryPending = true
-            status = "Ho perso Google per un attimo: riprovo…"
+            status = tr("Ho perso Google per un attimo: riprovo…")
             val wait = if (retries == 1) 1500L else 4000L
             thread(name = "gemini-retry") {
                 Thread.sleep(wait)
@@ -1146,13 +1148,13 @@ fun testKey(key: String, done: (String) -> Unit) {
                 .build()
             OkHttpClient().newCall(request).execute().use { response ->
                 when (response.code) {
-                    200 -> "✓ La chiave funziona"
-                    400, 401, 403 -> "✗ Per Google questa chiave non è valida"
-                    else -> "✗ Google ha risposto con l'errore ${response.code}"
+                    200 -> tr("✓ La chiave funziona")
+                    400, 401, 403 -> tr("✗ Per Google questa chiave non è valida")
+                    else -> tr("✗ Google ha risposto con l'errore {1}", response.code)
                 }
             }
         } catch (e: Exception) {
-            "✗ Google non raggiungibile: ${e.message ?: e.javaClass.simpleName}"
+            tr("✗ Google non raggiungibile: {1}", e.message ?: e.javaClass.simpleName)
         }
         done(answer)
     }

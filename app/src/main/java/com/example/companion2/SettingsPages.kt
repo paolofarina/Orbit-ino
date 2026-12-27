@@ -58,7 +58,6 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -74,7 +73,7 @@ fun PageContent(page: Page, parts: SettingsParts, open: (Page) -> Unit) {
     val settings = parts.settings
     when (page) {
         Page.BRIEF -> BriefPage(parts, open)
-        Page.VOICE -> VoicePage(settings, open)
+        Page.VOICE -> VoicePage(settings, parts.wake, open)
         Page.ALARMS -> AlarmsPage(settings, open)
         Page.POWER -> PowerPage(settings, open)
         Page.HOME -> HomePage(parts, open)
@@ -111,7 +110,7 @@ fun PageContent(page: Page, parts: SettingsParts, open: (Page) -> Unit) {
     }
 }
 
-private fun onOff(on: Boolean) = if (on) "Acceso" else "Spento"
+private fun onOff(on: Boolean) = if (on) tr("Acceso") else tr("Spento")
 
 // ---- In breve: is everything all right, and the four most used choices ----
 
@@ -138,21 +137,21 @@ private fun BriefPage(parts: SettingsParts, open: (Page) -> Unit) {
     SettingsGroup {
         // Only when something needs doing
         if (now.missing.isNotEmpty()) {
-            button("Permessi mancanti: ${now.missing}", "Apri Android", "Autorizzazioni → consenti") {
+            button(tr("Permessi mancanti: {1}", now.missing), tr("Apri Android"), tr("Autorizzazioni → consenti")) {
                 context.startActivity(
                     Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
                 )
             }
         }
-        if (now.news.isNotEmpty()) link(now.news, "Vedi") { open(Page.INFO) }
-        switch("Attivazione con «Orby»", settings.wakeWordOn, "Lo chiami per nome e ti ascolta") {
+        if (now.news.isNotEmpty()) link(now.news, tr("Vedi")) { open(Page.INFO) }
+        switch(tr("Attivazione con «Orby»"), settings.wakeWordOn, tr("Lo chiami per nome e ti ascolta")) {
             settings.wakeWordOn = it
             if (it) parts.wake.prepare()
         }
-        switch("Saluta quando arrivo", settings.greet) { settings.greet = it }
+        switch(tr("Saluta quando arrivo"), settings.greet) { settings.greet = it }
         slider(
-            "Volume dei suoni", settings.soundLevel, 0f..1f, percent(settings.soundLevel),
-            help = "Non cambia la voce né le sveglie"
+            tr("Volume dei suoni"), settings.soundLevel, 0f..1f, percent(settings.soundLevel),
+            help = tr("Non cambia la voce né le sveglie")
         ) { settings.soundLevel = it }
         powerChoice(settings, "")
     }
@@ -161,7 +160,7 @@ private fun BriefPage(parts: SettingsParts, open: (Page) -> Unit) {
 private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
 
 private fun SettingsRows.powerChoice(settings: Settings, help: String) =
-    choices("Consumo", PowerMode.entries.map { it to it.label }, settings.powerMode, help, wide = help.isNotEmpty()) {
+    choices(tr("Consumo"), PowerMode.entries.map { it to it.label }, settings.powerMode, help, wide = help.isNotEmpty()) {
         settings.powerMode = it
     }
 
@@ -181,8 +180,8 @@ private fun phoneState(context: Context, parts: SettingsParts): PhoneState {
     val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
     val heat = when (parts.heat.level) {
         0 -> ""
-        1 -> ", caldo"
-        else -> ", troppo caldo"
+        1 -> tr(", caldo")
+        else -> tr(", troppo caldo")
     }
     val exact = ReminderAlarms.exactAllowed(context)
     val warning = settings.alarmWarning()
@@ -193,22 +192,22 @@ private fun phoneState(context: Context, parts: SettingsParts): PhoneState {
     val key = parts.gemini.hasKey()
     val denied = { p: String -> ContextCompat.checkSelfPermission(context, p) != PackageManager.PERMISSION_GRANTED }
     return PhoneState(
-        battery = if (level >= 0 && scale > 0) "Batteria ${level * 100 / scale}%" else "Batteria",
-        power = (if (plugged) "Alimentato" else "Scollegato") + " · ${parts.heat.celsius.roundToInt()} °C$heat",
+        battery = if (level >= 0 && scale > 0) tr("Batteria {1}%", level * 100 / scale) else tr("Batteria"),
+        power = (if (plugged) tr("Alimentato") else tr("Scollegato")) + " · ${parts.heat.celsius.roundToInt()} °C$heat",
         hot = parts.heat.level > 0,
-        alarms = if (exact && warning == null) "Sveglie pronte" else "Controlla le sveglie",
-        nextAlarm = if (next == null) "Nessuna impostata" else "Prossima: ${whenText(next.first)}",
+        alarms = if (exact && warning == null) tr("Sveglie pronte") else tr("Controlla le sveglie"),
+        nextAlarm = if (next == null) tr("Nessuna impostata") else tr("Prossima: {1}", whenText(next.first)),
         alarmProblem = !exact || warning != null,
-        connection = if (!online) "Senza Internet" else if (key) "Connesso" else "Chiave mancante",
-        connectionAbout = if (!online) "Non può parlare" else if (key) "Internet e chiave Gemini" else "Tocca per inserirla",
+        connection = if (!online) tr("Senza Internet") else if (key) tr("Connesso") else tr("Chiave mancante"),
+        connectionAbout = if (!online) tr("Non può parlare") else if (key) tr("Internet e chiave Gemini") else tr("Tocca per inserirla"),
         connectionProblem = !online || !key,
         missing = listOfNotNull(
-            if (denied(Manifest.permission.CAMERA)) "fotocamera" else null,
-            if (denied(Manifest.permission.RECORD_AUDIO)) "microfono" else null
-        ).joinToString(" e "),
+            if (denied(Manifest.permission.CAMERA)) tr("fotocamera") else null,
+            if (denied(Manifest.permission.RECORD_AUDIO)) tr("microfono") else null
+        ).joinToString(tr(" e ")),
         news = when {
-            CrashReport.read(context.filesDir) != null -> "Orbit-ino si è chiuso per un errore"
-            else -> Updates(settings, BuildConfig.VERSION_NAME).available()?.let { "È uscita la versione $it" }.orEmpty()
+            CrashReport.read(context.filesDir) != null -> tr("Orbit-ino si è chiuso per un errore")
+            else -> Updates(settings, BuildConfig.VERSION_NAME).available()?.let { tr("È uscita la versione {1}", it) }.orEmpty()
         }
     )
 }
@@ -216,45 +215,54 @@ private fun phoneState(context: Context, parts: SettingsParts): PhoneState {
 // "tra 7 min", "oggi alle 18:30", "lun 4 gen alle 07:30"
 internal fun whenText(at: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
     val minutes = (at - now + 59_999) / 60_000
-    if (minutes < 60) return "tra ${minutes.coerceAtLeast(1)} min"
+    if (minutes < 60) return tr("tra {1} min", minutes.coerceAtLeast(1))
     val time = Instant.ofEpochMilli(at).atZone(zone)
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val day = when (time.toLocalDate()) {
-        today -> "oggi"
-        today.plusDays(1) -> "domani"
-        else -> DateTimeFormatter.ofPattern("EEE d MMM", Locale.ITALY).format(time)
+        today -> tr("oggi")
+        today.plusDays(1) -> tr("domani")
+        else -> DateTimeFormatter.ofPattern("EEE d MMM", Words.language.locale).format(time)
     }
-    return "$day alle ${DateTimeFormatter.ofPattern("HH:mm", Locale.ITALY).format(time)}"
+    return tr("{1} alle {2}", day, DateTimeFormatter.ofPattern("HH:mm", Words.language.locale).format(time))
 }
 
 // ---- Voce e carattere ----
 
 @Composable
-private fun VoicePage(settings: Settings, open: (Page) -> Unit) {
+private fun VoicePage(settings: Settings, wake: WakeWord, open: (Page) -> Unit) {
     val custom = settings.personality !in PERSONALITIES.values
+    val context = LocalContext.current
     SettingsGroup {
-        link("Nome", settings.companionName.ifBlank { "Orbit-ino" }) { open(Page.NAME) }
-        link("Voce", settings.voice) { open(Page.VOICES) }
         choices(
-            "Carattere", PERSONALITIES.map { it.value to it.key } + ("" to "Su misura…"),
+            tr("Lingua"), listOf("" to tr("Del telefono")) + Language.entries.map { it.code to it.label },
+            settings.language, wide = true
+        ) { picked ->
+            settings.language = picked
+            Words.use(context, Language.of(picked) ?: Language.ofPhone())
+            if (settings.wakeWordOn) wake.prepare()  // says it's ready in the new language
+        }
+        link(tr("Nome"), settings.companionName.ifBlank { "Orbit-ino" }) { open(Page.NAME) }
+        link(tr("Voce"), settings.voice) { open(Page.VOICES) }
+        choices(
+            tr("Carattere"), PERSONALITIES.map { it.value to tr(it.key) } + ("" to tr("Su misura…")),
             if (custom) "" else settings.personality, wide = true
         ) { picked -> if (picked.isEmpty()) open(Page.CHARACTER) else settings.personality = picked }
         choices(
-            "Intelligenza", Brain.entries.map { it.key to it.label }, settings.brain,
-            "Sono due modelli diversi. Veloce: Gemini 3.8 Live, risponde subito. " +
-                "Riflessivo: Gemini 3.8 Live Extended Thinking, ragiona di più ma è più lento."
+            tr("Intelligenza"), Brain.entries.map { it.key to it.label }, settings.brain,
+            tr("Sono due modelli diversi. Veloce: Gemini 3.8 Live, risponde subito. " +
+                "Riflessivo: Gemini 3.8 Live Extended Thinking, ragiona di più ma è più lento.")
         ) { settings.brain = it }
-        choices("Risposte", VERBOSITY_OPTIONS.toList(), settings.verbosity) { settings.verbosity = it }
-        choices("Velocità della voce", SPEECH_SPEED_OPTIONS.toList(), settings.speechSpeed) { settings.speechSpeed = it }
+        choices(tr("Risposte"), namesOf(VERBOSITY_OPTIONS), settings.verbosity) { settings.verbosity = it }
+        choices(tr("Velocità della voce"), namesOf(SPEECH_SPEED_OPTIONS), settings.speechSpeed) { settings.speechSpeed = it }
     }
     if (settings.brain == Brain.DEEP.key) {
-        SettingsNote("Riflessivo è in prova: alcuni comandi a voce, come i timer, potrebbero non partire. Se succede, torna a Veloce.", Warn)
+        SettingsNote(tr("Riflessivo è in prova: alcuni comandi a voce, come i timer, potrebbero non partire. Se succede, torna a Veloce."), Warn)
     }
 }
 
 @Composable
 private fun NamePage(settings: Settings) {
-    SettingsNote("Il nome con cui si presenta. Per svegliarlo a voce restano le parole in Avanzate → Attivazione vocale.")
+    SettingsNote(tr("Il nome con cui si presenta. Per svegliarlo a voce restano le parole in Avanzate → Attivazione vocale."))
     OutlinedTextField(
         value = settings.companionName, onValueChange = { settings.companionName = it },
         singleLine = true, modifier = Modifier.fillMaxWidth()
@@ -263,9 +271,9 @@ private fun NamePage(settings: Settings) {
 
 @Composable
 private fun CharacterPage(settings: Settings) {
-    SettingsNote("Descrivi come deve essere. Parti dal profilo attuale e cambialo come vuoi; puoi farlo anche a voce.")
+    SettingsNote(tr("Descrivi come deve essere. Parti dal profilo attuale e cambialo come vuoi; puoi farlo anche a voce."))
     OutlinedTextField(
-        value = settings.personality, onValueChange = { settings.personality = it.take(600) },
+        value = tr(settings.personality), onValueChange = { settings.personality = it.take(600) },
         minLines = 4, modifier = Modifier.fillMaxWidth()
     )
 }
@@ -299,21 +307,21 @@ private fun AlarmsPage(settings: Settings, open: (Page) -> Unit) {
     )
     SettingsGroup {
         pending.forEach { reminder ->
-            button(reminder.second, "Annulla", whenText(reminder.first)) {
+            button(reminder.second, tr("Annulla"), whenText(reminder.first)) {
                 settings.removeReminder(reminder)
                 pending = settings.reminderList()
             }
         }
-        if (pending.isEmpty()) info("Nessuna sveglia impostata", "", "Chiedile a voce: «svegliami alle 7», «timer di 10 minuti»")
+        if (pending.isEmpty()) info(tr("Nessuna sveglia impostata"), "", tr("Chiedile a voce: «svegliami alle 7», «timer di 10 minuti»"))
         if (!exact && Build.VERSION.SDK_INT >= 31) {
-            button("Sveglie non autorizzate", "Autorizza", "Senza questo permesso non possono suonare a schermo spento") {
+            button(tr("Sveglie non autorizzate"), tr("Autorizza"), tr("Senza questo permesso non possono suonare a schermo spento")) {
                 context.startActivity(
                     Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
                 )
             }
         }
         if (!audible) {
-            button("Notifiche disattivate", "Consenti", "La sveglia suona, ma STOP si trova solo dentro l'app") {
+            button(tr("Notifiche disattivate"), tr("Consenti"), tr("La sveglia suona, ma STOP si trova solo dentro l'app")) {
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                         context, Manifest.permission.POST_NOTIFICATIONS
                     ) != PackageManager.PERMISSION_GRANTED
@@ -322,24 +330,24 @@ private fun AlarmsPage(settings: Settings, open: (Page) -> Unit) {
         }
         if (exact && audible) {
             info(
-                "Autorizzazioni Android", if (warning == null) "Tutto a posto" else "Attenzione",
-                warning ?: "Sveglie precise e notifiche", if (warning == null) Good else Warn
+                tr("Autorizzazioni Android"), if (warning == null) tr("Tutto a posto") else tr("Attenzione"),
+                warning ?: tr("Sveglie precise e notifiche"), if (warning == null) Good else Warn
             )
         }
-        button("Prova la sveglia", "Suona tra 5 secondi", tested.ifEmpty { "Per controllare che si senta davvero" }, enabled = exact) {
-            tested = ReminderAlarms.add(context, System.currentTimeMillis() + 5_000L, "Prova allarme", true)
-                ?: "Prova impostata: attendi 5 secondi"
+        button(tr("Prova la sveglia"), tr("Suona tra 5 secondi"), tested.ifEmpty { tr("Per controllare che si senta davvero") }, enabled = exact) {
+            tested = ReminderAlarms.add(context, System.currentTimeMillis() + 5_000L, tr("Prova allarme"), true)
+                ?: tr("Prova impostata: attendi 5 secondi")
         }
-        link("Suono e notifiche", "Apri Android") { androidSounds() }
-        link("Ultimi allarmi", "Passo per passo") { open(Page.ALARM_LOG) }
+        link(tr("Suono e notifiche"), tr("Apri Android")) { androidSounds() }
+        link(tr("Ultimi allarmi"), tr("Passo per passo")) { open(Page.ALARM_LOG) }
         switch(
-            "Schermo acceso durante i timer brevi", settings.timerKeepsScreen,
-            "Fino a ${(if (settings.timerKeepsScreen) settings.timerDisplayMinutes else TIMER_SCREEN_MINUTES).toInt()} minuti, con luminosità ridotta"
+            tr("Schermo acceso durante i timer brevi"), settings.timerKeepsScreen,
+            tr("Fino a {1} minuti, con luminosità ridotta", (if (settings.timerKeepsScreen) settings.timerDisplayMinutes else TIMER_SCREEN_MINUTES).toInt())
         ) { settings.timerKeepsScreen = it }
     }
     SettingsNote(
-        "La sveglia suona fino a STOP, al massimo 2 minuti, anche senza Internet. " +
-            "Se il volume delle sveglie è molto basso viene alzato mentre suona."
+        tr("La sveglia suona fino a STOP, al massimo 2 minuti, anche senza Internet. " +
+            "Se il volume delle sveglie è molto basso viene alzato mentre suona.")
     )
 }
 
@@ -354,7 +362,7 @@ private fun AlarmLogPage() {
             delay(1000)
         }
     }
-    SettingsNote(steps.joinToString("\n").ifEmpty { "Ancora nessun allarme registrato." })
+    SettingsNote(steps.joinToString("\n").ifEmpty { tr("Ancora nessun allarme registrato.") })
 }
 
 // ---- Schermo e batteria ----
@@ -363,30 +371,30 @@ private fun AlarmLogPage() {
 private fun PowerPage(settings: Settings, open: (Page) -> Unit) {
     SettingsGroup {
         powerChoice(settings, settings.powerMode.help)
-        switch("Orario notturno", settings.nightOn) { settings.nightOn = it }
+        switch(tr("Orario notturno"), settings.nightOn) { settings.nightOn = it }
         if (settings.nightOn) {
-            link("Dalle ${clockHour(settings.nightStart)} alle ${clockHour(settings.nightEnd)}", "Cambia") { open(Page.NIGHT_HOURS) }
+            link(tr("Dalle {1} alle {2}", clockHour(settings.nightStart), clockHour(settings.nightEnd)), tr("Cambia")) { open(Page.NIGHT_HOURS) }
             choices(
-                "Di notte", listOf(false to "Attenua", true to "Dorme"), settings.nightSleep,
-                if (settings.nightSleep) "Microfono spento; si sveglia se ti vede" else "Occhi più scuri, il resto come di giorno"
+                tr("Di notte"), listOf(false to tr("Attenua"), true to tr("Dorme")), settings.nightSleep,
+                if (settings.nightSleep) tr("Microfono spento; si sveglia se ti vede") else tr("Occhi più scuri, il resto come di giorno")
             ) { settings.nightSleep = it }
         }
         switch(
-            "Ascolta quando riaccendo lo schermo", settings.wakeOnDisplay,
-            "Avvia subito una conversazione con Gemini"
+            tr("Ascolta quando riaccendo lo schermo"), settings.wakeOnDisplay,
+            tr("Avvia subito una conversazione con Gemini")
         ) { settings.wakeOnDisplay = it }
     }
 }
 
-internal fun clockHour(hour: Float) = String.format(Locale.ITALY, "%02d:00", hour.toInt())
+internal fun clockHour(hour: Float) = String.format(Words.language.locale, "%02d:00", hour.toInt())
 
 @Composable
 private fun NightHoursPage(settings: Settings) {
     SettingsGroup {
-        slider("Inizia alle", settings.nightStart, 0f..23f, clockHour(settings.nightStart), steps = 22) {
+        slider(tr("Inizia alle"), settings.nightStart, 0f..23f, clockHour(settings.nightStart), steps = 22) {
             settings.nightStart = it.roundToInt().toFloat()
         }
-        slider("Finisce alle", settings.nightEnd, 0f..23f, clockHour(settings.nightEnd), steps = 22) {
+        slider(tr("Finisce alle"), settings.nightEnd, 0f..23f, clockHour(settings.nightEnd), steps = 22) {
             settings.nightEnd = it.roundToInt().toFloat()
         }
     }
@@ -401,25 +409,25 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
         settings.calendarOn = ok
     }
     SettingsGroup {
-        link("Città per il meteo", settings.weatherTown.ifBlank { "Scegli" }) { open(Page.TOWN) }
+        link(tr("Città per il meteo"), settings.weatherTown.ifBlank { tr("Scegli") }) { open(Page.TOWN) }
         switch(
-            "Meteo al mattino", settings.morningWeather,
-            if (settings.greet) "Negli occhi e nel primo saluto" else "Negli occhi; anche a voce se «Saluta quando arrivo» è acceso"
+            tr("Meteo al mattino"), settings.morningWeather,
+            if (settings.greet) tr("Negli occhi e nel primo saluto") else tr("Negli occhi; anche a voce se «Saluta quando arrivo» è acceso")
         ) { settings.morningWeather = it }
         switch(
-            "Calendario del telefono", settings.calendarOn,
-            "Conosce la tua giornata e ti avvisa 10 minuti prima"
+            tr("Calendario del telefono"), settings.calendarOn,
+            tr("Conosce la tua giornata e ti avvisa 10 minuti prima")
         ) { on ->
             if (!on) settings.calendarOn = false
             else if (parts.calendar.allowed()) settings.calendarOn = true
             else askCalendar.launch(Manifest.permission.READ_CALENDAR)
         }
         link(
-            "App per la musica",
-            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second ?: "Automatica"
+            tr("App per la musica"),
+            MUSIC_APPS.firstOrNull { it.first == settings.musicApp && it.third != null }?.second ?: tr("Automatica")
         ) { open(Page.MUSIC_APPS) }
         switch(
-            "Gli occhi seguono la musica", settings.followsMusic, "Colori, movimento e titolo del brano"
+            tr("Gli occhi seguono la musica"), settings.followsMusic, tr("Colori, movimento e titolo del brano")
         ) { settings.followsMusic = it }
     }
 }
@@ -428,30 +436,30 @@ private fun HomePage(parts: SettingsParts, open: (Page) -> Unit) {
 private fun TownPage(settings: Settings, weather: Weather) {
     var town by remember { mutableStateOf(settings.weatherTown) }
     var result by remember { mutableStateOf("") }
-    SettingsNote("Solo il nome della città viene inviato, al servizio meteo gratuito Open-Meteo. Puoi anche dirla a voce.")
+    SettingsNote(tr("Solo il nome della città viene inviato, al servizio meteo gratuito Open-Meteo. Puoi anche dirla a voce."))
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = town, onValueChange = { town = it }, singleLine = true,
-            placeholder = { Text("Per esempio Torino") }, modifier = Modifier.weight(1f)
+            placeholder = { Text(tr("Per esempio Torino")) }, modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(8.dp))
         Button(onClick = {
-            result = "Cerco…"
+            result = tr("Cerco…")
             val asked = town
             thread(name = "town-search") {
                 // setTown answers in words meant for Gemini, so say it in our own here
                 val answer = weather.setTown(asked)
                 result = when {
-                    answer.startsWith("Saved") -> "✓ Salvata: ${settings.weatherTown}"
-                    answer.startsWith("Couldn't find") -> "Città non trovata: prova ad aggiungere la provincia o lo Stato."
-                    else -> "Il servizio meteo non risponde. Riprova tra poco."
+                    answer.startsWith("Saved") -> tr("✓ Salvata: {1}", settings.weatherTown)
+                    answer.startsWith("Couldn't find") -> tr("Città non trovata: prova ad aggiungere la provincia o lo Stato.")
+                    else -> tr("Il servizio meteo non risponde. Riprova tra poco.")
                 }
             }
-        }, enabled = town.isNotBlank()) { Text("Salva") }
+        }, enabled = town.isNotBlank()) { Text(tr("Salva")) }
     }
     SettingsNote(result, Accent)
     if (settings.weatherTown.isNotBlank()) {
-        OutlinedButton(onClick = { weather.show() }) { Text("Mostra il meteo negli occhi") }
+        OutlinedButton(onClick = { weather.show() }) { Text(tr("Mostra il meteo negli occhi")) }
     }
 }
 
@@ -466,22 +474,22 @@ private fun MusicAppsPage(settings: Settings, player: MusicControl) {
             delay(1000)
         }
     }
-    SettingsNote("La radio e i suoni di Orbit-ino funzionano senza account. Per brani e playlist usa la tua app, in tre passi:")
-    SettingsNote("1.  Tocca la tua app e accedi (o installala).", Ink)
+    SettingsNote(tr("La radio e i suoni di Orbit-ino funzionano senza account. Per brani e playlist usa la tua app, in tre passi:"))
+    SettingsNote(tr("1.  Tocca la tua app e accedi (o installala)."), Ink)
     ChoiceRow {
         MUSIC_APPS.filter { it.third != null }.forEach { (_, label, pkg) ->
             val has = label in installed
             Choice(if (has) "$label ✓" else label, has) { player.openOrGet(pkg!!) }
         }
     }
-    SettingsNote("2.  Fai partire un brano per un momento, così la trova.", Ink)
-    SettingsNote("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche.", Ink)
-    if (access) SettingsNote("✓ Fatto: chiedi un brano, un artista o una playlist.", Accent)
-    else Button(onClick = { player.askAccess() }) { Text("Apri l'elenco di Android") }
+    SettingsNote(tr("2.  Fai partire un brano per un momento, così la trova."), Ink)
+    SettingsNote(tr("3.  Attiva Orbit-ino nell'elenco di Android. Serve solo per la musica: non legge le notifiche."), Ink)
+    if (access) SettingsNote(tr("✓ Fatto: chiedi un brano, un artista o una playlist."), Accent)
+    else Button(onClick = { player.askAccess() }) { Text(tr("Apri l'elenco di Android")) }
     if (installed.size > 1) {
         SettingsGroup {
             choices(
-                "App da usare", listOf("" to "Automatica") + MUSIC_APPS.filter { it.second in installed }.map { it.first to it.second },
+                tr("App da usare"), listOf("" to tr("Automatica")) + MUSIC_APPS.filter { it.second in installed }.map { it.first to it.second },
                 settings.musicApp, wide = true
             ) { settings.musicApp = it }
         }
@@ -499,7 +507,7 @@ private fun PrivacyPage(parts: SettingsParts, open: (Page) -> Unit) {
     var confirmWipe by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
-            status = if (people.meeting != null) "Guarda la fotocamera per un momento…" else people.status
+            status = if (people.meeting != null) tr("Guarda la fotocamera per un momento…") else people.status
             known = people.names()
             delay(500)
         }
@@ -512,29 +520,29 @@ private fun PrivacyPage(parts: SettingsParts, open: (Page) -> Unit) {
     }
     SettingsGroup {
         switch(
-            "Può guardare quando glielo chiedo", settings.vision, "Scatta una sola foto e la invia a Gemini"
+            tr("Può guardare quando glielo chiedo"), settings.vision, tr("Scatta una sola foto e la invia a Gemini")
         ) { settings.vision = it }
         switch(
-            "Ricorda ciò che gli dico", settings.remembers, "Appunti sul telefono, inviati a Gemini quando parlate"
+            tr("Ricorda ciò che gli dico"), settings.remembers, tr("Appunti sul telefono, inviati a Gemini quando parlate")
         ) { settings.remembers = it }
         switch(
-            "Riconosce le persone di casa", settings.peopleOn,
-            if (settings.peopleOn) status else "I volti restano sul telefono"
+            tr("Riconosce le persone di casa"), settings.peopleOn,
+            if (settings.peopleOn) status else tr("I volti restano sul telefono")
         ) { on ->
             settings.peopleOn = on
             if (on) people.prepare()
         }
         if (settings.peopleOn) row { NewPerson(people) }
         if (settings.peopleOn) known.forEach { person ->
-            button(person, "Dimentica", "Volto conosciuto") {
+            button(person, tr("Dimentica"), tr("Volto conosciuto")) {
                 people.forget(person)
                 known = people.names()
             }
         }
-        link("Cosa ricorda di me", "Vedi e modifica") { open(Page.MEMORY) }
+        link(tr("Cosa ricorda di me"), tr("Vedi e modifica")) { open(Page.MEMORY) }
         button(
-            "Dimentica tutto", if (confirmWipe) "Tocca ancora per confermare" else "Cancella…",
-            "Nome, appunti, momenti e diario"
+            tr("Dimentica tutto"), if (confirmWipe) tr("Tocca ancora per confermare") else tr("Cancella…"),
+            tr("Nome, appunti, momenti e diario")
         ) {
             if (confirmWipe) {
                 settings.memory = ""
@@ -545,7 +553,7 @@ private fun PrivacyPage(parts: SettingsParts, open: (Page) -> Unit) {
             confirmWipe = !confirmWipe
         }
     }
-    SettingsNote("La voce va a Google solo durante una conversazione. Di' «modalità privacy» per spegnere fotocamera e microfono.")
+    SettingsNote(tr("La voce va a Google solo durante una conversazione. Di' «modalità privacy» per spegnere fotocamera e microfono."))
 }
 
 @Composable
@@ -554,13 +562,13 @@ private fun NewPerson(people: People) {
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = name, onValueChange = { name = it }, singleLine = true,
-            placeholder = { Text("Nome di chi è davanti alla fotocamera") }, modifier = Modifier.weight(1f)
+            placeholder = { Text(tr("Nome di chi è davanti alla fotocamera")) }, modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(8.dp))
         Button(onClick = {
             people.meet(name)
             name = ""
-        }, enabled = name.isNotBlank() && people.ready) { Text("Impara il volto") }
+        }, enabled = name.isNotBlank() && people.ready) { Text(tr("Impara il volto")) }
     }
 }
 
@@ -568,33 +576,33 @@ private fun NewPerson(people: People) {
 private fun MemoryPage(settings: Settings) {
     OutlinedTextField(
         value = settings.userName, onValueChange = { settings.userName = it }, singleLine = true,
-        label = { Text("Il tuo nome") }, modifier = Modifier.fillMaxWidth()
+        label = { Text(tr("Il tuo nome")) }, modifier = Modifier.fillMaxWidth()
     )
     OutlinedTextField(
         value = settings.birthday, onValueChange = { settings.birthday = it.filter { c -> c.isDigit() || c == '-' }.take(5) },
-        singleLine = true, label = { Text("Compleanno (mese-giorno, per esempio 07-21)") }, modifier = Modifier.fillMaxWidth()
+        singleLine = true, label = { Text(tr("Compleanno (mese-giorno, per esempio 07-21)")) }, modifier = Modifier.fillMaxWidth()
     )
     OutlinedTextField(
         value = settings.memory, onValueChange = { settings.memory = it }, minLines = 3,
-        label = { Text("Appunti, uno per riga") }, modifier = Modifier.fillMaxWidth()
+        label = { Text(tr("Appunti, uno per riga")) }, modifier = Modifier.fillMaxWidth()
     )
     if (settings.diary.isNotBlank()) {
         OutlinedTextField(
             value = settings.diary, onValueChange = { settings.diary = it }, minLines = 3, maxLines = 12,
-            label = { Text("Diario delle conversazioni, le più recenti in fondo") }, modifier = Modifier.fillMaxWidth()
+            label = { Text(tr("Diario delle conversazioni, le più recenti in fondo")) }, modifier = Modifier.fillMaxWidth()
         )
     }
     val moments = settings.momentList().takeLast(12)
     if (moments.isNotEmpty()) {
-        SettingsNote("Momenti recenti", Ink)
+        SettingsNote(tr("Momenti recenti"), Ink)
         moments.forEach { SettingsNote(it) }
-        TextButton(onClick = { settings.moments = "" }) { Text("Cancella i momenti") }
+        TextButton(onClick = { settings.moments = "" }) { Text(tr("Cancella i momenti")) }
     }
     val waiting = settings.messageList()
     if (waiting.isNotEmpty()) {
-        SettingsNote("Messaggi da consegnare", Ink)
-        waiting.forEach { SettingsNote("Per ${it.to}, da ${it.from}: ${it.text}") }
-        TextButton(onClick = { settings.messages = "" }) { Text("Cancella i messaggi") }
+        SettingsNote(tr("Messaggi da consegnare"), Ink)
+        waiting.forEach { SettingsNote(tr("Per {1}, da {2}: {3}", it.to, it.from, it.text)) }
+        TextButton(onClick = { settings.messages = "" }) { Text(tr("Cancella i messaggi")) }
     }
 }
 
@@ -603,14 +611,14 @@ private fun MemoryPage(settings: Settings) {
 @Composable
 private fun AdvancedPage(open: (Page) -> Unit) {
     val about = listOf(
-        Page.CONVERSATION to "Interruzioni, sottotitoli, microfono",
-        Page.WAKE to "Parole e riconoscimento della voce",
-        Page.EYES to "Stile, grandezza, alone",
-        Page.BEHAVIOR to "Vivacità, gesti, sguardo",
-        Page.MORE_PRIVACY to "Foto, musica, registro",
-        Page.PHONE to "Chiave Gemini, accensione, blocco",
-        Page.ACCESSORIES to "Collo, computer, altri Orbit",
-        Page.INFO to "Versione, guida ai gesti"
+        Page.CONVERSATION to tr("Interruzioni, sottotitoli, microfono"),
+        Page.WAKE to tr("Parole e riconoscimento della voce"),
+        Page.EYES to tr("Stile, grandezza, alone"),
+        Page.BEHAVIOR to tr("Vivacità, gesti, sguardo"),
+        Page.MORE_PRIVACY to tr("Foto, musica, registro"),
+        Page.PHONE to tr("Chiave Gemini, accensione, blocco"),
+        Page.ACCESSORIES to tr("Collo, computer, altri Orbit"),
+        Page.INFO to tr("Versione, guida ai gesti")
     )
     about.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -637,17 +645,17 @@ private fun AdvancedPage(open: (Page) -> Unit) {
 @Composable
 private fun ConversationPage(settings: Settings, mic: Microphone) {
     SettingsGroup {
-        switch("Posso interromperlo mentre parla", settings.allowInterrupt) { settings.allowInterrupt = it }
-        switch("Cerca sul web", settings.webSearch) { settings.webSearch = it }
-        switch("Sottotitoli", settings.captions) { settings.captions = it }
-        switch("Suggerimenti in basso sullo schermo", settings.showHints) { settings.showHints = it }
+        switch(tr("Posso interromperlo mentre parla"), settings.allowInterrupt) { settings.allowInterrupt = it }
+        switch(tr("Cerca sul web"), settings.webSearch) { settings.webSearch = it }
+        switch(tr("Sottotitoli"), settings.captions) { settings.captions = it }
+        switch(tr("Suggerimenti in basso sullo schermo"), settings.showHints) { settings.showHints = it }
         slider(
-            "Chiudi dopo un silenzio di", settings.quietTimeout, 10f..120f, "${settings.quietTimeout.roundToInt()} s"
+            tr("Chiudi dopo un silenzio di"), settings.quietTimeout, 10f..120f, "${settings.quietTimeout.roundToInt()} s"
         ) { settings.quietTimeout = it }
         // Shown as sensitivity (more = hears quieter voices); saved as the loudness that counts as talking
         slider(
-            "Sensibilità del microfono", 0.52f - settings.voiceThreshold, 0.02f..0.5f,
-            percent((0.5f - settings.voiceThreshold) / 0.48f), "Parla: la barra deve superare la linea bianca"
+            tr("Sensibilità del microfono"), 0.52f - settings.voiceThreshold, 0.02f..0.5f,
+            percent((0.5f - settings.voiceThreshold) / 0.48f), tr("Parla: la barra deve superare la linea bianca")
         ) { settings.voiceThreshold = 0.52f - it }
         row { Column(Modifier.padding(vertical = 10.dp)) { LevelMeter(mic, settings.voiceThreshold) } }
     }
@@ -656,20 +664,20 @@ private fun ConversationPage(settings: Settings, mic: Microphone) {
 @Composable
 private fun WakePage(settings: Settings, wake: WakeWord, open: (Page) -> Unit) {
     SettingsGroup {
-        link("Parole di attivazione", settings.wakePhrase) { open(Page.WAKE_WORDS) }
-        switch("Risponde «Sì?» quando lo chiamo", settings.wakeReply) { settings.wakeReply = it }
+        link(tr("Parole di attivazione"), settings.wakePhrase) { open(Page.WAKE_WORDS) }
+        switch(tr("Risponde «Sì?» quando lo chiamo"), settings.wakeReply) { settings.wakeReply = it }
         link(
-            "Insegnagli la tua voce", if (settings.earThreshold < STANDARD_EAR_THRESHOLD) "Imparata" else "Inizia",
-            "Funziona con i nomi Orbit e Orby"
+            tr("Insegnagli la tua voce"), if (settings.earThreshold < STANDARD_EAR_THRESHOLD) tr("Imparata") else tr("Inizia"),
+            tr("Funziona con i nomi Orbit e Orby")
         ) { open(Page.TEACH) }
     }
     if (settings.wakeWordOn) WakeWordCheck(wake)
-    else SettingsNote("L'attivazione con «Orby» è spenta: accendila in «In breve».", Warn)
+    else SettingsNote(tr("L'attivazione con «Orby» è spenta: accendila in «In breve»."), Warn)
 }
 
 @Composable
 private fun WakeWordsPage(settings: Settings, wake: WakeWord) {
-    SettingsNote("Separale con una virgola. Con Orbit e Orby la risposta è più veloce; altre parole usano un riconoscimento più lento.")
+    SettingsNote(tr("Separale con una virgola. Con Orbit e Orby la risposta è più veloce; altre parole usano un riconoscimento più lento."))
     OutlinedTextField(
         value = settings.wakePhrase,
         onValueChange = {
@@ -694,11 +702,11 @@ private fun WakeWordCheck(wake: WakeWord) {
             replies = VoiceSamples.replyStatus
             val now = System.currentTimeMillis()
             check = when {
-                now - wake.lastWakeAt < 3000 -> "✓ Ti ho sentito!"
-                !status.startsWith("Pronto") -> ""
-                now - wake.lastSoundAt > 2000 -> "Non arriva alcun suono: il microfono è consentito?"
-                wake.lastHeard.isEmpty() -> "In ascolto: prova a chiamarlo"
-                else -> "Ultima cosa sentita: ${wake.lastHeard}"
+                now - wake.lastWakeAt < 3000 -> tr("✓ Ti ho sentito!")
+                !wake.ready -> ""
+                now - wake.lastSoundAt > 2000 -> tr("Non arriva alcun suono: il microfono è consentito?")
+                wake.lastHeard.isEmpty() -> tr("In ascolto: prova a chiamarlo")
+                else -> tr("Ultima cosa sentita: {1}", wake.lastHeard)
             }
             delay(300)
         }
@@ -709,8 +717,8 @@ private fun WakeWordCheck(wake: WakeWord) {
 }
 
 // The ready-made looks (their saved names, and what people see)
-private val EYE_LOOKS = listOf(
-    "Holographic" to "Olografico", "Classic" to "Classico", "Neon" to "Neon", "Minimal" to "Essenziale", "Retro" to "Retrò"
+private fun eyeLooks() = listOf(
+    "Holographic" to tr("Olografico"), "Classic" to tr("Classico"), "Neon" to tr("Neon"), "Minimal" to tr("Essenziale"), "Retro" to tr("Retrò")
 )
 
 @Composable
@@ -720,22 +728,22 @@ private fun EyesPage(settings: Settings) {
     fun clipboard() = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     EyePreview(settings, Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(18.dp)))
     SettingsGroup {
-        choices("Aspetto", EYE_LOOKS, settings.eyeLook(), wide = true) { look ->
+        choices(tr("Aspetto"), eyeLooks(), settings.eyeLook(), wide = true) { look ->
             val size = settings.eyeSize  // a look changes the style, not the size you chose
             settings.applyEyePreset(look)
             settings.eyeSize = size
         }
-        slider("Grandezza", settings.eyeSize, 0.6f..1.3f, percent(settings.eyeSize)) { settings.eyeSize = it }
-        slider("Alone luminoso", settings.glow, 0f..3f, percent(settings.glow)) { settings.glow = it }
-        switch("Righe da vecchio schermo", settings.scanLines) { settings.scanLines = it }
+        slider(tr("Grandezza"), settings.eyeSize, 0.6f..1.3f, percent(settings.eyeSize)) { settings.eyeSize = it }
+        slider(tr("Alone luminoso"), settings.glow, 0f..3f, percent(settings.glow)) { settings.glow = it }
+        switch(tr("Righe da vecchio schermo"), settings.scanLines) { settings.scanLines = it }
         // A look is a line of text to swap with other Orbit owners
-        button("Condividi il tuo stile", "Copia", shared.ifEmpty { "Una riga di testo da incollare dove vuoi" }) {
+        button(tr("Condividi il tuo stile"), tr("Copia"), shared.ifEmpty { tr("Una riga di testo da incollare dove vuoi") }) {
             clipboard().setPrimaryClip(ClipData.newPlainText("Orbit eyes", settings.eyeLookCode()))
-            shared = "Copiato"
+            shared = tr("Copiato")
         }
-        button("Usa lo stile di un altro", "Incolla") {
+        button(tr("Usa lo stile di un altro"), tr("Incolla")) {
             val pasted = clipboard().primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
-            shared = if (settings.applyEyeLookCode(pasted)) "✓ Stile applicato" else "Non è uno stile: inizia con ORBIT-EYES:"
+            shared = if (settings.applyEyeLookCode(pasted)) tr("✓ Stile applicato") else tr("Non è uno stile: inizia con ORBIT-EYES:")
         }
     }
 }
@@ -750,25 +758,25 @@ private fun BehaviorPage(settings: Settings, gestures: Gestures, open: (Page) ->
         }
     }
     SettingsGroup {
-        slider("Vivacità", settings.liveliness, 0f..1f, percent(settings.liveliness), "Quanto si muove da solo") {
+        slider(tr("Vivacità"), settings.liveliness, 0f..1f, percent(settings.liveliness), tr("Quanto si muove da solo")) {
             settings.liveliness = it
             settings.habits = it >= 0.08f
         }
         switch(
-            "Reagisce a sorrisi, carezze e gesti", settings.reactsToYou,
-            if (settings.gesturesOn) gestureStatus else "Al primo uso scarica un modello di 8 MB"
+            tr("Reagisce a sorrisi, carezze e gesti"), settings.reactsToYou,
+            if (settings.gesturesOn) gestureStatus else tr("Al primo uso scarica un modello di 8 MB")
         ) {
             settings.reactsToYou = it
             if (it) gestures.prepare()
         }
         slider(
-            "Quanto ti segue con lo sguardo", settings.gaze, 0.4f..1.6f, percent(settings.gaze)
+            tr("Quanto ti segue con lo sguardo"), settings.gaze, 0.4f..1.6f, percent(settings.gaze)
         ) { settings.gaze = it }
-        switch("Inverti destra e sinistra", settings.flipX, "Se gli occhi vanno dalla parte sbagliata") { settings.flipX = it }
+        switch(tr("Inverti destra e sinistra"), settings.flipX, tr("Se gli occhi vanno dalla parte sbagliata")) { settings.flipX = it }
         switch(
-            "Ti consiglia pause e riposo", settings.nudges, "Parla da solo dopo due ore alla scrivania o a tarda sera"
+            tr("Ti consiglia pause e riposo"), settings.nudges, tr("Parla da solo dopo due ore alla scrivania o a tarda sera")
         ) { settings.nudges = it }
-        link("Un suo hobby", if (settings.innerLifeOn) settings.hobby.ifBlank { "Acceso" } else "Spento") { open(Page.HOBBY) }
+        link(tr("Un suo hobby"), if (settings.innerLifeOn) settings.hobby.ifBlank { tr("Acceso") } else tr("Spento")) { open(Page.HOBBY) }
     }
 }
 
@@ -783,18 +791,18 @@ private fun HobbyPage(settings: Settings, life: InnerLife) {
     }
     SettingsGroup {
         switch(
-            "Studia un hobby", settings.innerLifeOn, "Ogni giorno una piccola ricerca con Gemini, e un diario di ciò che impara"
+            tr("Studia un hobby"), settings.innerLifeOn, tr("Ogni giorno una piccola ricerca con Gemini, e un diario di ciò che impara")
         ) { settings.innerLifeOn = it }
-        if (settings.innerLifeOn) button("Studia adesso", "Avvia", status) { life.doHomework() }
+        if (settings.innerLifeOn) button(tr("Studia adesso"), tr("Avvia"), status) { life.doHomework() }
     }
     if (settings.innerLifeOn) {
         OutlinedTextField(
             value = settings.hobby, onValueChange = { settings.hobby = it }, singleLine = true,
-            label = { Text("Hobby (vuoto: lo sceglie da solo)") }, modifier = Modifier.fillMaxWidth()
+            label = { Text(tr("Hobby (vuoto: lo sceglie da solo)")) }, modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = settings.journal, onValueChange = { settings.journal = it }, minLines = 4,
-            label = { Text("Diario, il più recente in fondo") }, modifier = Modifier.fillMaxWidth()
+            label = { Text(tr("Diario, il più recente in fondo")) }, modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -803,25 +811,25 @@ private fun HobbyPage(settings: Settings, life: InnerLife) {
 private fun MorePrivacyPage(settings: Settings, player: MusicControl, open: (Page) -> Unit) {
     SettingsGroup {
         switch(
-            "Una foto al giorno quando arrivo", settings.noticeThings,
-            if (settings.vision && settings.greet) "La invia a Gemini per notare qualcosa di nuovo"
-            else "Serve anche «Saluta quando arrivo» e «Può guardare»"
+            tr("Una foto al giorno quando arrivo"), settings.noticeThings,
+            if (settings.vision && settings.greet) tr("La invia a Gemini per notare qualcosa di nuovo")
+            else tr("Serve anche «Saluta quando arrivo» e «Può guardare»")
         ) { settings.noticeThings = it }
         switch(
-            "Si collega appena inizi a parlare", settings.connectEarly,
-            "Risponde prima; finché non dici il suo nome non invia nulla"
+            tr("Si collega appena inizi a parlare"), settings.connectEarly,
+            tr("Risponde prima; finché non dici il suo nome non invia nulla")
         ) { settings.connectEarly = it }
-        switch("Ricorda la musica ascoltata", settings.musicMemory, "Resta sul telefono") { settings.musicMemory = it }
-        if (settings.musicLog.isNotBlank()) button("Musica già ricordata", "Dimentica") { player.forget() }
+        switch(tr("Ricorda la musica ascoltata"), settings.musicMemory, tr("Resta sul telefono")) { settings.musicMemory = it }
+        if (settings.musicLog.isNotBlank()) button(tr("Musica già ricordata"), tr("Dimentica")) { player.forget() }
         switch(
-            "Registro dettagliato delle conversazioni", settings.convoLogOn,
-            "Le ultime ${ConvoLog.KEEP}, solo sul telefono: utile per capire gli errori"
+            tr("Registro dettagliato delle conversazioni"), settings.convoLogOn,
+            tr("Le ultime {1}, solo sul telefono: utile per capire gli errori", ConvoLog.KEEP)
         ) {
             settings.convoLogOn = it
             ConvoLog.enabled = it
             if (!it) ConvoLog.clear()
         }
-        if (settings.convoLogOn) link("Conversazioni recenti", "Apri") { open(Page.LOG) }
+        if (settings.convoLogOn) link(tr("Conversazioni recenti"), tr("Apri")) { open(Page.LOG) }
     }
 }
 
@@ -831,7 +839,7 @@ private fun LogPage(settings: Settings) {
     var shown by remember { mutableStateOf(ConvoLog.recent()) }
     var copiedAt by remember { mutableLongStateOf(0L) }
     if (shown.isEmpty()) {
-        SettingsNote("Ancora nulla. Parla con ${settings.companionName.ifBlank { "Orbit-ino" }} e la conversazione compare qui.")
+        SettingsNote(tr("Ancora nulla. Parla con {1} e la conversazione compare qui.", settings.companionName.ifBlank { "Orbit-ino" }))
         return
     }
     shown.forEach { convo ->
@@ -840,26 +848,26 @@ private fun LogPage(settings: Settings) {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Orbit conversation", ConvoLog.asText(convo)))
             copiedAt = convo.startedAt
-        }) { Text(if (copiedAt == convo.startedAt) "Copiata" else "Copia questa conversazione") }
+        }) { Text(if (copiedAt == convo.startedAt) tr("Copiata") else tr("Copia questa conversazione")) }
     }
     TextButton(onClick = {
         ConvoLog.clear()
         shown = emptyList()
-    }) { Text("Cancella il registro") }
+    }) { Text(tr("Cancella il registro")) }
 }
 
 @Composable
 private fun PhonePage(parts: SettingsParts, open: (Page) -> Unit) {
     val settings = parts.settings
-    SettingsGroup { link("Chiave Gemini", if (parts.gemini.hasKey()) "Inserita" else "Da inserire") { open(Page.KEY) } }
+    SettingsGroup { link(tr("Chiave Gemini"), if (parts.gemini.hasKey()) tr("Inserita") else tr("Da inserire")) { open(Page.KEY) } }
     ApplianceSettings(settings) {
-        switch("Telefono appeso capovolto", settings.glados, "Gira schermo, fotocamere e collo") { settings.glados = it }
+        switch(tr("Telefono appeso capovolto"), settings.glados, tr("Gira schermo, fotocamere e collo")) { settings.glados = it }
     }
 }
 
 @Composable
 private fun KeyPage(settings: Settings, gemini: GeminiLive) {
-    SettingsNote("Orbit-ino parla con Gemini di Google. La chiave è gratuita: ottienila, copiala, incollala qui e verificala.")
+    SettingsNote(tr("Orbit-ino parla con Gemini di Google. La chiave è gratuita: ottienila, copiala, incollala qui e verificala."))
     KeySetup(settings, gemini)
 }
 
@@ -867,9 +875,9 @@ private fun KeyPage(settings: Settings, gemini: GeminiLive) {
 private fun AccessoriesPage(parts: SettingsParts, open: (Page) -> Unit) {
     val settings = parts.settings
     SettingsGroup {
-        link("Collo motorizzato", if (settings.neckOn) parts.neck.link.status.substringBefore(" · ") else "Spento") { open(Page.NECK) }
-        link("Computer", if (settings.deskOn) settings.deskName.ifBlank { "Acceso" } else "Non collegato") { open(Page.COMPUTER) }
-        link("Altri Orbit in casa", onOff(settings.peersOn)) { open(Page.PEERS) }
+        link(tr("Collo motorizzato"), if (settings.neckOn) parts.neck.link.status.substringBefore(" · ") else tr("Spento")) { open(Page.NECK) }
+        link(tr("Computer"), if (settings.deskOn) settings.deskName.ifBlank { tr("Acceso") } else tr("Non collegato")) { open(Page.COMPUTER) }
+        link(tr("Altri Orbit in casa"), onOff(settings.peersOn)) { open(Page.PEERS) }
     }
 }
 
@@ -884,31 +892,31 @@ private fun InfoPage(parts: SettingsParts, open: (Page) -> Unit) {
     SettingsGroup {
         crash?.let { report ->
             button(
-                "Si è chiuso per un errore", if (crashCopied) "Copiato" else "Copia il rapporto",
-                "Dice solo dove si è fermato il codice, niente di personale"
+                tr("Si è chiuso per un errore"), if (crashCopied) tr("Copiato") else tr("Copia il rapporto"),
+                tr("Dice solo dove si è fermato il codice, niente di personale")
             ) {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Orbit crash report", report))
                 crashCopied = true
             }
-            button("Rapporto letto", "Elimina") {
+            button(tr("Rapporto letto"), tr("Elimina")) {
                 CrashReport.clear(context.filesDir)
                 crash = null
             }
         }
         row { UpdateRow(settings) }
         switch(
-            "Avvisami degli aggiornamenti", settings.updateCheck, "Una volta al giorno chiede a GitHub l'ultima versione"
+            tr("Avvisami degli aggiornamenti"), settings.updateCheck, tr("Una volta al giorno chiede a GitHub l'ultima versione")
         ) { settings.updateCheck = it }
-        link("Guida ai gesti e ai comandi", "Apri") { open(Page.GUIDE) }
-        button("Primo risveglio", "Rivedi", friendship(settings)) { parts.onHatch() }
+        link(tr("Guida ai gesti e ai comandi"), tr("Apri")) { open(Page.GUIDE) }
+        button(tr("Primo risveglio"), tr("Rivedi"), friendship(settings)) { parts.onHatch() }
     }
-    SettingsNote("Da Orbit di Mike Warren (dinosaurmike) e collaboratori, licenza MIT · github.com/dinosaurmike/Orbit")
+    SettingsNote(tr("Da Orbit di Mike Warren (dinosaurmike) e collaboratori, licenza MIT · github.com/dinosaurmike/Orbit"))
 }
 
 private fun friendship(settings: Settings): String {
-    val days = settings.daysKnown() ?: return "Non vi siete ancora conosciuti"
-    return if (days == 1L) "Vi conoscete da un giorno" else "Vi conoscete da $days giorni"
+    val days = settings.daysKnown() ?: return tr("Non vi siete ancora conosciuti")
+    return if (days == 1L) tr("Vi conoscete da un giorno") else tr("Vi conoscete da {1} giorni", days)
 }
 
 // The installed version, and one button that checks, downloads and installs a newer one
@@ -926,7 +934,7 @@ private fun UpdateRow(settings: Settings) {
         if (Updates.canInstallPackages(context)) {
             context.startActivity(Updates.installIntent(context, file))
         } else {
-            status = "Consenti a Orbit-ino di installare app, poi tocca di nuovo Installa"
+            status = tr("Consenti a Orbit-ino di installare app, poi tocca di nuovo Installa")
             context.startActivity(Updates.installSettingsIntent(context))
         }
     }
@@ -934,14 +942,14 @@ private fun UpdateRow(settings: Settings) {
     fun check() {
         val known = newer
         busy = true
-        status = "Controllo in corso…"
+        status = tr("Controllo in corso…")
         thread(name = "update-check-now") {
             val result = updates.checkNow()
             status = when (result) {
                 is Updates.CheckResult.Available ->
-                    if (result.version == known) "Ho ricontrollato: è l'ultima uscita. Hai la ${BuildConfig.VERSION_NAME}" else ""
-                is Updates.CheckResult.UpToDate -> "È la più recente"
-                is Updates.CheckResult.Failed -> "Controllo non riuscito: ${result.message}"
+                    if (result.version == known) tr("Ho ricontrollato: è l'ultima uscita. Hai la {1}", BuildConfig.VERSION_NAME) else ""
+                is Updates.CheckResult.UpToDate -> tr("È la più recente")
+                is Updates.CheckResult.Failed -> tr("Controllo non riuscito: {1}", result.message)
             }
             busy = false
         }
@@ -949,23 +957,23 @@ private fun UpdateRow(settings: Settings) {
 
     fun download() {
         busy = true
-        status = "Scarico…"
+        status = tr("Scarico…")
         thread(name = "update-download") {
             try {
                 val newest = updates.newest()
                 if (newest == null) {
-                    status = "È la più recente"
+                    status = tr("È la più recente")
                     return@thread
                 }
-                check(newest.apkUrl.isNotBlank()) { "La versione ${newest.version} non ha ancora un file da installare" }
+                check(newest.apkUrl.isNotBlank()) { tr("La versione {1} non ha ancora un file da installare", newest.version) }
                 val file = updates.downloadApk(context, newest.apkUrl, newest.version) { done ->
-                    status = if (done >= 0) "Scarico… $done%" else "Scarico…"
+                    status = if (done >= 0) tr("Scarico… {1}%", done) else tr("Scarico…")
                 }
                 apk = newest.version to file
-                status = "Scaricata"
+                status = tr("Scaricata")
                 install(file)
             } catch (e: Exception) {
-                status = e.message ?: "Scaricamento non riuscito"
+                status = e.message ?: tr("Scaricamento non riuscito")
             } finally {
                 busy = false
             }
@@ -975,10 +983,10 @@ private fun UpdateRow(settings: Settings) {
     Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(
-                if (newer == null) "Versione ${BuildConfig.VERSION_NAME}" else "Versione $newer disponibile",
+                if (newer == null) tr("Versione {1}", BuildConfig.VERSION_NAME) else tr("Versione {1} disponibile", newer),
                 fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Ink
             )
-            val about = status.ifEmpty { if (newer != null) "Hai la ${BuildConfig.VERSION_NAME}; impostazioni e memoria restano" else "" }
+            val about = status.ifEmpty { if (newer != null) tr("Hai la {1}; impostazioni e memoria restano", BuildConfig.VERSION_NAME) else "" }
             if (about.isNotEmpty()) Text(about, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
         }
         // Only if it's still the newest: checking again may have found a later one
@@ -986,7 +994,7 @@ private fun UpdateRow(settings: Settings) {
         // Knowing about one new version mustn't stop you from looking for a later one
         if (newer != null) {
             TextButton(enabled = !busy, onClick = { check() }, modifier = Modifier.padding(end = 8.dp)) {
-                Text("Ricontrolla", fontSize = 16.sp)
+                Text(tr("Ricontrolla"), fontSize = 16.sp)
             }
         }
         OutlinedButton(enabled = !busy, onClick = {
@@ -998,9 +1006,9 @@ private fun UpdateRow(settings: Settings) {
         }) {
             Text(
                 when {
-                    newer == null -> "Controlla ora"
-                    ready?.exists() == true -> "Installa"
-                    else -> "Scarica e installa"
+                    newer == null -> tr("Controlla ora")
+                    ready?.exists() == true -> tr("Installa")
+                    else -> tr("Scarica e installa")
                 }, fontSize = 16.sp
             )
         }
@@ -1022,32 +1030,32 @@ private fun GuidePage() {
         }
     }
     part(
-        "Sugli occhi", listOf(
-            "Un tocco" to "Inizia o chiude una conversazione",
-            "Doppio tocco" to "Riposo o risveglio",
-            "Tieni premuto" to "Apre queste impostazioni",
-            "Accarezza gli occhi" to "Fa le fusa",
-            "Un dito sulle labbra" to "Fa silenzio (con i gesti accesi)"
+        tr("Sugli occhi"), listOf(
+            tr("Un tocco") to tr("Inizia o chiude una conversazione"),
+            tr("Doppio tocco") to tr("Riposo o risveglio"),
+            tr("Tieni premuto") to tr("Apre queste impostazioni"),
+            tr("Accarezza gli occhi") to tr("Fa le fusa"),
+            tr("Un dito sulle labbra") to tr("Fa silenzio (con i gesti accesi)")
         )
     )
     part(
-        "Durante una conversazione", listOf(
-            "«Timer di 5 minuti» · «Ricordami tra 20 minuti di…»" to "Suona alla scadenza",
-            "«Buonanotte»" to "Dorme a microfono spento e si sveglia quando ti vede",
-            "«Modalità privacy»" to "Fotocamera e microfono spenti fino al doppio tocco",
-            "«Basta così»" to "Smette di ascoltare",
-            "«Più forte» · «Più piano»" to "Cambia il volume",
-            "«Cosa ho in mano?»" to "Scatta una foto e ti risponde",
-            "«Lei è Sara»" to "Impara il volto, se riconosce le persone di casa",
-            "«Metti un po' di jazz»" to "Radio, suoni o la tua app per la musica"
+        tr("Durante una conversazione"), listOf(
+            tr("«Timer di 5 minuti» · «Ricordami tra 20 minuti di…»") to tr("Suona alla scadenza"),
+            tr("«Buonanotte»") to tr("Dorme a microfono spento e si sveglia quando ti vede"),
+            tr("«Modalità privacy»") to tr("Fotocamera e microfono spenti fino al doppio tocco"),
+            tr("«Basta così»") to tr("Smette di ascoltare"),
+            tr("«Più forte» · «Più piano»") to tr("Cambia il volume"),
+            tr("«Cosa ho in mano?»") to tr("Scatta una foto e ti risponde"),
+            tr("«Lei è Sara»") to tr("Impara il volto, se riconosce le persone di casa"),
+            tr("«Metti un po' di jazz»") to tr("Radio, suoni o la tua app per la musica")
         )
     )
     part(
-        "Privacy", listOf(
-            "Volti e gesti" to "Riconosciuti sul telefono: il video non viene mai inviato",
-            "Voce" to "Va a Gemini di Google solo durante una conversazione",
-            "Foto" to "Una alla volta, quando lo chiedi (o una al giorno, se l'hai acceso in Privacy avanzata)",
-            "Memoria" to "Resta sul telefono e viene inviata a Gemini all'inizio di ogni conversazione"
+        tr("Privacy"), listOf(
+            tr("Volti e gesti") to tr("Riconosciuti sul telefono: il video non viene mai inviato"),
+            tr("Voce") to tr("Va a Gemini di Google solo durante una conversazione"),
+            tr("Foto") to tr("Una alla volta, quando lo chiedi (o una al giorno, se l'hai acceso in Privacy avanzata)"),
+            tr("Memoria") to tr("Resta sul telefono e viene inviata a Gemini all'inizio di ogni conversazione")
         )
     )
 }
@@ -1080,25 +1088,25 @@ private fun LearnMyVoice(settings: Settings, wake: WakeWord, name: String) {
     val custom = settings.earThreshold < STANDARD_EAR_THRESHOLD
     val word = settings.wakePhrase.split(",").first().trim().replaceFirstChar { it.uppercase() }
     SettingsNote(
-        "Di' «$word» $TRAINING_TAKES volte, con una pausa tra l'una e l'altra: $name impara come suona la tua voce. " +
-            "Le registrazioni restano sul telefono." + if (custom) " Ora è regolato sulla tua voce." else ""
+        tr("Di' «{1}» {2} volte, con una pausa tra l'una e l'altra: {3} impara come suona la tua voce. " +
+            "Le registrazioni restano sul telefono.", word, TRAINING_TAKES, name) + if (custom) tr(" Ora è regolato sulla tua voce.") else ""
     )
     if (!settings.wakeWordOn) {
-        SettingsNote("Prima accendi l'attivazione con «Orby» in «In breve».", Warn)
+        SettingsNote(tr("Prima accendi l'attivazione con «Orby» in «In breve»."), Warn)
         return
     }
     if (training != null) {
         SettingsNote(
             when {
-                !ready -> "Un momento…"
-                takes == 0 -> "Dillo adesso"
-                else -> "$takes di $TRAINING_TAKES · l'ultima: sicuro al ${(last * 100).toInt()}%"
+                !ready -> tr("Un momento…")
+                takes == 0 -> tr("Dillo adesso")
+                else -> tr("{1} di {2} · l'ultima: sicuro al {3}%", takes, TRAINING_TAKES, (last * 100).toInt())
             }, Accent
         )
         OutlinedButton(onClick = {
             wake.stopTraining()
             training = null
-        }) { Text("Interrompi") }
+        }) { Text(tr("Interrompi")) }
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1107,19 +1115,19 @@ private fun LearnMyVoice(settings: Settings, wake: WakeWord, name: String) {
             settings.fastWake = true  // it's the fast recognizer that learns
             wake.prepare()
             training = wake.startTraining()
-            if (training == null) result = "Non riesco a iniziare: il riconoscimento veloce non è pronto."
-        }) { Text(if (custom) "Ricomincia" else "Inizia") }
+            if (training == null) result = tr("Non riesco a iniziare: il riconoscimento veloce non è pronto.")
+        }) { Text(if (custom) tr("Ricomincia") else tr("Inizia")) }
         if (custom) {
             OutlinedButton(onClick = {
                 settings.earThreshold = STANDARD_EAR_THRESHOLD
-                result = "Tornato alla regolazione normale."
-            }) { Text("Azzera") }
+                result = tr("Tornato alla regolazione normale.")
+            }) { Text(tr("Azzera")) }
         }
         if (hasRecordings) {
             TextButton(onClick = {
                 wake.myVoiceFolder.deleteRecursively()
                 hasRecordings = false
-            }) { Text("Cancella le registrazioni") }
+            }) { Text(tr("Cancella le registrazioni")) }
         }
     }
     SettingsNote(result, Accent)

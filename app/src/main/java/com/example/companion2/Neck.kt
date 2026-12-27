@@ -473,7 +473,7 @@ class Neck(
 // ("M 135.0 90.0" = move the servos to these angles), written without waiting for a reply.
 @SuppressLint("MissingPermission")  // every call is behind hasPermission()
 class NeckLink(private val context: Context, private val settings: Settings) {
-    @Volatile var status = "Spento"
+    @Volatile var status = tr("Spento")
     @Volatile var connected = false
         private set
     @Volatile private var wanted = false
@@ -528,7 +528,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         handler.removeCallbacksAndMessages(null)
         stopScan()
         disconnect()
-        status = "Spento"
+        status = tr("Spento")
     }
 
     // Forget the remembered neck and look for one again (e.g. after swapping the ESP32)
@@ -581,16 +581,16 @@ class NeckLink(private val context: Context, private val settings: Settings) {
     private fun connectOrScan() {
         if (!wanted || gatt != null || scanning) return
         if (!hasPermission()) {
-            status = "Serve il permesso Bluetooth (spegni e riaccendi il collo per chiederlo di nuovo)"
+            status = tr("Serve il permesso Bluetooth (spegni e riaccendi il collo per chiederlo di nuovo)")
             return
         }
         val a = adapter
         if (a == null) {
-            status = "Questo telefono non ha il Bluetooth"
+            status = tr("Questo telefono non ha il Bluetooth")
             return
         }
         if (!a.isEnabled) {
-            status = "Il Bluetooth è spento · accendilo nelle impostazioni del telefono"
+            status = tr("Il Bluetooth è spento · accendilo nelle impostazioni del telefono")
             retryLater()
             return
         }
@@ -600,7 +600,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
 
     private fun scan() {
         val scanner = adapter?.bluetoothLeScanner ?: return retryLater()
-        status = "Cerco il collo…"
+        status = tr("Cerco il collo…")
         scanning = true
         try {
             scanner.startScan(
@@ -610,13 +610,13 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             )
         } catch (e: SecurityException) {
             scanning = false
-            status = "Serve il permesso Bluetooth"
+            status = tr("Serve il permesso Bluetooth")
             return
         }
         handler.postDelayed({
             if (scanning) {
                 stopScan()
-                status = "Collo non trovato · l'ESP32 è acceso? Riprovo…"
+                status = tr("Collo non trovato · l'ESP32 è acceso? Riprovo…")
                 retryLater()
             }
         }, 15_000)
@@ -642,18 +642,18 @@ class NeckLink(private val context: Context, private val settings: Settings) {
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            status = "Ricerca Bluetooth non riuscita (errore $errorCode) · riprovo…"
+            status = tr("Ricerca Bluetooth non riuscita (errore {1}) · riprovo…", errorCode)
             retryLater()
         }
     }
 
     private fun connect(device: BluetoothDevice) {
         if (!wanted || gatt != null) return
-        status = "Collegamento al collo…"
+        status = tr("Collegamento al collo…")
         gatt = try {
             device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } catch (e: SecurityException) {
-            status = "Serve il permesso Bluetooth"
+            status = tr("Serve il permesso Bluetooth")
             null
         }
     }
@@ -683,12 +683,12 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         override fun onConnectionStateChange(g: BluetoothGatt, result: Int, newState: Int) {
             if (g != gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                status = "Collegato · controllo che sia il collo…"
+                status = tr("Collegato · controllo che sia il collo…")
                 // Ask for big packets first (quick updates), then look at what it offers
                 if (!g.requestMtu(517)) g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 disconnect()
-                status = "Collo scollegato · riprovo…"
+                status = tr("Collo scollegato · riprovo…")
                 retryLater()
             }
         }
@@ -704,7 +704,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             val service = g.getService(NECK_SERVICE)
             val c = service?.getCharacteristic(NECK_COMMAND)
             if (c == null) {
-                status = "Quel dispositivo non è un collo Orbit · tocca Cerca di nuovo"
+                status = tr("Quel dispositivo non è un collo Orbit · tocca Cerca di nuovo")
                 return
             }
             command = c
@@ -758,7 +758,7 @@ class NeckLink(private val context: Context, private val settings: Settings) {
     // Connected and checked: moves can flow
     private fun ready() {
         connected = true
-        status = if (updateAvailable()) "Collo collegato · aggiornamento pronto" else "Collo collegato"
+        status = if (updateAvailable()) tr("Collo collegato · aggiornamento pronto") else tr("Collo collegato")
         flush()
     }
 
@@ -784,9 +784,9 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         val found = files.mapNotNull { name -> readFirmware(name)?.let { name to it } }
         val best = found.maxByOrNull { it.second.first }
         bundledNote = when {
-            files.isEmpty() -> "Nessun aggiornamento del collo dentro questa app."
-            best == null -> "Trovato ${files.joinToString()} nell'app, ma non è un firmware valido per il collo."
-            else -> "Aggiornamento incluso nell'app: versione ${best.second.first}."
+            files.isEmpty() -> tr("Nessun aggiornamento del collo dentro questa app.")
+            best == null -> tr("Trovato {1} nell'app, ma non è un firmware valido per il collo.", files.joinToString())
+            else -> tr("Aggiornamento incluso nell'app: versione {1}.", best.second.first)
         }
         best?.second
     }
@@ -817,8 +817,8 @@ class NeckLink(private val context: Context, private val settings: Settings) {
         if (updating || !connected) return
         updating = true
         updateProgress = 0f
-        updateStatus = "Avvio…"
-        status = "Aggiorno il collo…"
+        updateStatus = tr("Avvio…")
+        status = tr("Aggiorno il collo…")
         thread(name = "neck-update") {
             val ok = try {
                 send(byteArrayOf(1) + littleEndian(bytes.size))
@@ -829,15 +829,15 @@ class NeckLink(private val context: Context, private val settings: Settings) {
                     send(byteArrayOf(2) + bytes.copyOfRange(at, end))
                     at = end
                     updateProgress = at.toFloat() / bytes.size
-                    updateStatus = "Invio… ${(updateProgress * 100).toInt()} %"
+                    updateStatus = tr("Invio… {1} %", (updateProgress * 100).toInt())
                 }
                 send(byteArrayOf(3))
-                updateStatus = "Controllo…"
+                updateStatus = tr("Controllo…")
                 val answer = readUpdateStatus()
-                if (answer.startsWith("done")) true else throw IllegalStateException(answer.ifBlank { "no answer" })
+                if (answer.startsWith("done")) true else throw IllegalStateException(answer.ifBlank { tr("nessuna risposta") })
             } catch (e: Exception) {
                 Log.w("Orbit", "Neck update failed", e)
-                updateStatus = "Aggiornamento non riuscito: ${e.message}. Il collo tiene la versione precedente; riprova."
+                updateStatus = tr("Aggiornamento non riuscito: {1}. Il collo tiene la versione precedente; riprova.", e.message)
                 try {
                     updateChar?.let { gatt?.let { g -> writeNow(g, it, byteArrayOf(4)) } }
                 } catch (_: Exception) {
@@ -846,10 +846,10 @@ class NeckLink(private val context: Context, private val settings: Settings) {
             }
             updating = false
             if (ok) {
-                updateStatus = "✓ Aggiornato alla versione $version. Il collo si riavvia (la testa può scattare al centro)."
+                updateStatus = tr("✓ Aggiornato alla versione {1}. Il collo si riavvia (la testa può scattare al centro).", version)
                 firmware = version
             }
-            status = if (ok) "Il collo si riavvia…" else "Collo collegato"
+            status = if (ok) tr("Il collo si riavvia…") else tr("Collo collegato")
         }
     }
 
@@ -857,18 +857,18 @@ class NeckLink(private val context: Context, private val settings: Settings) {
 
     // One write to the update characteristic, waiting until the neck has taken it
     private fun send(bytes: ByteArray) {
-        val g = gatt ?: throw IllegalStateException("the neck disconnected")
-        val c = updateChar ?: throw IllegalStateException("the neck disconnected")
+        val g = gatt ?: throw IllegalStateException(tr("il collo si è scollegato"))
+        val c = updateChar ?: throw IllegalStateException(tr("il collo si è scollegato"))
         val latch = java.util.concurrent.CountDownLatch(1)
         waitDone = latch
         var tries = 0
         while (!writeNow(g, c, bytes)) {  // Bluetooth busy for a moment: try again
-            if (++tries > 50) throw IllegalStateException("Bluetooth is busy")
+            if (++tries > 50) throw IllegalStateException(tr("il Bluetooth è occupato"))
             Thread.sleep(20)
         }
-        if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException("the neck stopped answering")
-        if (gatt == null) throw IllegalStateException("the neck disconnected")
-        if (waitResult != BluetoothGatt.GATT_SUCCESS) throw IllegalStateException("Bluetooth error $waitResult")
+        if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException(tr("il collo non risponde più"))
+        if (gatt == null) throw IllegalStateException(tr("il collo si è scollegato"))
+        if (waitResult != BluetoothGatt.GATT_SUCCESS) throw IllegalStateException(tr("errore Bluetooth {1}", waitResult))
     }
 
     private fun writeNow(g: BluetoothGatt, c: BluetoothGattCharacteristic, bytes: ByteArray): Boolean =

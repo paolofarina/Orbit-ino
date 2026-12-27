@@ -47,27 +47,27 @@ object AgentNews {
 
     // What Orbit says, in one or two short sentences
     fun spoken(news: List<AgentEvent>, away: Boolean): String {
-        fun who(e: AgentEvent) = e.source.ifBlank { "Your agent" }
+        fun who(e: AgentEvent) = e.source.ifBlank { tr("Un agente") }
         fun one(e: AgentEvent, withMessage: Boolean): String {
             val m = if (withMessage) e.message.trim() else ""
             // Ends with the message's own ? or !, or a full stop
             val said = if (m.isEmpty() || m.last() in ".?!…") m else "$m."
             return when (e.kind) {
-                "done" -> if (m.isNotEmpty()) "${who(e)} is done: $said" else "${who(e)} is done."
-                "needs_input" -> if (m.isNotEmpty()) "${who(e)} needs you: $said" else "${who(e)} needs you."
-                "failed" -> if (m.isNotEmpty()) "${who(e)} hit a problem: $said" else "${who(e)} hit a problem."
-                else -> if (m.isNotEmpty()) "${who(e)} says: $said" else "News from ${who(e)}."
+                "done" -> if (m.isNotEmpty()) tr("{1} ha finito: {2}", who(e), said) else tr("{1} ha finito.", who(e))
+                "needs_input" -> if (m.isNotEmpty()) tr("{1} ha bisogno di te: {2}", who(e), said) else tr("{1} ha bisogno di te.", who(e))
+                "failed" -> if (m.isNotEmpty()) tr("{1} ha avuto un problema: {2}", who(e), said) else tr("{1} ha avuto un problema.", who(e))
+                else -> if (m.isNotEmpty()) tr("{1} dice: {2}", who(e), said) else tr("Novità da {1}.", who(e))
             }
         }
-        if (news.size == 1) return (if (away) "While you were away: " else "") + one(news[0], true)
+        if (news.size == 1) return (if (away) tr("Mentre non c'eri: ") else "") + one(news[0], true)
         // Several: what matters most first, without the details (except one that needs you)
         val order = listOf("needs_input", "failed", "done", "info")
         val sorted = news.sortedBy { order.indexOf(it.kind).let { i -> if (i < 0) 9 else i } }
         val first = one(sorted[0], sorted[0].kind == "needs_input")
         val rest = sorted.drop(1).take(2).joinToString(" ") { one(it, false) }
         val more = sorted.size - 3
-        return (if (away) "While you were away: " else "") + "$first $rest" +
-            if (more > 0) " And $more more." else ""
+        return (if (away) tr("Mentre non c'eri: ") else "") + "$first $rest" +
+            if (more > 0) tr(" E altre {1}.", more) else ""
     }
 }
 
@@ -93,18 +93,18 @@ class AgentBridge(
             var connected = false
             while (running) {
                 if (!wanted()) {
-                    desk.agentState = "Spento"
+                    desk.agentState = tr("Spento")
                     connected = false
                     Thread.sleep(3000)
                     continue
                 }
-                if (!connected) desk.agentState = "Connessione…"
+                if (!connected) desk.agentState = tr("Connessione…")
                 val since = settings.agentSince.toLongOrNull() ?: 0L
                 desk.events(since, settings.agentBoot, status(), quick = !connected).fold(
                     onSuccess = { batch ->
                         if (batch.boot != settings.agentBoot) settings.agentBoot = batch.boot
                         if (batch.next.toString() != settings.agentSince) settings.agentSince = batch.next.toString()
-                        desk.agentState = "✓ Collegato a ${settings.deskName.ifBlank { "computer" }}"
+                        desk.agentState = tr("✓ Collegato a {1}", settings.deskName.ifBlank { "computer" })
                         connected = true
                         wait = 2000L
                         if (batch.events.isNotEmpty()) {
@@ -116,7 +116,7 @@ class AgentBridge(
                         }
                     },
                     onFailure = { e ->
-                        desk.agentState = "Non collegato: ${e.message}"
+                        desk.agentState = tr("Non collegato: {1}", e.message)
                         connected = false
                         Thread.sleep(wait)
                         wait = (wait * 2).coerceAtMost(30_000L)

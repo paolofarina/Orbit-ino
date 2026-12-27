@@ -21,6 +21,8 @@ its moods. It is a friendly character and a natural way to talk to AI, not a tas
   *why*, settings through the `Settings` class, UI built from the shared settings components.
 * Separate verified facts from assumptions, especially for hardware and third-party APIs. Mark
   anything not yet tested on a device in `TEST_CHECKLIST.md`.
+* Every text people read or hear goes through `tr("…")`, in Italian, with values as `{1}`, `{2}`; add its
+  translation to each file in `assets/lang/`. Text only for Gemini stays in English, untranslated.
 * Soft, pleasant sounds only; nothing that stays static on screen for long (OLED burn-in).
 
 ## Repository layout
@@ -44,6 +46,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `Sleep.kt` | Whether it's asleep and why (you, the night, the heat), and when a face means you're back |
 | `PhoneScreen.kt` | The phone's screen: full screen, staying on, dimming beside a timer, upside down |
 | `Visits.kt` | When it speaks first: greetings, messages, nudges, calendar heads-ups, daydreams |
+| `Words.kt` | The languages: `tr("Testo italiano")` shows it translated, `later("…")` marks words kept in tables. Translations in `app/src/main/assets/lang/`; `WordsTest` fails if one is missing |
 | `Settings.kt` | Constants and the `Settings` class (every option, Compose-state backed, SharedPreferences) |
 | `Face.kt` | `Mood`, `FaceTracker`, the `Face` composable (moods, expressions, looking, weather zoom view, hints) and the start-up `Intro` |
 | `EyeDrawing.kt` | Eye drawing (holographic and classic), weather icons and tints, state border, music bars, small corner icons |
@@ -68,7 +71,7 @@ TEST_CHECKLIST.md                           everything built but not yet tested 
 | `Heat.kt` | Thermal watchdog |
 | `Pace.kt` | How often the eyes are drawn and the camera looks for a face: slower when nobody is there |
 | `SettingsScreen.kt` | Settings frame: `Page` (every page and its section), the section list, shared pickers |
-| `SettingsPages.kt` | The settings pages, in Italian: seven sections; rarely used ones under Avanzate |
+| `SettingsPages.kt` | The settings pages: seven sections; rarely used ones under Avanzate |
 | `SettingsRows.kt` | The rows every settings page is built from (`SettingsGroup`: switch, slider, choices, link, button) |
 | `SettingsAccessories.kt` | Settings pages for the neck, the computer and other Orbits |
 | `ScrollArea.kt` | A scrolling column that shows when there is more below |

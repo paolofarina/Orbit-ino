@@ -4,11 +4,13 @@ import org.json.JSONObject
 
 // Which Gemini model Orbit thinks with (Settings → Voce e carattere → Intelligenza), and what each
 // one needs. Both talk with the same voices and are in Google's free allowance.
-enum class Brain(val key: String, val label: String, val model: String) {
+enum class Brain(val key: String, private val italianLabel: String, val model: String) {
     // Answers at once: for everyday use
-    FAST("fast", "Veloce", GEMINI_MODEL),
+    FAST("fast", later("Veloce"), GEMINI_MODEL),
     // Reasons in the background while it talks: better at harder questions, slower
-    DEEP("deep", "Riflessivo", "gemini-3.8-live-extended-thinking");
+    DEEP("deep", later("Riflessivo"), "gemini-3.8-live-extended-thinking");
+
+    val label get() = tr(italianLabel)
 
     // For generationConfig: how much it reasons. FAST refuses the option, DEEP needs one.
     fun thinking(): JSONObject? = if (this == DEEP) JSONObject().put("thinkingLevel", "MEDIUM") else null
