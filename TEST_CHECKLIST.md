@@ -26,7 +26,15 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
-## Stopping music and seeing the song (0.2.21, not yet tested on a phone)
+## Being heard over music (0.2.22, not yet tested on a phone)
+- [ ] Song with singing on: "Orby, che ore sono?": the music pauses, the steps show at the top, it answers, the music comes back after about 8 seconds
+- [ ] The same three times in a row, then "Orby, stoppa la musica": it stays off
+- [ ] Casa e musica → Ultime chiamate, with music on: the number jumps when called, and stays low for the song alone
+- [ ] An hour of music without calling it: how often does it pause by itself?
+- [ ] After 20 seconds the panel becomes one small line that slowly moves; its Pausa works, a tap on it brings the panel back
+- [ ] The small line goes away when the music stops, when it sleeps and during a conversation
+
+## Stopping music and seeing the song (0.2.21; talking over music failed on the phone, see 0.2.22)
 - [ ] Ten ordinary questions in a row: it never answers twice or carries on by itself, and the voice stays the same
 - [ ] "Metti una playlist rock": it plays in the music app; "metti la radio": the radio
 - [ ] App per la musica: with two music apps installed, only the chosen one under "App da usare" is highlighted

@@ -137,6 +137,7 @@ enum class Page(private val italianTitle: String, val parent: Page? = null) {
     NIGHT_HOURS(later("Orario notturno"), POWER),
     TOWN(later("Città per il meteo"), HOME),
     MUSIC_APPS(later("App per la musica"), HOME),
+    CALLS(later("Ultime chiamate"), HOME),
     MEMORY(later("Cosa ricorda di me"), PRIVACY),
 
     CONVERSATION(later("Conversazione"), ADVANCED),

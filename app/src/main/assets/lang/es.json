@@ -690,5 +690,21 @@
 "Apri la scheda di Orbit-ino": "Abrir la ficha de Orbit-ino",
 "5.  Riapri l'elenco e accendi l'interruttore di Orbit-ino.": "5.  Vuelve a abrir la lista y activa el interruptor de Orbit-ino.",
 "✓ vuol dire installata. Quale usare si sceglie in fondo alla pagina.": "✓ significa instalada. Cuál usar se elige al final de la página.",
-"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automática usa la app de música que ya está abierta. Si no hay ninguna, {1}."
+"Automatica usa l'app di musica già aperta. Se non ce n'è una, {1}.": "Automática usa la app de música que ya está abierta. Si no hay ninguna, {1}.",
+"Dal microfono non arriva nessun suono": "No llega ningún sonido del micrófono",
+"Il microfono sente: volume {1} su 100": "El micrófono oye: volumen {1} de 100",
+"Ho capito: {1}": "He entendido: {1}",
+"Google risponde": "Google responde",
+"Google non ha risposto": "Google no ha respondido",
+"Non ho sentito nessuna richiesta": "No he oído ninguna petición",
+"Conversazione finita": "Conversación terminada",
+"Ti ascolto…": "Te escucho…",
+"Mi hai chiamato: sicuro al {1}%": "Me has llamado: seguro al {1}%",
+"Forse mi hai chiamato: sicuro al {1}%": "Quizá me has llamado: seguro al {1}%",
+"Mi hai toccato": "Me has tocado",
+"La musica non si è fermata": "La música no se ha parado",
+"Ultime chiamate": "Últimas llamadas",
+"Somiglia al suo nome: {1}%": "Se parece a su nombre: {1}%",
+"Con la musica accesa basta il {1}%. In questa pagina non risponde: chiamalo e guarda il numero.": "Con la música puesta basta el {1}%. En esta página no responde: llámalo y mira el número.",
+"Ancora nessuna chiamata registrata.": "Todavía no hay llamadas registradas."
 }
