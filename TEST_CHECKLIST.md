@@ -26,6 +26,13 @@ or say "Orby").
 - [ ] Say "that's all": says bye, stops listening
 - [ ] Say "don't say hi when I come back", then check the greeting switch is off (turn it back on)
 
+## Reliability (0.2.15, not yet tested on a phone)
+- [ ] Record something with another app, or make a call, then go back to Orbit: it hears you within about 10 seconds
+- [ ] Tap and talk: it connects at the first try, and "what's in the news today?" uses web search
+- [ ] Turn the Wi-Fi off and on during a conversation: afterwards web search still works, without restarting the app
+- [ ] Switch Android between light and dark theme with Orbit open: no intro, it carries on
+- [ ] Every message under the eyes, and the big hints on the left, are in Italian and fit
+
 ## Cameras, sleep, screen and greetings in their own files (0.2.12, not yet tested on a phone)
 Nothing should behave differently:
 - [ ] It opens, the eyes follow you, and it says hello when you come back after a while

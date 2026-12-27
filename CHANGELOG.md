@@ -1,5 +1,13 @@
 # Changelog
 
+## Orbit-ino 0.2.15
+
+- Il microfono riparte da solo se si blocca o se un'altra app lo prende: prima Orbit poteva restare sordo finché non lo riaprivi, scaldando il telefono.
+- La ricerca web non si spegne più fino al riavvio dell'app quando la connessione a Google fallisce.
+- Connessione a Google: tolta un'opzione che il modello attuale non ha più.
+- Quando Android passa al tema scuro o chiaro, Orbit non riparte più da capo.
+- I messaggi e i suggerimenti sotto gli occhi sono in italiano.
+
 ## Orbit-ino 0.2.14
 
 - Metrolist è tra le app per la musica (Casa e musica → App per la musica): Orbit-ino può aprirla da solo quando chiedi un brano. Se non è installata, il pulsante apre la sua pagina di download, perché non è sul Play Store.

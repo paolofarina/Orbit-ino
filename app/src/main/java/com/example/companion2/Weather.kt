@@ -64,7 +64,7 @@ class Weather(private val settings: Settings) : Forecasts {
     fun show() {
         if (busy) return
         busy = true
-        status = "Checking the weather…"
+        status = "Controllo il meteo…"
         thread(name = "weather") {
             try {
                 val now = forecast().getJSONObject("current")
@@ -74,7 +74,7 @@ class Weather(private val settings: Settings) : Forecasts {
                 status = "${describe(kind, isDay)}, ${temp(celsius.toDouble())}"
             } catch (e: Exception) {
                 Log.w("Orbit", "Weather failed", e)
-                status = "Couldn't get the weather: ${e.message ?: e.javaClass.simpleName}"
+                status = "Meteo non disponibile: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 busy = false
             }

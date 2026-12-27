@@ -306,7 +306,6 @@ class Settings(context: Context) : Reminders, Memories, Character, Abilities {
     var musicReact by switch("musicReact", true)      // now and then reacts to a song it likes
     var musicMemory by switch("musicMemory", true)    // remembers what you play, and when
     var musicLog by text("musicLog", "")              // "date|hour|focusing|title|artist" lines, newest last
-    var naturalTalk by switch("naturalTalk", true)    // newer, more natural conversation features
     var focusUntil by text("focusUntil", "")          // focus session end (ms since 1970), blank = none
     // The conversation diary: one short line per conversation worth remembering ("date time: what
     // you talked about"), written by Gemini when a conversation ends. Newest last, up to 300.

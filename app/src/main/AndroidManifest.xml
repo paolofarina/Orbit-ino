@@ -76,6 +76,7 @@
             android:exported="true"
             android:theme="@style/Theme.Companion2"
             android:launchMode="singleTask"
+            android:configChanges="uiMode|fontScale|density|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

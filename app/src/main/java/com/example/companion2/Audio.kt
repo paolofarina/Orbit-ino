@@ -26,59 +26,85 @@ class Microphone {
     @Volatile var onSound: ((ByteArray, Float) -> Unit)? = null  // each 50 ms of sound + loudness
     @Volatile private var worker: Thread? = null
 
-    @SuppressLint("MissingPermission")  // only started after permission is granted
+    // Only one recording at a time: a new one waits until the last has let go of the microphone
+    private val recording = Any()
+
     fun start() {
         if (worker != null) return
         val newWorker = thread(start = false, name = "microphone") {
-            val sampleRate = 16000
-            val bufferSize = max(
-                AudioRecord.getMinBufferSize(
-                    sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
-                ),
-                sampleRate / 5  // at least 100 ms of sound
-            )
-            // VOICE_COMMUNICATION turns on the phone's echo cancelling where available
-            val recorder = AudioRecord(
-                MediaRecorder.AudioSource.VOICE_COMMUNICATION, sampleRate,
-                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize
-            )
-            val samples = ShortArray(sampleRate / 20)  // 50 ms of sound at a time
-            if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-                recorder.release()
-                worker = null  // so a later start() can try again
-                return@thread
-            }
-
-            // Ask for echo cancelling and noise reduction too, so Orbit's own voice
-            // coming out of the speaker isn't mistaken for you
-            val echoCanceller = if (AcousticEchoCanceler.isAvailable()) {
-                AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
-            } else null
-            val noiseReducer = if (NoiseSuppressor.isAvailable()) {
-                NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
-            } else null
-
-            recorder.startRecording()
+            var failures = 0
             while (worker == Thread.currentThread()) {
-                val count = recorder.read(samples, 0, samples.size)
-                if (count > 0) {
-                    var sum = 0.0
-                    for (i in 0 until count) sum += samples[i].toDouble() * samples[i]
-                    level = (sqrt(sum / count) / 3000.0).toFloat().coerceIn(0f, 1f)
-
-                    // Raw sound as bytes (16-bit, little-endian), the format Gemini expects
-                    val bytes = ByteBuffer.allocate(count * 2).order(ByteOrder.LITTLE_ENDIAN)
-                    bytes.asShortBuffer().put(samples, 0, count)
-                    onSound?.invoke(bytes.array(), level)
-                }
+                if (synchronized(recording) { record() }) failures = 0
+                level = 0f
+                if (worker != Thread.currentThread()) break
+                // It couldn't open the microphone, or lost it (another app took it, Android's sound
+                // system restarted): try again in a moment, so it never stays deaf
+                failures++
+                Log.w("Orbit", "Lost the microphone; trying again ($failures)")
+                Thread.sleep(microphoneRetryDelay(failures))
             }
-            recorder.stop()
-            echoCanceller?.release()
-            noiseReducer?.release()
-            recorder.release()
         }
         worker = newWorker
         newWorker.start()
+    }
+
+    // Records until it's stopped or the microphone fails. True if any sound came in.
+    @SuppressLint("MissingPermission")  // only started after permission is granted
+    private fun record(): Boolean {
+        val sampleRate = 16000
+        val bufferSize = max(
+            AudioRecord.getMinBufferSize(
+                sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
+            ),
+            sampleRate / 5  // at least 100 ms of sound
+        )
+        // VOICE_COMMUNICATION turns on the phone's echo cancelling where available
+        val recorder = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION, sampleRate,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize
+            )
+        } catch (e: Exception) {
+            Log.w("Orbit", "Couldn't open the microphone", e)
+            return false
+        }
+        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            recorder.release()
+            return false
+        }
+
+        // Ask for echo cancelling and noise reduction too, so Orbit's own voice
+        // coming out of the speaker isn't mistaken for you
+        val echoCanceller = if (AcousticEchoCanceler.isAvailable()) {
+            AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
+        } else null
+        val noiseReducer = if (NoiseSuppressor.isAvailable()) {
+            NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
+        } else null
+
+        var heard = false
+        val samples = ShortArray(sampleRate / 20)  // 50 ms of sound at a time
+        try {
+            recorder.startRecording()
+            while (worker == Thread.currentThread()) {
+                val count = recorder.read(samples, 0, samples.size)
+                if (count <= 0) break  // an error: it would only keep failing, at full speed
+                heard = true
+                var sum = 0.0
+                for (i in 0 until count) sum += samples[i].toDouble() * samples[i]
+                level = (sqrt(sum / count) / 3000.0).toFloat().coerceIn(0f, 1f)
+
+                // Raw sound as bytes (16-bit, little-endian), the format Gemini expects
+                val bytes = ByteBuffer.allocate(count * 2).order(ByteOrder.LITTLE_ENDIAN)
+                bytes.asShortBuffer().put(samples, 0, count)
+                onSound?.invoke(bytes.array(), level)
+            }
+        } finally {
+            echoCanceller?.release()
+            noiseReducer?.release()
+            recorder.release()  // stops it too
+        }
+        return heard
     }
 
     fun stop() {
@@ -86,6 +112,9 @@ class Microphone {
         level = 0f
     }
 }
+
+// How long to wait before trying the microphone again: 1 second, then longer, 10 at most
+internal fun microphoneRetryDelay(failures: Int): Long = (failures.coerceIn(1, 10) * 1000L)
 
 // Plays Gemini's voice through the phone speaker.
 // Gemini sends raw sound at 24,000 samples per second.

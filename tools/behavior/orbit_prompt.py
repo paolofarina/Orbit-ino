@@ -496,7 +496,6 @@ class Options:
     woken_by_name: bool = False         # started by its name (no greeting)
     expressions: bool = True
     vision: bool = True
-    natural: bool = True                # enableAffectiveDialog + proactiveAudio ("natural talk")
     search: bool = False                # the app adds googleSearch when web search is on
     voice: Optional[str] = None         # None = the app's default voice
     now: Optional[datetime] = None
@@ -536,8 +535,6 @@ def function_declarations(src: OrbitSource, opts: Options = Options()) -> list:
 def setup_message(src: OrbitSource, opts: Options = Options()) -> dict:
     """The {"setup": ...} message, in the same shape as GeminiLive.setupMessage()."""
     generation = {"responseModalities": ["AUDIO"]}
-    if opts.natural:
-        generation["enableAffectiveDialog"] = True
     generation["speechConfig"] = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": opts.voice or src.voice}}}
     setup = {
         "model": f"models/{src.model}",
@@ -546,8 +543,6 @@ def setup_message(src: OrbitSource, opts: Options = Options()) -> dict:
         "generationConfig": generation,
         "systemInstruction": {"parts": [{"text": instructions(src, opts)}]},
     }
-    if opts.natural:
-        setup["proactivity"] = {"proactiveAudio": True}
     tools = []
     functions = function_declarations(src, opts)
     if functions:
