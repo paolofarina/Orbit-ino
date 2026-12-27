@@ -148,6 +148,7 @@ class Settings(context: Context) : Reminders, Memories, Character, Abilities {
 
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
     var voice by text("voice", "Puck")
+    var brain by text("brain", Brain.FAST.key)          // which model it thinks with (see Brain)
     override var personality by text("personality", DEFAULT_PERSONALITY)
     override var verbosity by text("verbosity", "balanced")
     override var speechSpeed by text("speechSpeed", "normal")

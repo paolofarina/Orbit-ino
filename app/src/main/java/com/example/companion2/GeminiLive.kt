@@ -91,6 +91,11 @@ class GeminiLive(
     // (see pauseSearchFor).
     @Volatile private var noSearchUntil = 0L
     @Volatile private var usingSearch = false
+    // The model of the current connection (see Brain)
+    @Volatile private var brain = Brain.FAST
+    // The slower model said something ("let me think…") and is still working on the real answer:
+    // since when (0 = it isn't)
+    @Volatile private var ponderingSince = 0L
 
     // Memory notes as numbered for Gemini at the start of this conversation (for "forget")
     @Volatile private var notesAtStart: List<String> = emptyList()
@@ -216,8 +221,12 @@ class GeminiLive(
             if (quietFor < 6000) return Mood.THINKING
             waitingForReply = false  // no reply came; probably just a noise
         }
+        if (pondering()) return Mood.THINKING
         return Mood.LISTENING
     }
+
+    // Still working on the answer (a minute at most, in case Google never says it's done)
+    private fun pondering() = ponderingSince != 0L && System.currentTimeMillis() - ponderingSince < 60_000
 
     // How far the eyes (and head) have eased from idle into listening, 0..1, after waking by name:
     // half a second from when it's connected, slow at the start and the end. 1 the rest of the time.
@@ -287,6 +296,8 @@ class GeminiLive(
 
     // Opens a connection to Google, for a conversation or early (see `warm`)
     private fun connect(apiKey: String): WebSocket {
+        brain = Brain.of(settings.brain)
+        ponderingSince = 0L
         usingSearch = settings.webSearch && System.currentTimeMillis() >= noSearchUntil
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -499,7 +510,7 @@ class GeminiLive(
             lastHeard = now
         }
         // Nobody's said anything for a while: end the conversation to save your free allowance
-        if (now - lastActivity > settings.quietTimeout * 1000) {
+        if (now - lastActivity > settings.quietTimeout * 1000 && !pondering()) {
             stop("Chiusa dopo un po' di silenzio · $TAP_HINT")
             return
         }
@@ -565,11 +576,12 @@ class GeminiLive(
             )
         }
 
+        for (i in 0 until functions.length()) brain.adapt(functions.getJSONObject(i))
         if (functions.length() > 0) tools.put(JSONObject().put("functionDeclarations", functions))
         if (usingSearch) tools.put(JSONObject().put("googleSearch", JSONObject()))
 
         val setup = JSONObject()
-            .put("model", "models/$GEMINI_MODEL")
+            .put("model", "models/${brain.model}")
             // Lets conversations run past Google's ~15 minute limit by trimming the oldest part
             .put("contextWindowCompression", JSONObject().put("slidingWindow", JSONObject()))
             // Ask for handles so a conversation can continue on a new connection
@@ -580,6 +592,7 @@ class GeminiLive(
             .put(
                 "generationConfig", JSONObject()
                     .put("responseModalities", JSONArray().put("AUDIO"))
+                    .apply { brain.thinking()?.let { put("thinkingConfig", it) } }
                     .put(
                         "speechConfig", JSONObject().put(
                             "voiceConfig", JSONObject().put(
@@ -860,7 +873,12 @@ class GeminiLive(
             caption = (caption + words).takeLast(160)
             captionAt = System.currentTimeMillis()
         }
-        if (content.optBoolean("turnComplete")) replyFinished = true
+        if (content.optBoolean("turnComplete")) {
+            replyFinished = true
+            val working = content.optString("interactionStatus") == "IN_PROGRESS"
+            if (!working && ponderingSince != 0L) lastActivity = System.currentTimeMillis()
+            ponderingSince = if (working) System.currentTimeMillis() else 0L
+        }
         val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts") ?: return
         for (i in 0 until parts.length()) {
             val audio = parts.getJSONObject(i).optJSONObject("inlineData") ?: continue
@@ -916,11 +934,9 @@ class GeminiLive(
         if (answers.length() > 0) sendAnswers(webSocket, answers)
     }
 
-    // null = SILENT: Gemini doesn't need to say anything about it
+    // null = Gemini doesn't need to say anything about it
     private fun toolAnswer(call: JSONObject, result: String?): JSONObject {
-        val response = JSONObject().put("result", result ?: "ok")
-        if (result == null) response.put("scheduling", "SILENT")
-        val answer = JSONObject().put("name", call.optString("name")).put("response", response)
+        val answer = JSONObject().put("name", call.optString("name")).put("response", brain.response(result))
         if (call.has("id")) answer.put("id", call.getString("id"))
         return answer
     }

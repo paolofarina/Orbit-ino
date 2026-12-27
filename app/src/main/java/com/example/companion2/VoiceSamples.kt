@@ -23,9 +23,8 @@ import okio.ByteString
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Ten voices to choose from (Gemini's built-in voices): a word for how each sounds, and
-// whether it reads as female, male, or in between. Google doesn't label any voice as
-// gender-neutral; the "Neutral" two are the ones that sit between, so trust your ears.
+// All 30 of Gemini's built-in voices: a word for how each sounds, and whether it reads as female,
+// male, or in between. The "Neutral" two are the ones that sit between, so trust your ears.
 class Voice(val name: String, val sound: String, val kind: String)
 
 val VOICE_KINDS = listOf("Femminili", "Maschili", "Neutre")
@@ -35,10 +34,30 @@ val VOICES = listOf(
     Voice("Aoede", "Leggera", "Femminili"),
     Voice("Leda", "Giovane", "Femminili"),
     Voice("Sulafat", "Calda", "Femminili"),
+    Voice("Autonoe", "Brillante", "Femminili"),
+    Voice("Callirrhoe", "Rilassata", "Femminili"),
+    Voice("Despina", "Vellutata", "Femminili"),
+    Voice("Erinome", "Limpida", "Femminili"),
+    Voice("Gacrux", "Matura", "Femminili"),
+    Voice("Laomedeia", "Allegra", "Femminili"),
+    Voice("Pulcherrima", "Diretta", "Femminili"),
+    Voice("Vindemiatrix", "Gentile", "Femminili"),
     Voice("Puck", "Allegra", "Maschili"),
     Voice("Charon", "Chiara", "Maschili"),
     Voice("Fenrir", "Vivace", "Maschili"),
     Voice("Achird", "Amichevole", "Maschili"),
+    Voice("Algenib", "Roca", "Maschili"),
+    Voice("Algieba", "Vellutata", "Maschili"),
+    Voice("Alnilam", "Decisa", "Maschili"),
+    Voice("Enceladus", "Sussurrata", "Maschili"),
+    Voice("Iapetus", "Limpida", "Maschili"),
+    Voice("Orus", "Ferma", "Maschili"),
+    Voice("Rasalgethi", "Esperta", "Maschili"),
+    Voice("Sadachbia", "Vivace", "Maschili"),
+    Voice("Sadaltager", "Colta", "Maschili"),
+    Voice("Schedar", "Equilibrata", "Maschili"),
+    Voice("Umbriel", "Rilassata", "Maschili"),
+    Voice("Zubenelgenubi", "Informale", "Maschili"),
     Voice("Zephyr", "Brillante", "Neutre"),
     Voice("Achernar", "Morbida", "Neutre")
 )
