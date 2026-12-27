@@ -406,7 +406,7 @@ def load(src_dir: Path = APP_SRC) -> OrbitSource:
     if order != sorted(order):
         raise ExtractionError("The paragraphs in GeminiLive.instructions() were reordered; update "
                               "the order in tools/behavior/orbit_prompt.py to match.")
-    if not re.search(r"append\(\s*settings\.personality\s*\)", body):
+    if not re.search(r"append\(\s*tr\(settings\.personality\)\s*\)", body):
         raise ExtractionError("instructions() no longer appends settings.personality right after the name")
     m = re.search(r'ofPattern\("([^"]+)"', body)
     if not m:
