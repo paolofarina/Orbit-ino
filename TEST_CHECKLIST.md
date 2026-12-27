@@ -34,6 +34,15 @@ or say "Orby").
 - [ ] Hand gestures work with your face in view, and just after a hand covers it
 - [ ] Cover the camera with a hand while music plays: the music still pauses
 
+## Readability (0.2.9, not yet tested on a phone)
+- [ ] An alarm rings with the eyes on screen, and with the settings open: the STOP screen covers everything,
+      a tap on STOP or anywhere else stops it, and nothing behind it reacts to the tap
+- [ ] No light card and no Android bars over the eyes when a timer ends (OnePlus 10 Pro)
+- [ ] Two alarms at once: both names are shown
+- [ ] Let it ring for the full 2 minutes: the big STOP becomes a dim notice with OK
+- [ ] The STOP screen and captions are readable from a few steps away
+- [ ] Settings with Android's larger text size: nothing is cut off
+
 ## Smaller app (0.2.8, not yet tested on a phone)
 - [ ] The update button downloads and installs it over 0.2.7, and the app opens (settings and key still there)
 - [ ] "Orby", hand gestures and face tracking still work (each has its own native library)

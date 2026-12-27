@@ -96,7 +96,7 @@ fun NeckSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFindScree
             askBluetooth.launch(NeckLink.permissions().toTypedArray())
         }
     }
-    Text(status, color = Accent, fontSize = 16.sp)
+    Text(status, color = Accent, fontSize = 17.sp)
     if (settings.neckOn) {
         OutlinedButton(onClick = { neck.link.forget() }) { Text("Cerca di nuovo") }
         NeckUpdate(neck.link)
@@ -124,11 +124,11 @@ fun NeckSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFindScree
         }
         Spacer(Modifier.width(24.dp))
         Column {
-            Text("Rotazione: ${pan.roundToInt()}°", color = Color.White, fontSize = 18.sp)
+            Text("Rotazione: ${pan.roundToInt()}°", color = Color.White, fontSize = 19.sp)
             Text(
                 "Inclinazione: ${(-tilt).roundToInt()}° ${if (tilt > 0.5f) "(giù)" else if (tilt < -0.5f) "(su)" else ""}",
                 color = Color.White,
-                fontSize = 18.sp
+                fontSize = 19.sp
             )
         }
     }
@@ -233,7 +233,7 @@ fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFin
     Text(
         "Le frecce non bastano? Aumenta Rotazione massima. Se ◀ gira dall'altra parte non è un " +
             "problema: guarda cosa fa la testa.",
-        color = Muted, fontSize = 14.sp
+        color = Muted, fontSize = 15.sp
     )
     ChoiceRow {
         OutlinedButton(onClick = {
@@ -449,14 +449,14 @@ private fun NeckUpdate(link: NeckLink) {
                 bundled > firmware -> "  ·  versione $bundled pronta da installare"
                 else -> "  ·  aggiornato"
             },
-        color = Muted, fontSize = 14.sp
+        color = Muted, fontSize = 15.sp
     )
-    if (link.bundledNote.isNotEmpty()) Text(link.bundledNote, color = Muted, fontSize = 13.sp)
+    if (link.bundledNote.isNotEmpty()) Text(link.bundledNote, color = Muted, fontSize = 14.sp)
     if (firmware == 1 && bundled > 1) {
         Text(
             "Questa prima versione non si aggiorna via Bluetooth: installa la $bundled una volta con il " +
                 "cavo USB (neck/NECK_SETUP.md), poi basterà questo pulsante.",
-            color = Muted, fontSize = 14.sp
+            color = Muted, fontSize = 15.sp
         )
     }
     if (available) {
@@ -465,7 +465,7 @@ private fun NeckUpdate(link: NeckLink) {
     if (updating) {
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
-    if (message.isNotEmpty()) Text(message, color = Accent, fontSize = 14.sp)
+    if (message.isNotEmpty()) Text(message, color = Accent, fontSize = 15.sp)
 }
 
 // Other Orbits on the same Wi-Fi: short, turn-taking banter
