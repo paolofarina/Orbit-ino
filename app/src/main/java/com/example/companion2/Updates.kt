@@ -72,6 +72,13 @@ class Updates(private val settings: Settings, private val installed: String) {
         }
     }
 
+    // What to download now: asks GitHub again first, since an even newer version may have come out
+    // after the one it told you about. null = nothing newer than this one. Background thread only.
+    fun newest(): ReleaseInfo? {
+        val known = available()?.let { ReleaseInfo(it, settings.latestApkUrl) }
+        return choose(checkNow(), known)
+    }
+
     // Downloads the release APK into cacheDir/updates/ and returns the file; call from a background thread
     fun downloadApk(
         context: Context,
@@ -145,6 +152,13 @@ class Updates(private val settings: Settings, private val installed: String) {
             return Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        // GitHub's answer, or what was known already if it couldn't be asked
+        fun choose(result: CheckResult, known: ReleaseInfo?): ReleaseInfo? = when (result) {
+            is CheckResult.Available -> ReleaseInfo(result.version, result.apkUrl)
+            is CheckResult.UpToDate -> null
+            is CheckResult.Failed -> known
         }
 
         fun parseRelease(json: String): ReleaseInfo? {

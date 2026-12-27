@@ -50,6 +50,16 @@ class UpdatesTest {
     }
 
     @Test
+    fun downloadsTheLatestEvenIfAnOlderOneWasAnnounced() {
+        val known = Updates.ReleaseInfo("0.2.14", "https://example.com/14.apk")
+        val latest = Updates.choose(Updates.CheckResult.Available("0.2.16", "https://example.com/16.apk"), known)
+        assertEquals(Updates.ReleaseInfo("0.2.16", "https://example.com/16.apk"), latest)
+        // GitHub didn't answer: the one it knows about is still good
+        assertEquals(known, Updates.choose(Updates.CheckResult.Failed("offline"), known))
+        assertNull(Updates.choose(Updates.CheckResult.UpToDate("0.2.16"), known))
+    }
+
+    @Test
     fun releaseWithoutApkStillParsesVersion() {
         val json = """{"tag_name": "v0.1.4", "assets": []}"""
         val info = Updates.parseRelease(json)

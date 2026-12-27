@@ -918,7 +918,8 @@ private fun UpdateRow(settings: Settings) {
     val updates = remember { Updates(settings, BuildConfig.VERSION_NAME) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    var apk by remember { mutableStateOf<File?>(null) }
+    // What's been downloaded: the version and its file
+    var apk by remember { mutableStateOf<Pair<String, File>?>(null) }
     val newer = updates.available()
 
     fun install(file: File) {
@@ -931,12 +932,14 @@ private fun UpdateRow(settings: Settings) {
     }
 
     fun check() {
+        val known = newer
         busy = true
         status = "Controllo in corso…"
         thread(name = "update-check-now") {
             val result = updates.checkNow()
             status = when (result) {
-                is Updates.CheckResult.Available -> ""
+                is Updates.CheckResult.Available ->
+                    if (result.version == known) "Ho ricontrollato: è l'ultima uscita. Hai la ${BuildConfig.VERSION_NAME}" else ""
                 is Updates.CheckResult.UpToDate -> "È la più recente"
                 is Updates.CheckResult.Failed -> "Controllo non riuscito: ${result.message}"
             }
@@ -944,19 +947,21 @@ private fun UpdateRow(settings: Settings) {
         }
     }
 
-    fun download(version: String) {
+    fun download() {
         busy = true
         status = "Scarico…"
         thread(name = "update-download") {
             try {
-                val url = settings.latestApkUrl.ifBlank {
-                    (updates.checkNow() as? Updates.CheckResult.Available)?.apkUrl.orEmpty()
+                val newest = updates.newest()
+                if (newest == null) {
+                    status = "È la più recente"
+                    return@thread
                 }
-                check(url.isNotBlank()) { "La versione $version non ha ancora un file da installare" }
-                val file = updates.downloadApk(context, url, version) { done ->
+                check(newest.apkUrl.isNotBlank()) { "La versione ${newest.version} non ha ancora un file da installare" }
+                val file = updates.downloadApk(context, newest.apkUrl, newest.version) { done ->
                     status = if (done >= 0) "Scarico… $done%" else "Scarico…"
                 }
-                apk = file
+                apk = newest.version to file
                 status = "Scaricata"
                 install(file)
             } catch (e: Exception) {
@@ -976,12 +981,19 @@ private fun UpdateRow(settings: Settings) {
             val about = status.ifEmpty { if (newer != null) "Hai la ${BuildConfig.VERSION_NAME}; impostazioni e memoria restano" else "" }
             if (about.isNotEmpty()) Text(about, fontSize = 14.sp, color = Muted, lineHeight = 19.sp)
         }
-        val ready = apk
+        // Only if it's still the newest: checking again may have found a later one
+        val ready = apk?.takeIf { it.first == newer }?.second
+        // Knowing about one new version mustn't stop you from looking for a later one
+        if (newer != null) {
+            TextButton(enabled = !busy, onClick = { check() }, modifier = Modifier.padding(end = 8.dp)) {
+                Text("Ricontrolla", fontSize = 16.sp)
+            }
+        }
         OutlinedButton(enabled = !busy, onClick = {
             when {
                 newer == null -> check()
                 ready != null && ready.exists() -> install(ready)
-                else -> download(newer)
+                else -> download()
             }
         }) {
             Text(
