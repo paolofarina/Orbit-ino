@@ -78,6 +78,10 @@ android {
         compose = true
         buildConfig = true
     }
+    // Unit tests run without a phone: calls to Android itself (such as Log) do nothing there
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     // Lint fails the build on any error or warning, so problems get fixed when they appear.
     // A few checks are switched off on purpose: see lint.xml for which and why.
     lint {
