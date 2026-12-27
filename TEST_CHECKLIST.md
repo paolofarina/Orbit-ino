@@ -53,6 +53,13 @@ Nothing should behave differently. One command from each file, by voice:
 - [ ] Hand gestures work with your face in view, and just after a hand covers it
 - [ ] Cover the camera with a hand while music plays: the music still pauses
 
+## Finding everything in the settings (0.2.13, not yet tested on a phone)
+- [ ] All seven sections on the left are in sight, "Avanzate" included, also with Android's larger text
+      and display size
+- [ ] A page that goes on below shows a faded edge and an arrow; a tap on it goes down, and it goes away
+      at the end
+- [ ] Switches and buttons near the arrow still work
+
 ## Readability (0.2.9, not yet tested on a phone)
 - [ ] An alarm rings with the eyes on screen, and with the settings open: the STOP screen covers everything,
       a tap on STOP or anywhere else stops it, and nothing behind it reacts to the tap

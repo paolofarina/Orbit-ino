@@ -190,7 +190,7 @@ fun SettingsTile(title: String, about: String, modifier: Modifier = Modifier, al
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 11.dp)
     ) {
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(about, fontSize = 14.sp, color = if (alert) Warn else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
